@@ -99,6 +99,8 @@ adb reverse tcp:8080 tcp:8080                    # điện thoại cắm USB: 12
 
 * Bản debug cho phép HTTP cleartext (`res/xml` của debug). Bản release không cho phép.
 * `adb reverse` mất khi rút cáp hoặc khởi động lại adb. Kiểm tra bằng `adb reverse --list` và chạy lại lệnh nếu cần.
+* Nút Run của Android Studio không truyền được `-P`. Hãy đặt URL cho máy mình trong `android/local.properties` (đã gitignore), ví dụ `sanovaApiBaseUrl=http://127.0.0.1:8080/`. Thứ tự ưu tiên: `-P` trên dòng lệnh > `local.properties` > `gradle.properties`.
+* Bản debug hiện địa chỉ máy chủ ở cuối màn đăng nhập. Khi có Wi-Fi mà không tới được máy chủ, app báo "Không kết nối được máy chủ" (không phải "cần có mạng"). Gặp câu này thì kiểm tra lại địa chỉ đó.
 * Chuỗi giao diện được **sinh** từ `android/tools/strings_catalog.txt`. Sau khi thêm hoặc sửa chuỗi, chạy `python android/tools/gen_strings.py`. Script báo lỗi nếu thiếu khóa, lệch số placeholder VI/EN, hoặc chuỗi có nhiều placeholder hơn số tham số ở chỗ gọi.
 * Kiến trúc: `core/` (domain, Room, Retrofit, session, repository), `feature/*` (màn hình theo UC), `ui/` (theme, component dùng chung, điều hướng).
 

@@ -5,7 +5,7 @@
 * Base URL lấy từ cấu hình (Android: `-PsanovaApiBaseUrl` / `-PsanovaReleaseApiBaseUrl`). Không hardcode IP.
 * Mọi endpoint `/api/v1/**` cần `Authorization: Bearer <access token>`, trừ `auth/login` và `auth/refresh`.
 * Client nên gửi `X-Correlation-Id`. Máy chủ trả lại header này và ghi nó vào log. Log không chứa mật khẩu hay token.
-* Ngày nghiệp vụ dạng `yyyy-MM-dd` theo múi giờ của kho. Thời điểm dạng ISO-8601 UTC.
+* Ngày nghiệp vụ dạng `yyyy-MM-dd` theo múi giờ của kho. Thời điểm dạng ISO-8601 UTC. Máy chủ ghi kèm độ lệch, ví dụ `2026-11-15T06:40:54.5881234+00:00`, không phải đuôi `Z`. Client phải nhận được cả hai dạng. Trên Android dùng `ServerTime.parse`, không dùng `Instant.parse`, vì java.time bản desugar không nhận `+00:00`.
 
 ## 1. Lỗi
 

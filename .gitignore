@@ -29,3 +29,7 @@ android/captures/
 /import-reports/
 /backups/*
 !/backups/.gitkeep
+
+# Python tool caches
+__pycache__/
+*.pyc

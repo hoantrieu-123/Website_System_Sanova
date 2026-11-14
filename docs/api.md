@@ -1,0 +1,159 @@
+# API SANOVA v1
+
+Đặc tả máy đọc được: [openapi.json](openapi.json) (xuất từ `/openapi/v1.json`). Tài liệu này giải thích **hành vi**: quyền, idempotency, kết quả không chắc chắn, gửi lại, hủy và bản thay thế.
+
+* Base URL lấy từ cấu hình (Android: `-PsanovaApiBaseUrl` / `-PsanovaReleaseApiBaseUrl`). Không hardcode IP.
+* Mọi endpoint `/api/v1/**` cần `Authorization: Bearer <access token>`, trừ `auth/login` và `auth/refresh`.
+* Client nên gửi `X-Correlation-Id`. Máy chủ trả lại header này và ghi nó vào log. Log không chứa mật khẩu hay token.
+* Ngày nghiệp vụ dạng `yyyy-MM-dd` theo múi giờ của kho. Thời điểm dạng ISO-8601 UTC.
+
+## 1. Lỗi
+
+Mọi lỗi trả về cùng một khung:
+
+```json
+{ "status": 409, "code": "LOCATION_FULL", "message": "Vị trí T001-L2 còn 1 chỗ, cần 3.",
+  "correlationId": "4f0c…", "details": { "locationCode": "T001-L2", "freeSlots": 1, "requiredSlots": 3 } }
+```
+
+`code` là mã ổn định để dịch. Danh sách mã nằm ở `ErrorCodes` (`backend/src/Sanova.Core/Domain.cs`) và được ánh xạ thông điệp VI/EN trong `ui/components/Errors.kt`.
+
+| HTTP | Khi nào |
+|---|---|
+| 400 | Dữ liệu không hợp lệ (`VALIDATION_FAILED`, `INVALID_DATE`, `UNSUPPORTED_SCHEMA_VERSION`) |
+| 401 | Thiếu hoặc hết hạn access token (`UNAUTHENTICATED`). Client gọi refresh một lần, nếu vẫn lỗi thì phiên hết hạn. |
+| 403 | Không có quyền ở kho/vai trò đó (`FORBIDDEN`). Quyền luôn kiểm tra ở API, không chỉ ẩn nút. |
+| 404 | Không tìm thấy, hoặc với `GET /receipt-operations/{id}`: **máy chủ chưa có kết quả cho operation này** |
+| 409 | Xung đột nghiệp vụ: `IDEMPOTENCY_PAYLOAD_MISMATCH`, `DEPENDENCY_NOT_COMMITTED`, `DEPENDENCY_REJECTED`, `VERSION_CONFLICT`, `CODE_EXISTS`, `SNAPSHOT_CHANGED`… |
+| 429 | Đăng nhập quá nhanh (`RATE_LIMITED`) |
+
+## 2. Xác thực
+
+| Endpoint | Ghi chú |
+|---|---|
+| `POST /api/v1/auth/login` `{username, password, deviceId, deviceName}` | Trả về access token (ngắn hạn), refresh token (xoay vòng) và `offlineGrantExpiresAt` (hạn mở khóa ngoại tuyến bằng PIN). Kèm danh sách kho và vai trò. Sai nhiều lần thì tài khoản bị khóa tạm. |
+| `POST /api/v1/auth/refresh` `{refreshToken, deviceId}` | Refresh token cũ bị thu hồi ngay. Dùng lại token cũ sẽ thu hồi cả phiên. |
+| `POST /api/v1/auth/logout` | Thu hồi phiên hiện tại. |
+| `GET /api/v1/me` | Người dùng, kho, vai trò, giờ máy chủ. |
+
+## 3. Danh mục và đồng bộ xuống
+
+| Endpoint | Quyền | Ghi chú |
+|---|---|---|
+| `GET /warehouses/{wid}/changes?since=N` | NV, TL của kho | Sản phẩm, bộ phận, kệ, vị trí, box, dòng xuất, phiếu, sự kiện có `changeSeq > N`. Trả `cursor`, `hasMore`, `reset`, `businessDate`. |
+| `GET /products` | Đã đăng nhập | Danh mục sản phẩm và alias. |
+
+## 4. Gửi phiếu (operation)
+
+`POST /api/v1/receipt-operations`. Một request là **một phiếu hoàn chỉnh**. Máy chủ áp dụng tất cả hoặc không áp dụng gì.
+
+```json
+{
+  "operationId": "0b8f…",           // client tạo, cố định cho đúng payload này
+  "schemaVersion": 1,
+  "warehouseId": "…", "clientReceiptId": "…", "localDisplayNumber": "XK-1511-K7Q04",
+  "type": "ISSUE",                  // INBOUND | ISSUE | TRANSFER | RETURN
+  "businessDate": "2026-11-15", "clientCreatedAt": "2026-11-15T01:02:03Z",
+  "reason": "Xuất cho Pre-Packing", "departmentId": "…",
+  "dependsOnOperationIds": [],
+  "lines": [
+    { "lineId": "…", "productId": "…", "boxId": "…", "boxCode": "LA021", "sourceLocationId": "…",
+      "packSize": 24, "actualPcs": 24, "precondition": { "boxVersion": 3 } }
+  ]
+}
+```
+
+Dòng theo loại phiếu:
+
+* **INBOUND:** `boxId` (client tạo), `boxCode`, `batch {batchId, receivedDate, externalBatchCode}`, `shelvedDate`, `destinationLocationId`, `packSize`, `actualPcs` (≤ packSize).
+* **ISSUE / TRANSFER:** box thật đang trên kệ, kèm `precondition.boxVersion`. Nếu box chỉ là *dự kiến* sau một phiếu chờ khác, gửi `precondition.afterOperationId` và đưa operation đó vào `dependsOnOperationIds`. TRANSFER cần thêm `destinationLocationId`.
+* **RETURN:** `originalIssueLineId`, `returnMode` (`FULL_BOX` | `LOOSE`), `container {kind: ORIGINAL|EXISTING|NEW, boxId?, newBoxCode?}`, `destinationLocationId`. Phần header cần `departmentId` và `eligibilityConfirmed: true`.
+
+Phản hồi 200 khi đã có kết quả cuối cùng:
+
+```json
+{ "operationId": "0b8f…", "result": "COMMITTED", "receiptId": "…", "serverDisplayNumber": "XK-2026-000123",
+  "committedAt": "…", "changeSeq": 812, "errors": [],
+  "affectedBoxes": [ { "boxId": "…", "boxCode": "LA021", "locationId": null, "onShelfPcs": 0, "state": "ISSUED", "version": 4 } ] }
+```
+
+`result: "REJECTED"` cũng trả HTTP 200, kèm `errors[]` theo dòng (`lineId`, `field`, `params`). Phiếu không được áp dụng, tồn không đổi, và **kết quả này được lưu bền**.
+
+### 4.1 Idempotency
+
+| Tình huống | Máy chủ trả |
+|---|---|
+| Gửi lại cùng `operationId`, payload giống hệt (SHA-256 khớp) | Đúng kết quả đã lưu (COMMITTED hoặc REJECTED). Không áp dụng lần hai. |
+| Cùng `operationId`, payload khác | 409 `IDEMPOTENCY_PAYLOAD_MISMATCH` |
+| Hai request cùng `operationId` chạy song song | Một request xử lý, request kia nhận kết quả đó (hàng `PROCESSING` + khóa duy nhất). |
+
+### 4.2 Kết quả không chắc chắn ("Chờ xác minh")
+
+Nếu kết nối đứt sau khi gửi (timeout, đứt giữa chừng), client **không biết** máy chủ đã áp dụng hay chưa:
+
+1. Đánh dấu `UNKNOWN_RESULT`. Không coi là thất bại và không tạo operation mới.
+2. `GET /api/v1/receipt-operations/{operationId}`:
+   * 200 → dùng kết quả đó;
+   * 404 → máy chủ chưa có kết quả. Gửi lại **đúng payload cũ, cùng operationId**. An toàn nhờ idempotency.
+3. Nếu app bị tắt khi đang `SENDING`, lần mở sau `recoverInterrupted()` chuyển phiếu sang `UNKNOWN_RESULT` rồi xác minh như trên.
+
+### 4.3 Phụ thuộc
+
+`DEPENDENCY_NOT_COMMITTED` (409) **không** được lưu thành kết quả. Phiếu vẫn chờ, client gửi lại sau khi phiếu cha có kết quả. `DEPENDENCY_REJECTED` (409) nghĩa là phiếu cha bị từ chối: người dùng phải lập bản thay thế. Màn Đồng bộ tự đề nghị gửi kèm phiếu cha còn trên máy.
+
+### 4.4 Hủy có bảo đảm
+
+`POST /api/v1/receipt-operations/{id}/cancel` `{warehouseId}`:
+
+* Máy chủ chưa có kết quả → ghi REJECTED (`CANCELLED_BY_OWNER`). Nếu bản gửi cũ đến muộn, nó nhận kết quả hủy này và **không bao giờ** được áp dụng.
+* Đã có kết quả (kể cả COMMITTED) → trả kết quả đó. App hiển thị đúng như máy chủ, không giả "đã hủy".
+
+### 4.5 Bản thay thế
+
+Phiếu REJECTED không sửa được. Người dùng tạo **bản thay thế**: một nháp mới với `operationId` mới, kèm `replacesOperationId` = operation gốc. Máy chủ chỉ chấp nhận khi bản gốc đã REJECTED. Nếu bản gốc chưa có kết quả, máy chủ trả `DEPENDENCY_NOT_COMMITTED`. Mỗi bản gốc có tối đa một bản thay thế đã đồng bộ.
+
+## 5. Truy vấn phiếu và thông báo
+
+| Endpoint | Quyền / phạm vi |
+|---|---|
+| `GET /receipt-operations/{id}` | Chủ operation |
+| `GET /warehouses/{wid}/receipts?from&to&type&status&productId&creatorId&cursor&limit` | NV: phiếu của mình. TL: cả kho. |
+| `GET /receipts/{id}`, `GET /receipts/{id}/events` | Như trên |
+| `GET /warehouses/{wid}/notifications?unreadOnly…` | Như trên. Trả `watermark` và `unreadCount`. |
+| `POST /notifications/read {eventIds}` | Người xem |
+| `POST /warehouses/{wid}/notifications/read-all {upToSeq}` | Chỉ đánh dấu đến watermark đang hiển thị. Sự kiện mới hơn vẫn chưa đọc. |
+
+## 6. Tra cứu và hoàn hàng
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /warehouses/{wid}/boxes?q&productId&locationId&shelfId&state&cursor&limit` | Tìm box |
+| `GET /boxes/{id}` | Box, lịch sử chuyển động, dòng xuất. Với NV, chi tiết phiếu của người khác bị ẩn (`restricted=true`). |
+| `GET /warehouses/{wid}/returnable-issue-lines?boxCode=LA021` | Dòng xuất còn được hoàn (`remainingPcs`), trạng thái và vị trí hiện tại của box |
+
+## 7. Kệ và tầng (chỉ TL)
+
+| Endpoint | Ghi chú |
+|---|---|
+| `POST /warehouses/{wid}/shelves {code, name}` | Mã `^[A-Z0-9][A-Z0-9-]{0,31}$`, duy nhất trong kho |
+| `PUT /shelves/{id} {name, active, version}` | `VERSION_CONFLICT` nếu `version` cũ. Không ngưng sử dụng được khi kệ còn hàng (`LOCATION_OCCUPIED`). |
+| `POST /shelves/{id}/locations {tierCode, tierName, capacitySlots, allowedProductIds}` | Mã vị trí = `{kệ}-L{tầng}`. Sức chứa tính bằng chỗ box (0–10000). |
+| `PUT /locations/{id} {tierName, capacitySlots, active, allowedProductIds, version}` | Sức chứa không nhỏ hơn số box đang có (`CAPACITY_BELOW_OCCUPANCY`). Danh sách sản phẩm mới phải bao gồm sản phẩm đang có ở vị trí. |
+| `GET /locations/{id}/label` | Payload QR `{"v":1,"t":"LOC","w":…,"id":…,"c":…}`. App tự vẽ QR, không gọi dịch vụ ngoài. |
+
+Mọi thay đổi được ghi vào `catalog_audit_logs`.
+
+## 8. Báo cáo và đối soát (chỉ TL)
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /warehouses/{wid}/reports/shelf-stock?from&to&productId` | Tính từ `stock_movements`. `completeness`: `COMPLETE` / `OPENING_UNKNOWN` / `INSUFFICIENT_DATA`. Giá trị thiếu là `null`, không bao giờ là 0. Kèm `asOf` và `cursor`. |
+| `GET …/reports/shelf-stock/sources` | Các phiếu tạo nên số liệu |
+| `POST /warehouses/{wid}/reconciliations {from,to,locationId?,productId?}` | Chạy đối soát chỉ đọc tại `watermark` hiện tại |
+| `GET /warehouses/{wid}/reconciliations`, `GET /reconciliations/{id}` | Danh sách và chi tiết |
+| `POST /reconciliations/{id}/save {version, items[{itemId,cause,note,resolution}]}` | Chỉ lưu ghi chú, **không sửa tồn**. `SNAPSHOT_CHANGED` nếu có chuyển động mới trong phạm vi kể từ watermark. |
+| `GET /warehouses/{wid}/reconciliations/server-pending?from&to` | Phiếu máy chủ đã nhận nhưng từ chối và chưa có bản thay thế. **Không** gồm phiếu còn nằm trên điện thoại khác chưa gửi. |
+
+## 9. Sức khỏe
+
+`GET /health/live` (tiến trình sống) và `GET /health/ready` (kết nối DB). Không cần xác thực.

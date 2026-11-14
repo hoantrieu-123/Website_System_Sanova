@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Sanova.Api/Sanova.Api.csproj" />
+    <Project Path="src/Sanova.Core/Sanova.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Sanova.Tests/Sanova.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -27,3 +27,5 @@ android/captures/
 
 # Generated import/dry-run reports (may contain business data)
 /import-reports/
+/backups/*
+!/backups/.gitkeep

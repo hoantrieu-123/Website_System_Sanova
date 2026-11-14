@@ -1,0 +1,50 @@
+# Môi trường phát triển/chạy thử: PostgreSQL + migration + API.
+# Chuẩn bị: copy .env.example thành .env và đặt giá trị riêng. Xem DEVELOPER_README.md.
+name: sanova
+
+services:
+  db:
+    image: postgres:17.12-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: sanova
+      POSTGRES_USER: sanova
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5433}:5432"
+    volumes:
+      - sanova-db:/var/lib/postgresql/data
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sanova -d sanova"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    build: ./backend
+    command: ["migrate"]
+    environment:
+      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD}
+      Auth__SigningKey: ${AUTH_SIGNING_KEY:?Set AUTH_SIGNING_KEY in .env}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD}
+      Auth__SigningKey: ${AUTH_SIGNING_KEY}
+      Auth__OfflineGrantHours: ${OFFLINE_GRANT_HOURS:-24}
+      SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+    ports:
+      - "${API_BIND:-0.0.0.0}:${API_PORT:-8080}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  sanova-db:

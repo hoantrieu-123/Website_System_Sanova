@@ -83,6 +83,7 @@ Sections 3–7 are for warehouse staff. By default team leaders do not create or
 |---|---|
 | "Offline" | Keep working; send when online. |
 | "Sign-in required" | Sign in with the same account when online; receipts are kept. |
+| "Incorrect username or password." | Check again; passwords are case-sensitive. Five wrong attempts in a row lock sign-in for 5 minutes. Forgot your password: ask the system administrator to reset it, then sign in again on each phone. Receipts on the phone are kept. |
 | "Box … is not in the downloaded data" | Connect to download new data; if it is still missing, tell your team leader. |
 | *Needs action* receipt | Read the error and create a replacement. Do not create a duplicate receipt. |
 | Camera does not scan | Turn on the light, hold the phone 15–25 cm from the label, or tap **Enter manually**. |

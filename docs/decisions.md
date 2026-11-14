@@ -48,6 +48,7 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | Kết nối Postgres trong compose | `Gss Encryption Mode=Disable` | Postgres nội bộ dùng mật khẩu, không Kerberos; tránh Npgsql cố nạp `libgssapi_krb5` (thiếu trong image). CSDL đặt ở máy khác thì bật SSL trong chuỗi kết nối |
 | Workbook không mở được | `import-excel` ghi báo cáo "không mở được" và trả mã 2, không crash | Áp dụng cho 2 file PRE_PACKING (ClosedXML `NullReferenceException`), vốn ngoài phạm vi tồn kệ v1 |
 | Chuỗi giao diện | Sinh `values/` (EN, mặc định) và `values-vi/` từ `android/tools/strings_catalog.txt`, có kiểm tra placeholder theo chỗ gọi | Thiếu tham số định dạng gây crash lúc chạy; script chặn trước khi build |
+| Đặt lại mật khẩu | Lệnh CLI `reset-password`, mật khẩu đọc từ biến môi trường. Lệnh xóa khóa tạm và thu hồi mọi phiên của tài khoản | v1 chưa có màn quản lý tài khoản. Thu hồi phiên để mật khẩu cũ (có thể đã lộ) hết hiệu lực ngay; phiếu chờ đồng bộ trên máy vẫn giữ |
 
 ## C. Điểm phát hiện khi đối chiếu dữ liệu thật — CẦN XÁC NHẬN trước dùng thật
 
@@ -66,6 +67,7 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | C11 | Thùng nhận hàng hoàn lẻ (D04), cách tách hàng hỏng (D05), cấu hình vị trí theo mùi (D08) | Như bảng A | Xác nhận vận hành trước dùng thật |
 | C12 | `PRE_PACKING_MANAGEMENT.xlsx`, `CHECK_PRE_PACKING.xlsx` không mở được bằng thư viện đọc Excel (ClosedXML) | Công cụ báo cáo và bỏ qua; không ảnh hưởng tồn kệ v1 | Nếu cần dữ liệu từ hai file này: lưu bản sao bằng Excel hoặc xuất CSV |
 | C13 | Lịch sao lưu, nơi lưu bản sao ngoài máy chủ, RPO/RTO | Đề xuất trong runbook: sao lưu mỗi giờ trong giờ làm, giữ 14 bản ngày + 8 bản tuần | Chốt lịch, nơi lưu và người chịu trách nhiệm |
+| C14 | Chưa có quy trình quên mật khẩu: chỉ người quản trị máy chủ đặt lại được, bằng CLI | Quản trị chạy `reset-password` khi được yêu cầu | Ai được yêu cầu và thực hiện đặt lại, xác minh người yêu cầu thế nào, TL có cần màn quản lý tài khoản không |
 
 ## D. Ngoài phạm vi bản đầu (không có nút trên UI)
 

@@ -83,6 +83,7 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 |---|---|
 | "Đang ngoại tuyến" | Tiếp tục làm. Gửi khi có mạng. |
 | "Cần đăng nhập lại" | Đăng nhập bằng đúng tài khoản khi có mạng. Phiếu vẫn còn. |
+| "Sai tên đăng nhập hoặc mật khẩu." | Kiểm tra lại; mật khẩu phân biệt chữ hoa/thường. Sai 5 lần liên tiếp sẽ bị khóa đăng nhập 5 phút. Quên mật khẩu: báo quản trị hệ thống đặt lại, rồi đăng nhập lại trên từng máy. Phiếu trên máy vẫn còn. |
 | "Không có box … trong dữ liệu đã tải" | Kết nối mạng để tải dữ liệu mới. Nếu vẫn không có, báo TL. |
 | Phiếu *Cần xử lý* | Đọc lỗi, tạo bản thay thế. Không lập phiếu mới trùng nội dung. |
 | Camera không quét được | Bật đèn, giữ máy cách nhãn khoảng 15–25 cm, hoặc bấm **Nhập tay**. |

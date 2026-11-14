@@ -2,11 +2,13 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Sanova.Api.Catalog;
 using Sanova.Api.Common;
 using Sanova.Api.Identity;
 using Sanova.Api.Notifications;
 using Sanova.Api.Receipts;
+using Sanova.Api.Seed;
 using Sanova.Core;
 
 namespace Sanova.Tests;
@@ -36,6 +38,53 @@ public sealed class AccessTests(ApiFixture fx) : ApiTestBase(fx)
         Assert.Equal(HttpStatusCode.OK, refreshed.StatusCode);
         var reused = await c.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(session.RefreshToken, "d1"), JsonOpts);
         Assert.Equal(HttpStatusCode.Unauthorized, reused.StatusCode);
+    }
+
+    [Fact]
+    public async Task Reset_password_cli_replaces_password_clears_lockout_and_revokes_sessions()
+    {
+        const string envName = "SANOVA_TEST_RESET_PASSWORD";
+        const string newPassword = "Reset@2026-new";
+        var c = Fx.Factory.CreateClient();
+        var before = (await (await c.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("nv1", TestConstants.Password, "d1", null), JsonOpts))
+            .Content.ReadFromJsonAsync<SessionResponse>(JsonOpts))!;
+        var oldTokenClient = Fx.Factory.CreateClient();
+        oldTokenClient.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", before.AccessToken);
+        for (var i = 0; i < 5; i++) await c.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("nv1", "wrong-pass", "d2", null), JsonOpts);
+
+        async Task<int> Cli(params string[] args)
+        {
+            using var scope = Fx.Factory.Services.CreateScope();
+            return await scope.ServiceProvider.GetRequiredService<AdminCommands>().RunAsync(args, default);
+        }
+        try
+        {
+            Environment.SetEnvironmentVariable(envName, "short");
+            Assert.Equal(2, await Cli("reset-password", "--username", "nv1", "--password-env", envName));
+            Environment.SetEnvironmentVariable(envName, newPassword);
+            Assert.Equal(2, await Cli("reset-password", "--username", "khong.ton.tai", "--password-env", envName));
+            await using (var db = Fx.NewDb())
+                await db.Users.Where(u => u.Username == "nv2").ExecuteUpdateAsync(s => s.SetProperty(u => u.IsSystem, true));
+            Assert.Equal(2, await Cli("reset-password", "--username", "nv2", "--password-env", envName));
+            Assert.Equal(0, await Cli("reset-password", "--username", " NV1 ", "--password-env", envName));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(envName, null);
+        }
+
+        await using (var db = Fx.NewDb())
+        {
+            var nv1Id = await db.Users.Where(u => u.Username == "nv1").Select(u => u.Id).SingleAsync();
+            Assert.False(await db.UserSessions.AnyAsync(s => s.UserId == nv1Id && s.RevokedAt == null));
+        }
+        Assert.Equal(HttpStatusCode.Unauthorized, (await oldTokenClient.GetAsync("/api/v1/me")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized,
+            (await c.PostAsJsonAsync("/api/v1/auth/refresh", new RefreshRequest(before.RefreshToken, "d1"), JsonOpts)).StatusCode);
+        var old = await c.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("nv1", TestConstants.Password, "d1", null), JsonOpts);
+        Assert.Equal(ErrorCodes.InvalidCredentials, (await old.Content.ReadFromJsonAsync<ProblemBody>(JsonOpts))!.Code);
+        var fresh = await c.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("nv1", newPassword, "d1", null), JsonOpts);
+        Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
     }
 
     [Fact]

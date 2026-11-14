@@ -84,7 +84,7 @@ public sealed class AdminCommands(
 {
     private static readonly HashSet<string> Commands =
     [
-        "migrate", "seed-catalog", "seed-demo", "create-warehouse", "create-user", "set-ledger-start",
+        "migrate", "seed-catalog", "seed-demo", "create-warehouse", "create-user", "reset-password", "set-ledger-start",
         "import-excel", "import-locations", "import-opening",
     ];
 
@@ -112,15 +112,12 @@ public sealed class AdminCommands(
                     await CreateWarehouseAsync(Req(opts, "code"), Req(opts, "name"), opts.GetValueOrDefault("tz", BusinessCalendar.DefaultTimeZone), null, ct);
                     return 0;
                 case "create-user":
-                {
-                    var envName = Req(opts, "password-env");
-                    var password = Environment.GetEnvironmentVariable(envName);
-                    if (string.IsNullOrEmpty(password) || password.Length < 8)
-                        throw new InvalidOperationException($"Environment variable {envName} must contain a password of at least 8 characters.");
-                    await CreateUserAsync(Req(opts, "username"), Req(opts, "display-name"), Req(opts, "employee-code"), password,
+                    await CreateUserAsync(Req(opts, "username"), Req(opts, "display-name"), Req(opts, "employee-code"), PasswordFromEnv(opts),
                         Req(opts, "warehouse"), Req(opts, "role"), ct);
                     return 0;
-                }
+                case "reset-password":
+                    await ResetPasswordAsync(Req(opts, "username"), PasswordFromEnv(opts), ct);
+                    return 0;
                 case "set-ledger-start":
                 {
                     var w = await db.Warehouses.FirstAsync(x => x.Code == Req(opts, "warehouse").ToUpperInvariant(), ct);
@@ -205,6 +202,40 @@ public sealed class AdminCommands(
         await db.SaveChangesAsync(ct);
         Console.WriteLine($"User {username} ({role}) in {w.Code}.");
         return user;
+    }
+
+    /// <summary>
+    /// Đặt lại mật khẩu (quản trị qua CLI; v1 chưa có màn hình quản lý tài khoản). Xóa khóa tạm do nhập sai và thu hồi mọi phiên
+    /// đang mở, nên mọi máy phải đăng nhập lại bằng mật khẩu mới. Phiếu chờ đồng bộ trên máy vẫn được giữ. Trả về số phiên đã thu hồi.
+    /// </summary>
+    public async Task<int> ResetPasswordAsync(string username, string password, CancellationToken ct)
+    {
+        username = username.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username, ct)
+                   ?? throw new InvalidOperationException($"User {username} not found.");
+        if (user.IsSystem) throw new InvalidOperationException($"User {username} is a system account and cannot sign in.");
+        var now = clock.GetUtcNow();
+        user.PasswordHash = AuthService.HashPassword(user, password);
+        user.FailedLoginCount = 0;
+        user.LockoutUntil = null;
+        var sessions = await db.UserSessions.Where(s => s.UserId == user.Id && s.RevokedAt == null).ToListAsync(ct);
+        foreach (var s in sessions) s.RevokedAt = now;
+        await db.SaveChangesAsync(ct);
+        log.LogInformation("Password reset for user {UserId}; {Count} open sessions revoked", user.Id, sessions.Count);
+        Console.WriteLine($"Password of {username} reset; {sessions.Count} open session(s) revoked.");
+        if (!user.Active || user.Locked)
+            Console.WriteLine($"Note: {username} is {(user.Locked ? "locked" : "inactive")}; sign-in stays blocked until the account is re-enabled.");
+        return sessions.Count;
+    }
+
+    /// <summary>Mật khẩu chỉ đọc từ biến môi trường (không đặt trên dòng lệnh, không ghi log).</summary>
+    private static string PasswordFromEnv(Dictionary<string, string> opts)
+    {
+        var envName = Req(opts, "password-env");
+        var password = Environment.GetEnvironmentVariable(envName);
+        if (string.IsNullOrEmpty(password) || password.Length < 8)
+            throw new InvalidOperationException($"Environment variable {envName} must contain a password of at least 8 characters.");
+        return password;
     }
 
     private static Dictionary<string, string> ParseOptions(string[] args)

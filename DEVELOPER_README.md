@@ -34,6 +34,14 @@ docker compose run --rm api seed-demo
 
 Lệnh demo tạo kho SANOVA (kệ T001–T006) và FBB (T028, T029, KU-001), các tài khoản `nv.kho01`, `nv.kho02`, `tl.kho01`, `nv.fbb01` với mật khẩu lấy từ `SEED_DEMO_PASSWORD`, cùng vài phiếu mẫu. Mọi dữ liệu do lệnh này tạo đều là **dữ liệu demo**.
 
+Mật khẩu chỉ được băm và lưu lúc tạo tài khoản. Nếu sửa `SEED_DEMO_PASSWORD` trong `.env` sau đó, mật khẩu đã lưu **không** đổi theo. Chạy lại `seed-demo` cũng không giúp được, vì lệnh bỏ qua khi dữ liệu demo đã có. Đăng nhập lúc này sẽ báo "Sai tên đăng nhập hoặc mật khẩu". Đồng bộ lại bằng lệnh:
+
+```bash
+for u in nv.kho01 nv.kho02 tl.kho01 nv.fbb01; do
+  docker compose run --rm --no-deps api reset-password --username "$u" --password-env SEED_DEMO_PASSWORD
+done
+```
+
 Các lệnh CLI dùng chung image với API (`docker compose run --rm api <lệnh>`):
 
 | Lệnh | Mục đích |
@@ -42,6 +50,7 @@ Các lệnh CLI dùng chung image với API (`docker compose run --rm api <lện
 | `seed-catalog` | Nạp danh mục sản phẩm và alias |
 | `create-warehouse --code --name [--tz]` | Tạo kho |
 | `create-user --username --display-name --employee-code --warehouse --role EMPLOYEE\|TEAM_LEADER --password-env VAR` | Tạo tài khoản. Mật khẩu đọc từ biến môi trường, không đặt trên dòng lệnh. |
+| `reset-password --username --password-env VAR` | Đặt lại mật khẩu. Lệnh xóa khóa tạm do nhập sai và thu hồi mọi phiên đang mở, nên mọi máy phải đăng nhập lại. Phiếu chờ đồng bộ trên máy vẫn còn. |
 | `set-ledger-start --warehouse --date` | Đặt ngày bắt đầu sổ |
 | `import-excel --file --warehouse --mode dry-run\|stage --out` | Khảo sát workbook. Không tạo tồn. |
 | `import-locations --file --warehouse --mode dry-run\|commit` | Nạp kệ/tầng từ CSV |
@@ -68,7 +77,7 @@ Yêu cầu: .NET SDK 10.0.1xx (`backend/global.json`), Docker (Testcontainers kh
 ```bash
 cd backend
 dotnet build
-dotnet test                       # 63 test, chạy trên PostgreSQL 17 thật
+dotnet test                       # 64 test, chạy trên PostgreSQL 17 thật
 dotnet tool restore && dotnet ef migrations add <Ten> -p src/Sanova.Api   # khi đổi schema
 ```
 
@@ -83,10 +92,13 @@ cd android
 ./gradlew :app:testDebugUnitTest                 # unit test JVM
 ./gradlew :app:assembleDebug                     # APK debug, API mặc định http://10.0.2.2:8080/ (emulator → máy dev)
 ./gradlew :app:assembleDebug -PsanovaApiBaseUrl=http://<IP-máy-chủ-LAN>:8080/   # điện thoại thật, cùng mạng
+adb reverse tcp:8080 tcp:8080                    # điện thoại cắm USB: 127.0.0.1:8080 trên điện thoại → cổng 8080 của máy dev
+./gradlew :app:assembleDebug -PsanovaApiBaseUrl=http://127.0.0.1:8080/   # dùng kèm adb reverse ở trên
 ./gradlew :app:assembleRelease -PsanovaReleaseApiBaseUrl=https://<tên-miền>/    # cần cấu hình ký riêng (chưa có trong repo)
 ```
 
 * Bản debug cho phép HTTP cleartext (`res/xml` của debug). Bản release không cho phép.
+* `adb reverse` mất khi rút cáp hoặc khởi động lại adb. Kiểm tra bằng `adb reverse --list` và chạy lại lệnh nếu cần.
 * Chuỗi giao diện được **sinh** từ `android/tools/strings_catalog.txt`. Sau khi thêm hoặc sửa chuỗi, chạy `python android/tools/gen_strings.py`. Script báo lỗi nếu thiếu khóa, lệch số placeholder VI/EN, hoặc chuỗi có nhiều placeholder hơn số tham số ở chỗ gọi.
 * Kiến trúc: `core/` (domain, Room, Retrofit, session, repository), `feature/*` (màn hình theo UC), `ui/` (theme, component dùng chung, điều hướng).
 

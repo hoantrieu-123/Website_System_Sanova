@@ -11,10 +11,13 @@
 3. Tạo kho và tài khoản thật (không dùng tài khoản demo):
    ```bash
    docker compose run --rm api create-warehouse --code SANOVA --name "Kho SANOVA" --tz Asia/Manila
-   # mật khẩu đọc từ biến môi trường, không đặt trên dòng lệnh:
-   NEW_PW='…' docker compose run --rm -e NEW_PW api create-user --username tl.kho01 --employee-code TL01 \
+   # mật khẩu đọc từ biến môi trường, không đặt trên dòng lệnh (read -s: không hiện lên màn hình, không vào lịch sử shell):
+   read -rsp "Mật khẩu: " NEW_PW; echo; export NEW_PW
+   docker compose run --rm -e NEW_PW api create-user --username tl.kho01 --employee-code TL01 \
        --display-name "…" --warehouse SANOVA --role TEAM_LEADER --password-env NEW_PW
+   unset NEW_PW
    ```
+   Quên mật khẩu hoặc bị khóa tạm: nhập mật khẩu mới bằng `read -rsp` như trên, rồi chạy `docker compose run --rm -e NEW_PW api reset-password --username tl.kho01 --password-env NEW_PW`. Lệnh thu hồi mọi phiên của tài khoản, nên mọi máy phải đăng nhập lại. Phiếu chờ đồng bộ trên máy vẫn còn.
 4. Sao lưu trước mỗi bước có ghi dữ liệu: `scripts/backup.sh` (xem [runbook-backup-restore.md](runbook-backup-restore.md)).
 
 ## 1. Khảo sát workbook (dry-run)

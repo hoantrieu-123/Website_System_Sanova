@@ -81,8 +81,8 @@ Thứ tự khóa cố định (`issue_lines → box_states → location_occupanc
 ```mermaid
 erDiagram
   warehouses ||--o{ user_warehouse_roles : "phân quyền"
-  app_users ||--o{ user_warehouse_roles : ""
-  app_users ||--o{ user_sessions : "refresh token (hash)"
+  users ||--o{ user_warehouse_roles : ""
+  users ||--o{ user_sessions : "refresh token (hash)"
   warehouses ||--o{ shelves : ""
   shelves ||--o{ locations : "tầng = vị trí"
   locations ||--|| location_occupancy : "số chỗ đang dùng"
@@ -109,7 +109,7 @@ Tên cột theo snake_case (EFCore.NamingConventions). Bảng và cột đầy �
 | Bảng | Mục đích | Cột / ràng buộc quan trọng |
 |---|---|---|
 | `warehouses` | Kho (SANOVA, FBB…) | `business_time_zone` (mặc định Asia/Manila) quyết định "ngày nghiệp vụ"; `ledger_start_date` = ngày bắt đầu sổ — trước ngày này báo cáo trả *thiếu dữ liệu*, không trả 0. |
-| `app_users`, `user_warehouse_roles` | Tài khoản, vai trò theo kho (`EMPLOYEE` / `TEAM_LEADER`) | `password_hash` (ASP.NET Identity hasher), khóa tạm theo `failed_login_count` / `lockout_until`. |
+| `users`, `user_warehouse_roles` | Tài khoản, vai trò theo kho (`EMPLOYEE` / `TEAM_LEADER`) | `password_hash` (ASP.NET Identity hasher), khóa tạm theo `failed_login_count` / `lockout_until`. |
 | `user_sessions` | Phiên thiết bị | Chỉ lưu **hash** refresh token; refresh xoay vòng; `revoked_at`. |
 | `products`, `product_aliases` | Danh mục mùi hương | `box_prefix` (LA, VA, C…) duy nhất; alias theo ngữ cảnh (`LEGACY_NAME`, `SHORT_CODE`…). |
 | `departments` | Bộ phận nhận/hoàn (Pre-Packing…) | theo kho. |

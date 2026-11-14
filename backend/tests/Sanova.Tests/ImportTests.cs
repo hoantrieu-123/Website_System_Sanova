@@ -73,6 +73,22 @@ public sealed class ImportTests(ApiFixture fx) : ApiTestBase(fx)
     }
 
     [Fact]
+    public async Task Excel_profiler_reports_unopenable_workbook_without_crashing()
+    {
+        var dir = Directory.CreateTempSubdirectory("sanova-bad-xlsx").FullName;
+        var file = Path.Combine(dir, "broken.xlsx");
+        await File.WriteAllBytesAsync(file, "PK not really a workbook"u8.ToArray());
+        var before = await File.ReadAllBytesAsync(file);
+        var outDir = Path.Combine(dir, "out");
+        using var scope = Fx.Factory.Services.CreateScope();
+        var code = await scope.ServiceProvider.GetRequiredService<ExcelProfiler>().RunAsync(file, "SANOVA", "dry-run", outDir, default);
+        Assert.Equal(2, code);
+        Assert.Equal(before, await File.ReadAllBytesAsync(file));
+        var md = await File.ReadAllTextAsync(Directory.GetFiles(outDir, "*.report.md").Single());
+        Assert.Contains("KHÔNG MỞ ĐƯỢC WORKBOOK", md);
+    }
+
+    [Fact]
     public async Task Excel_profiler_classifies_rows_flags_errors_and_never_modifies_source()
     {
         var dir = TempDir();

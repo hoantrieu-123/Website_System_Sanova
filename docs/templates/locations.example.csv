@@ -1,0 +1,3 @@
+shelfCode,shelfName,tierCode,tierName,capacitySlots,allowedProducts,needsConfirmation
+T001,Kệ T001,1,Tầng 1,24,,YES
+T001,Kệ T001,2,Tầng 2,24,LAVENDER;VANI,YES

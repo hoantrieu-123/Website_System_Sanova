@@ -1,0 +1,3 @@
+boxCode,product,locationCode,packSize,actualPcs,receivedDate,shelvedDate,externalBatchCode
+LA001,LAVENDER,T001-L1,48,48,2026-11-20,2026-11-21,
+LA002,LAVENDER,T001-L1,48,30,2026-11-20,2026-11-21,

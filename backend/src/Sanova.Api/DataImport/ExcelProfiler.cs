@@ -84,7 +84,21 @@ public sealed partial class ExcelProfiler(SanovaDbContext db, TimeProvider clock
         var staged = new List<StagedRow>();
         var suggestedLocations = new List<string>();
 
-        using (var wb = new XLWorkbook(new MemoryStream(bytes, writable: false)))
+        XLWorkbook wb;
+        try
+        {
+            wb = new XLWorkbook(new MemoryStream(bytes, writable: false));
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            // Một số workbook (pivot/định dạng đặc biệt) làm ClosedXML lỗi ngay khi mở: báo cáo rõ ràng, không đoán dữ liệu.
+            log.LogWarning("Cannot open workbook {File}: {Error}", Path.GetFileName(file), e.GetType().Name);
+            report.Notes.Add($"KHÔNG MỞ ĐƯỢC WORKBOOK ({e.GetType().Name}). Không dòng nào được phân tích và không có gì được ghi vào CSDL. " +
+                             "Cách xử lý: mở bằng Excel, lưu thành bản sao .xlsx mới hoặc xuất CSV các sheet cần dùng rồi chạy lại. File gốc không bị sửa.");
+            await WriteReportAsync(report, file, checksum, outDir, [], ct);
+            return 2;
+        }
+        using (wb)
         {
             foreach (var ws in wb.Worksheets)
             {
@@ -134,6 +148,15 @@ public sealed partial class ExcelProfiler(SanovaDbContext db, TimeProvider clock
         report.Notes.Add("Dry-run/stage KHÔNG tạo tồn khả dụng. Tồn đầu phải nạp từ danh sách box thực đã dán nhãn và xác nhận (import-opening).");
         report.Notes.Add("Ô lỗi/thiếu không được đổi thành 0; dòng 'Sample/VD minh hoạ' được phân loại riêng, không loại cả sheet.");
 
+        await WriteReportAsync(report, file, checksum, outDir, suggestedLocations, ct);
+
+        if (mode == "stage") await StageAsync(report, staged, warehouseCode, ct);
+        return 0;
+    }
+
+    private static async Task WriteReportAsync(ImportReport report, string file, string checksum, string outDir, List<string> suggestedLocations,
+        CancellationToken ct)
+    {
         Directory.CreateDirectory(outDir);
         var stem = Path.Combine(outDir, $"{Path.GetFileNameWithoutExtension(file)}-{checksum[..8]}");
         await File.WriteAllTextAsync(stem + ".report.json", Json.Serialize(report), ct);
@@ -141,9 +164,6 @@ public sealed partial class ExcelProfiler(SanovaDbContext db, TimeProvider clock
         if (suggestedLocations.Count > 1)
             await File.WriteAllLinesAsync(stem + ".suggested-locations.csv", suggestedLocations, ct);
         Console.WriteLine($"Report: {stem}.report.md");
-
-        if (mode == "stage") await StageAsync(report, staged, warehouseCode, ct);
-        return 0;
     }
 
     private enum RowKind { Imported, Exported, OutOfShelf }
@@ -463,12 +483,20 @@ public sealed partial class ExcelProfiler(SanovaDbContext db, TimeProvider clock
 
     private static bool ReadDate1904(byte[] bytes)
     {
-        using var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
-        var entry = zip.GetEntry("xl/workbook.xml");
-        if (entry is null) return false;
-        using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-        var xml = reader.ReadToEnd();
-        return Regex.IsMatch(xml, "date1904=\"(1|true)\"", RegexOptions.IgnoreCase);
+        try
+        {
+            using var zip = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+            var entry = zip.GetEntry("xl/workbook.xml");
+            if (entry is null) return false;
+            using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+            var xml = reader.ReadToEnd();
+            return Regex.IsMatch(xml, "date1904=\"(1|true)\"", RegexOptions.IgnoreCase);
+        }
+        catch (InvalidDataException)
+        {
+            // Không phải gói zip hợp lệ: để bước mở workbook báo lỗi có kiểm soát (mã thoát 2).
+            return false;
+        }
     }
 
     private async Task<Dictionary<string, string>> LoadAliasesAsync(CancellationToken ct)

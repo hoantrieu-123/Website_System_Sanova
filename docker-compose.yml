@@ -25,7 +25,7 @@ services:
     build: ./backend
     command: ["migrate"]
     environment:
-      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
       Auth__SigningKey: ${AUTH_SIGNING_KEY:?Set AUTH_SIGNING_KEY in .env}
     depends_on:
       db:
@@ -36,7 +36,7 @@ services:
     restart: unless-stopped
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD}
+      ConnectionStrings__Sanova: Host=db;Port=5432;Database=sanova;Username=sanova;Password=${POSTGRES_PASSWORD};Gss Encryption Mode=Disable
       Auth__SigningKey: ${AUTH_SIGNING_KEY}
       Auth__OfflineGrantHours: ${OFFLINE_GRANT_HOURS:-24}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}

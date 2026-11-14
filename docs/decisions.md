@@ -45,6 +45,9 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | Offline grant | Máy chủ trả `offlineGrantExpiresAt`; thiết bị tự kiểm tra hạn | **Giới hạn:** client bị can thiệp có thể bỏ qua hạn này; không thay thế kiểm tra quyền của máy chủ khi đồng bộ |
 | Trạng thái đọc | Đồng bộ theo người xem trên máy chủ; thao tác đọc offline xếp hàng nhẹ riêng | **Giới hạn:** máy thứ hai của cùng người chỉ thấy trạng thái đọc mới khi tải lại danh sách thông báo |
 | Font | Dùng font hệ thống Android (Roboto/Noto, hỗ trợ tiếng Việt) | Chưa đóng gói file Noto Sans vào app; nếu bắt buộc đúng Noto Sans, thêm file TTF vào `res/font` |
+| Kết nối Postgres trong compose | `Gss Encryption Mode=Disable` | Postgres nội bộ dùng mật khẩu, không Kerberos; tránh Npgsql cố nạp `libgssapi_krb5` (thiếu trong image). CSDL đặt ở máy khác thì bật SSL trong chuỗi kết nối |
+| Workbook không mở được | `import-excel` ghi báo cáo "không mở được" và trả mã 2, không crash | Áp dụng cho 2 file PRE_PACKING (ClosedXML `NullReferenceException`), vốn ngoài phạm vi tồn kệ v1 |
+| Chuỗi giao diện | Sinh `values/` (EN, mặc định) và `values-vi/` từ `android/tools/strings_catalog.txt`, có kiểm tra placeholder theo chỗ gọi | Thiếu tham số định dạng gây crash lúc chạy; script chặn trước khi build |
 
 ## C. Điểm phát hiện khi đối chiếu dữ liệu thật — CẦN XÁC NHẬN trước dùng thật
 
@@ -61,6 +64,8 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | C9 | Khảo sát nhắc FEFO/hạn dùng nhưng dữ liệu không có HSD | `expiry_date` nullable; không gọi sắp xếp theo ngày nhận là FEFO | Có quản lý HSD ở bản sau không? |
 | C10 | `SANOVA_Nhan_Box.xlsx`: B6=127, C6=1 nhưng D6=1096; mã đếm lại từ 1 mỗi danh sách in | Profiler báo `LABEL_RANGE_INCONSISTENT`; cần danh sách va chạm giữa các đợt in | Quy tắc định danh khi in lại nhãn cùng mã |
 | C11 | Thùng nhận hàng hoàn lẻ (D04), cách tách hàng hỏng (D05), cấu hình vị trí theo mùi (D08) | Như bảng A | Xác nhận vận hành trước dùng thật |
+| C12 | `PRE_PACKING_MANAGEMENT.xlsx`, `CHECK_PRE_PACKING.xlsx` không mở được bằng thư viện đọc Excel (ClosedXML) | Công cụ báo cáo và bỏ qua; không ảnh hưởng tồn kệ v1 | Nếu cần dữ liệu từ hai file này: lưu bản sao bằng Excel hoặc xuất CSV |
+| C13 | Lịch sao lưu, nơi lưu bản sao ngoài máy chủ, RPO/RTO | Đề xuất trong runbook: sao lưu mỗi giờ trong giờ làm, giữ 14 bản ngày + 8 bản tuần | Chốt lịch, nơi lưu và người chịu trách nhiệm |
 
 ## D. Ngoài phạm vi bản đầu (không có nút trên UI)
 

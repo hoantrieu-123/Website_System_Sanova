@@ -1,0 +1,98 @@
+# SANOVA WMS v1 — hướng dẫn cho lập trình viên
+
+Gồm ba phần: API ASP.NET Core .NET 10 + PostgreSQL 17 (`backend/`), app Android Kotlin/Compose (`android/`), và tài liệu (`docs/`).
+
+| Tài liệu | Nội dung |
+|---|---|
+| [docs/architecture.md](docs/architecture.md) | Kiến trúc, luồng commit, ERD, từ điển dữ liệu |
+| [docs/api.md](docs/api.md) · [docs/openapi.json](docs/openapi.json) | API, idempotency, gửi lại, hủy, bản thay thế |
+| [docs/offline-sync.md](docs/offline-sync.md) | Ngoại tuyến, xác thực, outbox, projection, giới hạn |
+| [docs/qr-formats.md](docs/qr-formats.md) | Mã box, QR cũ/mới, alias sản phẩm |
+| [docs/decisions.md](docs/decisions.md) | Quyết định D01–D12 và các điểm **cần chủ hệ thống xác nhận** |
+| [docs/runbook-import-cutover.md](docs/runbook-import-cutover.md) · [docs/runbook-backup-restore.md](docs/runbook-backup-restore.md) | Vận hành |
+| [docs/huong-dan-su-dung.md](docs/huong-dan-su-dung.md) · [docs/user-guide-en.md](docs/user-guide-en.md) | Hướng dẫn người dùng VI/EN |
+| [docs/traceability.md](docs/traceability.md) · [docs/test-results.md](docs/test-results.md) | Truy vết UC và kết quả kiểm thử |
+
+File nghiệp vụ gốc (Excel/Word/PDF) ở thư mục gốc **không được sửa**. `.gitignore` loại chúng khỏi git, trừ `SANOVA_SCREEN_COVERAGE.xlsx`. Công cụ import chỉ đọc qua tham số đường dẫn.
+
+## 1. Chạy máy chủ bằng Docker (khuyến nghị)
+
+Yêu cầu: Docker Desktop/Engine có Compose v2.
+
+```bash
+cp .env.example .env          # đặt POSTGRES_PASSWORD và AUTH_SIGNING_KEY ngẫu nhiên (≥ 32 ký tự); không commit .env
+docker compose up -d --build  # db → migrate → api (cổng 8080)
+curl http://127.0.0.1:8080/health/ready
+```
+
+Dữ liệu demo (chỉ để thử; tài khoản demo **không** dùng cho môi trường thật):
+
+```bash
+# đặt SEED_DEMO_PASSWORD trong .env trước
+docker compose run --rm api seed-demo
+```
+
+Lệnh demo tạo kho SANOVA (kệ T001–T006) và FBB (T028, T029, KU-001), các tài khoản `nv.kho01`, `nv.kho02`, `tl.kho01`, `nv.fbb01` với mật khẩu lấy từ `SEED_DEMO_PASSWORD`, cùng vài phiếu mẫu. Mọi dữ liệu do lệnh này tạo đều là **dữ liệu demo**.
+
+Các lệnh CLI dùng chung image với API (`docker compose run --rm api <lệnh>`):
+
+| Lệnh | Mục đích |
+|---|---|
+| `migrate` | Áp migration EF Core |
+| `seed-catalog` | Nạp danh mục sản phẩm và alias |
+| `create-warehouse --code --name [--tz]` | Tạo kho |
+| `create-user --username --display-name --employee-code --warehouse --role EMPLOYEE\|TEAM_LEADER --password-env VAR` | Tạo tài khoản. Mật khẩu đọc từ biến môi trường, không đặt trên dòng lệnh. |
+| `set-ledger-start --warehouse --date` | Đặt ngày bắt đầu sổ |
+| `import-excel --file --warehouse --mode dry-run\|stage --out` | Khảo sát workbook. Không tạo tồn. |
+| `import-locations --file --warehouse --mode dry-run\|commit` | Nạp kệ/tầng từ CSV |
+| `import-opening --file --warehouse --business-date --mode dry-run\|commit` | Nạp tồn đầu từ danh sách box thực |
+
+Sao lưu và diễn tập khôi phục: `scripts/backup.sh`, `scripts/restore-drill.sh`.
+
+### Cấu hình máy chủ (biến môi trường, dạng `Section__Key`)
+
+| Khóa | Mặc định | Ghi chú |
+|---|---|---|
+| `ConnectionStrings__Sanova` | — | Compose dùng thêm `Gss Encryption Mode=Disable` (Postgres nội bộ dùng mật khẩu, không Kerberos) |
+| `Auth__SigningKey` | — | Bắt buộc, ≥ 32 ký tự ngẫu nhiên |
+| `Auth__AccessTokenMinutes` / `RefreshTokenDays` / `OfflineGrantHours` | 15 / 14 / 24 | |
+| `Auth__MaxFailedLogins` / `LockoutMinutes` / `LoginPermitPerMinute` | 5 / 5 / 30 | |
+| `Sanova__MaxLinesPerReceipt` | 200 | |
+
+**Môi trường thật:** đặt API sau reverse proxy có HTTPS (chứng chỉ hợp lệ). App bản release chỉ cho phép HTTPS và không tắt kiểm tra chứng chỉ. Không mở cổng Postgres ra ngoài; compose chỉ bind `127.0.0.1`.
+
+## 2. Phát triển và kiểm thử backend
+
+Yêu cầu: .NET SDK 10.0.1xx (`backend/global.json`), Docker (Testcontainers khởi động PostgreSQL thật).
+
+```bash
+cd backend
+dotnet build
+dotnet test                       # 63 test, chạy trên PostgreSQL 17 thật
+dotnet tool restore && dotnet ef migrations add <Ten> -p src/Sanova.Api   # khi đổi schema
+```
+
+`backend/nuget.config` khai báo nguồn NuGet riêng của repo, vì máy dev có thể tắt nguồn mặc định.
+
+## 3. App Android
+
+Yêu cầu: JDK 17, Android SDK (compileSdk 37). Gradle wrapper 9.6.0 đã có sẵn.
+
+```bash
+cd android
+./gradlew :app:testDebugUnitTest                 # unit test JVM
+./gradlew :app:assembleDebug                     # APK debug, API mặc định http://10.0.2.2:8080/ (emulator → máy dev)
+./gradlew :app:assembleDebug -PsanovaApiBaseUrl=http://<IP-máy-chủ-LAN>:8080/   # điện thoại thật, cùng mạng
+./gradlew :app:assembleRelease -PsanovaReleaseApiBaseUrl=https://<tên-miền>/    # cần cấu hình ký riêng (chưa có trong repo)
+```
+
+* Bản debug cho phép HTTP cleartext (`res/xml` của debug). Bản release không cho phép.
+* Chuỗi giao diện được **sinh** từ `android/tools/strings_catalog.txt`. Sau khi thêm hoặc sửa chuỗi, chạy `python android/tools/gen_strings.py`. Script báo lỗi nếu thiếu khóa, lệch số placeholder VI/EN, hoặc chuỗi có nhiều placeholder hơn số tham số ở chỗ gọi.
+* Kiến trúc: `core/` (domain, Room, Retrofit, session, repository), `feature/*` (màn hình theo UC), `ui/` (theme, component dùng chung, điều hướng).
+
+## 4. Quy ước
+
+* Máy chủ là nguồn sự thật về tồn; app không ghi tồn trực tiếp.
+* Không log mật khẩu hay token. Không hardcode IP, mật khẩu, token.
+* Quyền kiểm tra ở API; UI chỉ ẩn nút để dễ dùng.
+* Không thay số thiếu bằng 0; hiển thị "Chưa đủ dữ liệu".

@@ -1,0 +1,29 @@
+# Original business inputs (Excel/Word/PDF) are distributed separately and never modified.
+# The import tool reads them from a path argument. See DEVELOPER_README.md.
+/*.xlsx
+/*.docx
+/*.pdf
+!/SANOVA_SCREEN_COVERAGE.xlsx
+
+# Secrets / local env
+.env
+*.keystore
+*.jks
+
+# .NET
+backend/**/bin/
+backend/**/obj/
+backend/**/TestResults/
+*.user
+.vs/
+
+# Android / Gradle
+android/.gradle/
+android/**/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+android/captures/
+
+# Generated import/dry-run reports (may contain business data)
+/import-reports/

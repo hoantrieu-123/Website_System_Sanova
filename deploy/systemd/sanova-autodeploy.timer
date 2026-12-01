@@ -1,0 +1,11 @@
+# SANOVA — kiểm tra bản mới trên GitHub mỗi phút (sau khi lần kiểm tra trước kết thúc). Cài đặt: docs/runbook-ci-cd.md.
+[Unit]
+Description=SANOVA: kiểm tra bản mới trên GitHub mỗi phút
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=1min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

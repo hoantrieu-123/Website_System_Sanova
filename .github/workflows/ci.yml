@@ -1,0 +1,114 @@
+# SANOVA — kiểm thử backend và phát hành image cho máy chủ.
+# push lên main (có đổi backend/deploy/compose): chạy test → build image API + web → đẩy lên GitHub Container Registry
+#   (ghcr.io/<tài-khoản>/sanova-api, sanova-web) với tag "main" và "sha-<commit>".
+# Máy chủ không nhận lệnh từ GitHub: deploy/autodeploy.sh trên máy chủ tự kiểm tra tag "main" mỗi phút và cập nhật
+# (docs/runbook-ci-cd.md). Vì vậy repo không lưu khóa SSH hay mật khẩu máy chủ nào.
+# Pull request (kể cả từ fork) chỉ chạy test trên máy của GitHub, không build và không đẩy image.
+name: CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "deploy/**"
+      - "docker-compose.yml"
+      - "docker-compose.prod.yml"
+      - ".github/workflows/ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "deploy/**"
+      - "docker-compose.yml"
+      - "docker-compose.prod.yml"
+      - ".github/workflows/ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Mỗi nhánh một hàng đợi; trên main không hủy lần chạy đang dở để tag "main" luôn theo đúng thứ tự commit.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  test:
+    name: Test backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # Sanova.Tests dùng PostgreSQL thật qua Testcontainers (Docker có sẵn trên máy của GitHub).
+      - name: dotnet test
+        run: dotnet test backend/Sanova.slnx -c Release
+
+  publish:
+    name: Build và đẩy image
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      # Tên image trên GHCR phải viết thường.
+      - name: Tên image
+        run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/sanova" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      # Nhãn revision/source: máy chủ đọc để biết image thuộc commit nào và tải đúng compose/Caddyfile của commit đó.
+      - name: Nhãn image API
+        id: meta-api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}-api
+          tags: |
+            type=raw,value=main
+            type=sha,prefix=sha-
+      - name: Nhãn image web
+        id: meta-web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_PREFIX }}-web
+          tags: |
+            type=raw,value=main
+            type=sha,prefix=sha-
+      - name: Image API (cũng dùng cho migrate)
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile
+          push: true
+          tags: ${{ steps.meta-api.outputs.tags }}
+          labels: ${{ steps.meta-api.outputs.labels }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - name: Image web quản trị
+        uses: docker/build-push-action@v6
+        with:
+          context: backend
+          file: backend/Dockerfile.web
+          push: true
+          tags: ${{ steps.meta-web.outputs.tags }}
+          labels: ${{ steps.meta-web.outputs.labels }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+      - name: Tóm tắt
+        run: |
+          {
+            echo "### Đã phát hành image cho commit \`${GITHUB_SHA::7}\`"
+            echo "- \`${IMAGE_PREFIX}-api:main\`"
+            echo "- \`${IMAGE_PREFIX}-web:main\`"
+            echo
+            echo "Máy chủ tự cập nhật trong khoảng 1 phút (deploy/autodeploy.sh). Nhật ký: \`~/sanova-deploy.log\` trên máy chủ."
+          } >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ReportScreen
+    participant vm as ReportViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant room as Room
+    leader->>view: Chọn kỳ báo cáo và bộ lọc
+    view->>vm: load()
+    vm->>vm: Kiểm tra ngày bắt đầu và kết thúc
+    alt Kỳ không hợp lệ
+        vm-->>view: Yêu cầu chọn lại kỳ
+    else Kỳ hợp lệ
+        vm->>online: report(warehouseId, from, to, productId)
+        online->>api: GET reports/shelf-stock
+        alt Tải máy chủ thành công
+            api-->>online: Báo cáo và mức đầy đủ dữ liệu
+            online->>room: Lưu báo cáo vào kv_cache
+            online-->>vm: Cached(report, thời điểm tải)
+            vm-->>view: Hiển thị báo cáo / cảnh báo thiếu dữ liệu
+        else Không có kết nối
+            online->>room: Đọc báo cáo cache đúng kỳ và bộ lọc
+            room-->>online: Bản đã lưu hoặc chưa có cache
+            online-->>vm: Cached với mốc cũ / không có dữ liệu
+            vm-->>view: Hiển thị bản đã lưu hoặc yêu cầu tải dữ liệu
+        end
+    end

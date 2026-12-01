@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1524" height="1077" viewBox="0 0 1524 1077" role="img" aria-labelledby="title desc">
+<title id="title">UC-007 — Quét mã QR</title><desc id="desc">Đọc QR bằng camera, kiểm tra mã theo mục đích quét và trả kết quả về biểu mẫu nghiệp vụ.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1524" height="1077" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-007 · Quét mã QR · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Nhân viên kho</text>
+<line x1="356" y1="121" x2="356" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ScanScreen</text>
+<line x1="588" y1="121" x2="588" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ScanViewModel</text>
+<line x1="820" y1="121" x2="820" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">CatalogRepository</text>
+<line x1="1052" y1="121" x2="1052" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Room</text>
+<line x1="1284" y1="121" x2="1284" y2="1054" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#f1eaf3" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#825989" font-size="11" font-weight="700" letter-spacing="1">DOMAIN</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">QrParser</text>
+<circle cx="17" cy="200" r="10" fill="#f0f4f7"/><text x="17" y="204" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="157" y="156" width="166" height="40" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Mở quét và cấp quyền</text>
+<text x="240" y="190" text-anchor="middle" fill="#263d50" font-size="14">camera</text>
+<line x1="124" y1="201" x2="356" y2="201" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="276" r="10" fill="#f0f4f7"/><text x="17" y="280" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<rect x="621" y="232" width="166" height="40" rx="3" fill="#fff"/>
+<text x="704" y="247" text-anchor="middle" fill="#263d50" font-size="14">Quan sát danh mục và</text>
+<text x="704" y="266" text-anchor="middle" fill="#263d50" font-size="14">projection</text>
+<line x1="588" y1="277" x2="820" y2="277" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="333" r="10" fill="#f0f4f7"/><text x="17" y="337" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<rect x="845.5" y="308" width="181" height="21" rx="3" fill="#fff"/>
+<text x="936" y="323" text-anchor="middle" fill="#263d50" font-size="14">Đọc dữ liệu tham chiếu</text>
+<line x1="820" y1="334" x2="1052" y2="334" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="390" r="10" fill="#f0f4f7"/><text x="17" y="394" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="845.5" y="365" width="181" height="21" rx="3" fill="#fff"/>
+<text x="936" y="380" text-anchor="middle" fill="#263d50" font-size="14">Danh mục và box đã tải</text>
+<line x1="1052" y1="391" x2="820" y2="391" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="447" r="10" fill="#f0f4f7"/><text x="17" y="451" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="609.75" y="422" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="704" y="437" text-anchor="middle" fill="#263d50" font-size="14">Flow dữ liệu tham chiếu</text>
+<line x1="820" y1="448" x2="588" y2="448" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="523" r="10" fill="#f0f4f7"/><text x="17" y="527" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<path d="M 356 524 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="368" y="494" fill="#263d50" font-size="14">CameraX và ML Kit đọc mã</text>
+<text x="368" y="513" fill="#263d50" font-size="14">thô</text>
+<circle cx="17" cy="590" r="10" fill="#f0f4f7"/><text x="17" y="594" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="422.75" y="565" width="98.5" height="21" rx="3" fill="#fff"/>
+<text x="472" y="580" text-anchor="middle" fill="#263d50" font-size="14">onCode(raw)</text>
+<line x1="356" y1="591" x2="588" y2="591" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="647" r="10" fill="#f0f4f7"/><text x="17" y="651" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="890.5" y="622" width="91" height="21" rx="3" fill="#fff"/>
+<text x="936" y="637" text-anchor="middle" fill="#263d50" font-size="14">parse(raw)</text>
+<line x1="588" y1="648" x2="1284" y2="648" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="704" r="10" fill="#f0f4f7"/><text x="17" y="708" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<rect x="834.25" y="679" width="203.5" height="21" rx="3" fill="#fff"/>
+<text x="936" y="694" text-anchor="middle" fill="#263d50" font-size="14">Loại mã và dữ liệu đã đọc</text>
+<line x1="1284" y1="705" x2="588" y2="705" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="780" r="10" fill="#f0f4f7"/><text x="17" y="784" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<path d="M 588 781 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="600" y="751" fill="#263d50" font-size="14">evaluate(): đúng loại,</text>
+<text x="600" y="770" fill="#263d50" font-size="14">đúng kho, chống trùng</text>
+<circle cx="17" cy="866" r="10" fill="#f0f4f7"/><text x="17" y="870" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="374" y="822" width="196" height="40" rx="3" fill="#fff"/>
+<text x="472" y="837" text-anchor="middle" fill="#263d50" font-size="14">ScanHit và phản hồi kiểm</text>
+<text x="472" y="856" text-anchor="middle" fill="#263d50" font-size="14">tra</text>
+<line x1="588" y1="867" x2="356" y2="867" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="923" r="10" fill="#f0f4f7"/><text x="17" y="927" text-anchor="middle" fill="#65788b" font-size="10">12</text>
+<rect x="153.25" y="898" width="173.5" height="21" rx="3" fill="#fff"/>
+<text x="240" y="913" text-anchor="middle" fill="#263d50" font-size="14">Xác nhận kết quả quét</text>
+<line x1="124" y1="924" x2="356" y2="924" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="999" r="10" fill="#f0f4f7"/><text x="17" y="1003" text-anchor="middle" fill="#65788b" font-size="10">13</text>
+<rect x="142" y="955" width="196" height="40" rx="3" fill="#fff"/>
+<text x="240" y="970" text-anchor="middle" fill="#263d50" font-size="14">Trả dữ liệu về đúng biểu</text>
+<text x="240" y="989" text-anchor="middle" fill="#263d50" font-size="14">mẫu</text>
+<line x1="356" y1="1000" x2="124" y2="1000" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

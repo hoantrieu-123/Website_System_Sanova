@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as SyncScreen
+    participant vm as SyncViewModel
+    participant sync as SyncRepository
+    participant worker as SyncWorker
+    participant room as Room
+    participant api as Backend API
+
+    user->>view: Chọn phiếu và nhấn Đồng bộ
+    view->>vm: start(whenOnline)
+    vm->>sync: missingParents() và startSync()
+    sync->>room: Lưu lượt và đánh dấu phiếu đã chọn
+    sync->>worker: Xếp lịch qua WorkManager
+    worker->>sync: processBatch(accountId, kho, batchId)
+    sync->>room: Đọc outbox, phụ thuộc và ghi SENDING
+    sync->>api: POST receipt-operations cùng operationId
+    api->>api: Kiểm tra quyền và mã đã xử lý
+    api->>api: Kiểm tra tồn, commit toàn phiếu
+    api-->>sync: COMMITTED hoặc REJECTED
+    sync->>room: Lưu kết quả, cập nhật cache xác nhận
+    sync->>sync: Gọi CatalogRepository.pull() nếu đã commit
+    sync->>api: GET changes theo cursor
+    api-->>sync: Các thay đổi đã xác nhận
+    sync->>room: CatalogRepository lưu thay đổi và cursor
+    sync-->>vm: Flow hàng đợi và trạng thái lượt
+    vm-->>view: Hiển thị thành công, chờ, cần xử lý

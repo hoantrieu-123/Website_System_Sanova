@@ -1,0 +1,140 @@
+@startuml UC-006-quan-ly-ke
+' UC-006 · Quản lý kệ — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Quản lý kệ**
+
+**BASIC COURSE**
+Team Leader chọn Quản lý kệ; hệ thống hiển thị kệ, tầng, sức chứa và số chỗ
+đang dùng. Team Leader thêm hoặc sửa kệ, nhập mã và tên rồi ấn Lưu. Hệ thống
+kiểm tra dữ liệu; máy chủ kiểm tra lại quyền, mã duy nhất và phiên bản, lưu
+thay đổi và nhật ký người thực hiện. Hệ thống làm mới danh sách và cho in nhãn
+QR chứa mã vị trí ổn định.
+
+**ALTERNATE COURSES**
+**Thông tin không hợp lệ:** Hệ thống báo lỗi tại trường và yêu cầu nhập lại.
+**Trùng mã, dữ liệu đã bị người khác sửa hoặc mất mạng:** Hệ thống từ chối
+lưu, giữ nội dung biểu mẫu để thao tác lại.
+endlegend
+
+actor "Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Danh sách kệ\nShelvesScreen" as p_B
+  boundary "Form kệ\nShelfFormScreen" as p_F
+  boundary "Nhãn QR\nLabelScreen" as p_L
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel kệ\nShelfViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Danh mục\nCatalogRepository" as p_CR
+  control "Dữ liệu online\nOnlineRepository" as p_OR
+  control "Room\nCatalogDao" as p_DAO
+  entity "Kệ, tầng\nShelfEntity, LocationEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Kệ, vị trí\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn Quản lý kệ
+activate p_B
+p_B -> p_C : khởi tạo
+activate p_C
+deactivate p_B
+p_C -> p_CR : shelves(wid), locations(wid)
+activate p_CR
+p_CR -> p_DAO : shelves(wid), locations(wid): Flow
+activate p_DAO
+deactivate p_CR
+p_DAO -->> p_E : đọc
+deactivate p_DAO
+p_C -->> p_B : kệ, tầng, sức chứa, số chỗ đang dùng
+deactivate p_C
+p_U -> p_B : Ấn Thêm kệ
+activate p_B
+p_B -> p_F : navigate(SHELF_FORM)
+activate p_F
+deactivate p_B
+deactivate p_F
+p_U -> p_F : Nhập mã kệ, tên và ấn Lưu
+activate p_F
+p_F -> p_C : saveShelf()
+activate p_C
+deactivate p_F
+p_C -> p_C : kiểm tra mã đúng mẫu, tên 1–64 ký tự
+alt Thông tin không hợp lệ
+  p_C -->> p_F : error = FormError(VALIDATION_FAILED)
+end
+p_C -> p_OR : r = createShelf(wid, code, name)
+activate p_OR
+p_OR -> p_API : createShelf(wid, CreateShelfRequest)
+activate p_API
+p_API -->> p_SV : POST /api/v1/warehouses/{wid}/shelves
+deactivate p_API
+alt Trùng mã, sai phiên bản hoặc mất mạng
+  p_OR -->> p_C : ApiResult lỗi (409 / NotSent)
+  p_C -->> p_F : error, giữ nội dung form ("Kiểm tra lại mã kệ")
+end
+p_OR -> p_CR : pull(wid)
+activate p_CR
+p_CR -> p_DAO : upsert(kệ mới)
+activate p_DAO
+deactivate p_CR
+p_DAO -->> p_E : ghi
+deactivate p_DAO
+p_OR -->> p_C : ApiResult.Ok(ShelfDto)
+deactivate p_OR
+p_C -->> p_F : onDone(id): quay lại danh sách đã làm mới
+deactivate p_C
+p_U -> p_B : Chọn tầng và ấn In nhãn QR
+activate p_B
+p_B -> p_L : navigate(LABEL, locationId)
+activate p_L
+deactivate p_B
+p_L -> p_C : loadLabel(locationId)
+activate p_C
+deactivate p_L
+p_C -> p_OR : label = label(id)
+activate p_OR
+p_OR -> p_API : label(id)
+activate p_API
+deactivate p_OR
+p_API -->> p_SV : GET /api/v1/locations/{id}/label
+deactivate p_API
+p_C -->> p_L : LabelRenderer vẽ nhãn QR (mã vị trí ổn định)
+deactivate p_C
+@enduml

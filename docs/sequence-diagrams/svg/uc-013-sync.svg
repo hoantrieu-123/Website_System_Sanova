@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1756" height="1410" viewBox="0 0 1756 1410" role="img" aria-labelledby="title desc">
+<title id="title">UC-013 — Đồng bộ dữ liệu</title><desc id="desc">Lập lượt đồng bộ từ các phiếu đã chọn; WorkManager chạy SyncWorker để gửi và nhận kết quả mà không cập nhật tồn nhiều lần.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1756" height="1410" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-013 · Đồng bộ dữ liệu · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Nhân viên kho</text>
+<line x1="356" y1="121" x2="356" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SyncScreen</text>
+<line x1="588" y1="121" x2="588" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SyncViewModel</text>
+<line x1="820" y1="121" x2="820" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SyncRepository</text>
+<line x1="1052" y1="121" x2="1052" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#eaf1e1" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#557438" font-size="11" font-weight="700" letter-spacing="1">TÁC VỤ NỀN</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SyncWorker</text>
+<line x1="1284" y1="121" x2="1284" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Room</text>
+<line x1="1516" y1="121" x2="1516" y2="1387" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1412" y="52" width="208" height="69" rx="9" fill="#e6eef4" stroke="#d6dee6"/>
+<text x="1516" y="76" text-anchor="middle" fill="#42657d" font-size="11" font-weight="700" letter-spacing="1">MÁY CHỦ</text>
+<text x="1516" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Backend API</text>
+<circle cx="17" cy="181" r="10" fill="#f0f4f7"/><text x="17" y="185" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="134.5" y="156" width="211" height="21" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Chọn phiếu và nhấn Đồng bộ</text>
+<line x1="124" y1="182" x2="356" y2="182" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="238" r="10" fill="#f0f4f7"/><text x="17" y="242" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<rect x="400.25" y="213" width="143.5" height="21" rx="3" fill="#fff"/>
+<text x="472" y="228" text-anchor="middle" fill="#263d50" font-size="14">start(whenOnline)</text>
+<line x1="356" y1="239" x2="588" y2="239" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="314" r="10" fill="#f0f4f7"/><text x="17" y="318" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<rect x="624.75" y="270" width="158.5" height="40" rx="3" fill="#fff"/>
+<text x="704" y="285" text-anchor="middle" fill="#263d50" font-size="14">missingParents() và</text>
+<text x="704" y="304" text-anchor="middle" fill="#263d50" font-size="14">startSync()</text>
+<line x1="588" y1="315" x2="820" y2="315" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="371" r="10" fill="#f0f4f7"/><text x="17" y="375" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="916.5" y="346" width="271" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="361" text-anchor="middle" fill="#263d50" font-size="14">Lưu lượt và đánh dấu phiếu đã chọn</text>
+<line x1="820" y1="372" x2="1284" y2="372" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="428" r="10" fill="#f0f4f7"/><text x="17" y="432" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="838" y="403" width="196" height="21" rx="3" fill="#fff"/>
+<text x="936" y="418" text-anchor="middle" fill="#263d50" font-size="14">Xếp lịch qua WorkManager</text>
+<line x1="820" y1="429" x2="1052" y2="429" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="504" r="10" fill="#f0f4f7"/><text x="17" y="508" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<rect x="841.75" y="460" width="188.5" height="40" rx="3" fill="#fff"/>
+<text x="936" y="475" text-anchor="middle" fill="#263d50" font-size="14">processBatch(accountId,</text>
+<text x="936" y="494" text-anchor="middle" fill="#263d50" font-size="14">kho, batchId)</text>
+<line x1="1052" y1="505" x2="820" y2="505" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="561" r="10" fill="#f0f4f7"/><text x="17" y="565" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="909" y="536" width="286" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="551" text-anchor="middle" fill="#263d50" font-size="14">Đọc outbox, phụ thuộc và ghi SENDING</text>
+<line x1="820" y1="562" x2="1284" y2="562" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="618" r="10" fill="#f0f4f7"/><text x="17" y="622" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="1010" y="593" width="316" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="608" text-anchor="middle" fill="#263d50" font-size="14">POST receipt-operations cùng operationId</text>
+<line x1="820" y1="619" x2="1516" y2="619" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="694" r="10" fill="#f0f4f7"/><text x="17" y="698" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<path d="M 1516 695 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1528" y="665" fill="#263d50" font-size="14">Kiểm tra quyền và mã đã</text>
+<text x="1528" y="684" fill="#263d50" font-size="14">xử lý</text>
+<circle cx="17" cy="780" r="10" fill="#f0f4f7"/><text x="17" y="784" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<path d="M 1516 781 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1528" y="751" fill="#263d50" font-size="14">Kiểm tra tồn, commit</text>
+<text x="1528" y="770" fill="#263d50" font-size="14">toàn phiếu</text>
+<circle cx="17" cy="847" r="10" fill="#f0f4f7"/><text x="17" y="851" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="1073.75" y="822" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="837" text-anchor="middle" fill="#263d50" font-size="14">COMMITTED hoặc REJECTED</text>
+<line x1="1516" y1="848" x2="820" y2="848" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="904" r="10" fill="#f0f4f7"/><text x="17" y="908" text-anchor="middle" fill="#65788b" font-size="10">12</text>
+<rect x="909" y="879" width="286" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="894" text-anchor="middle" fill="#263d50" font-size="14">Lưu kết quả, cập nhật cache xác nhận</text>
+<line x1="820" y1="905" x2="1284" y2="905" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="999" r="10" fill="#f0f4f7"/><text x="17" y="1003" text-anchor="middle" fill="#65788b" font-size="10">13</text>
+<path d="M 820 1000 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="832" y="951" fill="#263d50" font-size="14">Gọi</text>
+<text x="832" y="970" fill="#263d50" font-size="14">CatalogRepository.pull()</text>
+<text x="832" y="989" fill="#263d50" font-size="14">nếu đã commit</text>
+<circle cx="17" cy="1066" r="10" fill="#f0f4f7"/><text x="17" y="1070" text-anchor="middle" fill="#65788b" font-size="10">14</text>
+<rect x="1073.75" y="1041" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="1056" text-anchor="middle" fill="#263d50" font-size="14">GET changes theo cursor</text>
+<line x1="820" y1="1067" x2="1516" y2="1067" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1123" r="10" fill="#f0f4f7"/><text x="17" y="1127" text-anchor="middle" fill="#65788b" font-size="10">15</text>
+<rect x="1070" y="1098" width="196" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="1113" text-anchor="middle" fill="#263d50" font-size="14">Các thay đổi đã xác nhận</text>
+<line x1="1516" y1="1124" x2="820" y2="1124" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1180" r="10" fill="#f0f4f7"/><text x="17" y="1184" text-anchor="middle" fill="#65788b" font-size="10">16</text>
+<rect x="894" y="1155" width="316" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="1170" text-anchor="middle" fill="#263d50" font-size="14">CatalogRepository lưu thay đổi và cursor</text>
+<line x1="820" y1="1181" x2="1284" y2="1181" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1256" r="10" fill="#f0f4f7"/><text x="17" y="1260" text-anchor="middle" fill="#65788b" font-size="10">17</text>
+<rect x="613.5" y="1212" width="181" height="40" rx="3" fill="#fff"/>
+<text x="704" y="1227" text-anchor="middle" fill="#263d50" font-size="14">Flow hàng đợi và trạng</text>
+<text x="704" y="1246" text-anchor="middle" fill="#263d50" font-size="14">thái lượt</text>
+<line x1="820" y1="1257" x2="588" y2="1257" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1332" r="10" fill="#f0f4f7"/><text x="17" y="1336" text-anchor="middle" fill="#65788b" font-size="10">18</text>
+<rect x="370.25" y="1288" width="203.5" height="40" rx="3" fill="#fff"/>
+<text x="472" y="1303" text-anchor="middle" fill="#263d50" font-size="14">Hiển thị thành công, chờ,</text>
+<text x="472" y="1322" text-anchor="middle" fill="#263d50" font-size="14">cần xử lý</text>
+<line x1="588" y1="1333" x2="356" y2="1333" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

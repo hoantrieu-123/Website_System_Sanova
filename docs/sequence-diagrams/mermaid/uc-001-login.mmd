@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as LoginScreen
+    participant vm as AuthViewModel
+    participant session as SessionManager
+    participant api as Backend API
+    participant local as SecureStore và Room
+
+    user->>view: Nhập tài khoản và mật khẩu
+    view->>view: Kiểm tra trường bắt buộc
+    view->>vm: login(username, password)
+    vm->>session: login(username, password)
+    session->>api: POST /api/v1/auth/login
+    api->>api: Xác thực tài khoản và quyền kho
+    api-->>session: Token, quyền và danh sách kho
+    session->>local: Mã hóa token, lưu tài khoản và kho
+    local-->>session: Lưu dữ liệu phiên thành công
+    session->>session: Thiết lập SessionState
+    session-->>vm: LoginOutcome.Success
+    vm-->>view: Cập nhật trạng thái đăng nhập
+    view-->>user: Đi tiếp theo phiên và kho đã chọn

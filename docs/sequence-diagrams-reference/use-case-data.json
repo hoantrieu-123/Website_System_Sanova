@@ -1,0 +1,2862 @@
+[
+  {
+    "code": "UC-001",
+    "basic": "Nhân viên kho hoặc Team Leader mở ứng dụng, nhập tài khoản, mật khẩu và chọn Đăng nhập. View kiểm tra trường bắt buộc rồi gửi sự kiện đến AuthViewModel. SessionManager gọi API xác thực. Khi hợp lệ, ứng dụng lưu token an toàn và thông tin tài khoản, kho; cập nhật trạng thái phiên. View quan sát trạng thái để đi tiếp đến chọn kho, thiết lập PIN hoặc tải dữ liệu và trang chủ.",
+    "alternatives": [
+      [
+        "Thiếu thông tin",
+        "View thông báo tại trường tương ứng và yêu cầu nhập lại."
+      ],
+      [
+        "Sai thông tin hoặc bị khóa",
+        "Từ chối đăng nhập, hiển thị lỗi xác thực."
+      ],
+      [
+        "Không có kết nối",
+        "Đăng nhập mới cần mạng. Phiên ngoại tuyến còn hiệu lực được mở khóa bằng PIN qua luồng riêng."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Nhập tài khoản, mật khẩu và chọn Đăng nhập",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "view",
+        "label": "Kiểm tra trường bắt buộc",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Thiếu thông tin",
+            "events": [
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "Hiển thị lỗi, yêu cầu bổ sung",
+                "reply": false
+              }
+            ]
+          },
+          {
+            "guard": "Thông tin đầy đủ",
+            "events": [
+              {
+                "type": "message",
+                "from": "view",
+                "to": "vm",
+                "label": "login(username, password)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "session",
+                "label": "login(username, password)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "session",
+                "to": "api",
+                "label": "POST auth/login",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Sai thông tin hoặc tài khoản bị khóa",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "session",
+                        "label": "Lỗi xác thực",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "session",
+                        "to": "vm",
+                        "label": "LoginOutcome.Failed",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hiển thị lỗi đăng nhập",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Không kết nối máy chủ",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "session",
+                        "to": "vm",
+                        "label": "Offline / ServerUnreachable",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Yêu cầu kết nối hoặc mở khóa phiên đã lưu",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Xác thực thành công",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "session",
+                        "label": "Token, tài khoản và quyền kho",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "session",
+                        "to": "local",
+                        "label": "Mã hóa token, lưu tài khoản và kho",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "local",
+                        "to": "session",
+                        "label": "Đã lưu dữ liệu phiên",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "session",
+                        "to": "session",
+                        "label": "Thiết lập SessionState",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "session",
+                        "to": "vm",
+                        "label": "LoginOutcome.Success",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Cập nhật trạng thái phiên",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "view",
+                        "to": "view",
+                        "label": "Điều hướng theo phiên và kho đã chọn",
+                        "reply": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Đăng nhập",
+    "id": "uc-001-login",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Người dùng",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "LoginScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "AuthViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "session",
+        "name": "SessionManager",
+        "role": "Model"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      },
+      {
+        "id": "local",
+        "name": "SecureStore và Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/auth/AuthScreens.kt",
+        "line": 92
+      },
+      {
+        "path": "core/data/session/SessionManager.kt",
+        "line": 159
+      },
+      {
+        "path": "ui/nav/Navigation.kt",
+        "line": 187
+      }
+    ]
+  },
+  {
+    "code": "UC-002",
+    "basic": "Người dùng mở Xem lịch sử. HistoryViewModel quan sát các phiếu của tài khoản và kho từ ReceiptRepository. Repository đọc Room và trả luồng dữ liệu. Người dùng chọn bộ lọc theo thời gian, nghiệp vụ hoặc trạng thái; ViewModel lọc danh sách và cập nhật trạng thái giao diện. Khi chọn một phiếu, View mở màn hình chi tiết để xem hàng, vị trí, số lượng và kết quả xử lý.",
+    "alternatives": [
+      [
+        "Không có kết quả",
+        "Hiển thị danh sách rỗng và cho thay đổi bộ lọc."
+      ],
+      [
+        "Ngoại tuyến",
+        "Chỉ xem phiếu trên thiết bị và lịch sử đã tải; hiển thị mốc cập nhật."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn Xem lịch sử",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "Quan sát trạng thái lịch sử",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "receipts(accountId, warehouseId)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "room",
+        "label": "Đọc phiếu đúng tài khoản và kho",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "receipts",
+        "label": "Danh sách phiếu và trạng thái",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "vm",
+        "label": "Flow danh sách phiếu",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "view",
+        "label": "Hiển thị lịch sử và mốc dữ liệu",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn bộ lọc lịch sử",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "apply(filter)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "matches(receipt)",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Không có phiếu phù hợp",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị Không tìm thấy dữ liệu",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Có phiếu phù hợp",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Cập nhật danh sách đã lọc",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "user",
+                "to": "view",
+                "label": "Chọn phiếu cần xem",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "Mở ReceiptDetailScreen",
+                "reply": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Xem lịch sử",
+    "id": "uc-002-history",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Người dùng",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "HistoryScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "HistoryViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "receipts",
+        "name": "ReceiptRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/receipt/ReceiptScreens.kt",
+        "line": 518
+      },
+      {
+        "path": "feature/receipt/ReceiptScreens.kt",
+        "line": 190
+      },
+      {
+        "path": "core/data/repo/CatalogRepository.kt",
+        "line": 96
+      }
+    ]
+  },
+  {
+    "code": "UC-003",
+    "basic": "Người dùng mở Tra cứu hàng. LookupViewModel lấy danh mục, vị trí và projection từ CatalogRepository. Repository kết hợp cache đã xác nhận với các phiếu đang chờ trên thiết bị. Người dùng nhập mã, tên hàng hoặc chọn bộ lọc; ViewModel tìm trên dữ liệu đã nhận và cập nhật kết quả cho View. Hệ thống hiển thị sản phẩm, box, vị trí, số lượng và thời điểm cập nhật; phần dự kiến được phân biệt với tồn đã xác nhận.",
+    "alternatives": [
+      [
+        "Không tìm thấy",
+        "Thông báo mã hoặc điều kiện tìm kiếm không có kết quả; cho nhập lại."
+      ],
+      [
+        "Ngoại tuyến",
+        "Dùng dữ liệu đã tải và ghi rõ mốc cập nhật. Projection không phải tồn chính thức."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn Tra cứu hàng",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Nhập mã, tên hàng hoặc chọn bộ lọc",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "Cập nhật từ khóa tra cứu",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "searchBoxes(), searchProducts()",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Không có kết quả",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị Không tìm thấy mã / dữ liệu",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Có kết quả",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Kết quả, tồn dự kiến và mốc dữ liệu",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "user",
+                "to": "view",
+                "label": "Chọn hàng hoặc vị trí",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "Mở màn hình chi tiết tương ứng",
+                "reply": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Tra cứu hàng",
+    "id": "uc-003-lookup",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Người dùng",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "LookupScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "LookupViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/lookup/LookupScreens.kt",
+        "line": 106
+      },
+      {
+        "path": "core/data/repo/CatalogRepository.kt",
+        "line": 80
+      },
+      {
+        "path": "core/domain/Projection.kt",
+        "line": 1
+      }
+    ]
+  },
+  {
+    "code": "UC-004",
+    "basic": "Team Leader mở Báo cáo tồn, chọn kỳ và bộ lọc. ReportViewModel kiểm tra kỳ rồi gọi OnlineRepository. Repository yêu cầu API tổng hợp số liệu từ các biến động đã commit. Khi thành công, báo cáo được lưu vào cache Room và trả về cùng mốc dữ liệu. ViewModel cập nhật trạng thái, View hiển thị tồn đầu kỳ, nhập, xuất, hoàn và tồn cuối kỳ; người dùng có thể mở các phiếu nguồn.",
+    "alternatives": [
+      [
+        "Kỳ không hợp lệ",
+        "Yêu cầu chọn lại khoảng thời gian."
+      ],
+      [
+        "Không có mạng",
+        "Chỉ mở bản báo cáo đã cache của đúng kỳ, kèm thời điểm tải."
+      ],
+      [
+        "Chưa đủ dữ liệu",
+        "Hiển thị thiếu dữ liệu; không coi thiếu tồn đầu kỳ là 0."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "leader",
+        "to": "view",
+        "label": "Chọn kỳ báo cáo và bộ lọc",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "load()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "Kiểm tra ngày bắt đầu và kết thúc",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Kỳ không hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Yêu cầu chọn lại kỳ",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Kỳ hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "online",
+                "label": "report(warehouseId, from, to, productId)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "online",
+                "to": "api",
+                "label": "GET reports/shelf-stock",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Tải máy chủ thành công",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "online",
+                        "label": "Báo cáo và mức đầy đủ dữ liệu",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "room",
+                        "label": "Lưu báo cáo vào kv_cache",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Cached(report, thời điểm tải)",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hiển thị báo cáo / cảnh báo thiếu dữ liệu",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Không có kết nối",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "room",
+                        "label": "Đọc báo cáo cache đúng kỳ và bộ lọc",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "room",
+                        "to": "online",
+                        "label": "Bản đã lưu hoặc chưa có cache",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Cached với mốc cũ / không có dữ liệu",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hiển thị bản đã lưu hoặc yêu cầu tải dữ liệu",
+                        "reply": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Xem báo cáo tồn",
+    "id": "uc-004-report",
+    "participants": [
+      {
+        "id": "leader",
+        "name": "Team Leader",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "ReportScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ReportViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "online",
+        "name": "OnlineRepository",
+        "role": "Model"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/tl/ReportScreens.kt",
+        "line": 105
+      },
+      {
+        "path": "core/data/repo/OnlineRepositories.kt",
+        "line": 84
+      }
+    ]
+  },
+  {
+    "code": "UC-005",
+    "basic": "Team Leader chọn kho, kỳ và phạm vi đối soát. ReconViewModel yêu cầu OnlineRepository tạo lượt đối soát trên máy chủ. API đối chiếu phiếu, lịch sử cập nhật và tồn theo một mốc dữ liệu, trả các dòng khớp hoặc chênh lệch. Team Leader xem chứng từ, nhập nguyên nhân và hướng xử lý, rồi chọn lưu. Hệ thống kiểm tra lại phiên bản và mốc dữ liệu trước khi lưu kết quả. Ghi chú đối soát không tự thay đổi tồn kho.",
+    "alternatives": [
+      [
+        "Không có mạng",
+        "Chưa thể đối soát hiện tại; chỉ xem kết quả đã lưu."
+      ],
+      [
+        "Thiếu dữ liệu",
+        "Đánh dấu Chưa đủ dữ liệu và tách riêng phiếu chưa đồng bộ."
+      ],
+      [
+        "Có dữ liệu mới",
+        "Từ chối lưu theo mốc cũ; yêu cầu tải lại để kiểm tra."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "leader",
+        "to": "view",
+        "label": "Chọn phạm vi và thực hiện đối soát",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "create()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "online",
+        "label": "createRecon(warehouseId, request)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "online",
+        "to": "api",
+        "label": "POST reconciliations",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Không có kết nối",
+            "events": [
+              {
+                "type": "message",
+                "from": "online",
+                "to": "vm",
+                "label": "Lỗi kết nối",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Chỉ cho xem kết quả đã lưu",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Có kết nối",
+            "events": [
+              {
+                "type": "message",
+                "from": "api",
+                "to": "api",
+                "label": "Đối chiếu phiếu, sổ và tồn theo snapshot",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "api",
+                "to": "online",
+                "label": "Run, version và các dòng kết quả",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "online",
+                "to": "vm",
+                "label": "Kết quả lượt đối soát",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị khớp, chênh lệch, thiếu dữ liệu",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "leader",
+                "to": "view",
+                "label": "Nhập ghi chú và chọn Lưu",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "vm",
+                "label": "saveItem()",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "online",
+                "label": "saveRecon(id, version, notes)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "online",
+                "to": "api",
+                "label": "POST reconciliations/{id}/save",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Dữ liệu nguồn hoặc phiên bản đã thay đổi",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "online",
+                        "label": "SNAPSHOT_CHANGED / xung đột",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Lưu không thành công",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Yêu cầu tải và kiểm tra lại",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Mốc dữ liệu còn hợp lệ",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "api",
+                        "label": "Lưu kết quả và ghi chú, không sửa tồn",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "online",
+                        "label": "Kết quả đã lưu",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Bản đối soát đã cập nhật",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Thông báo lưu thành công",
+                        "reply": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Đối soát",
+    "id": "uc-005-reconciliation",
+    "participants": [
+      {
+        "id": "leader",
+        "name": "Team Leader",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "Các Recon Screen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ReconViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "online",
+        "name": "OnlineRepository",
+        "role": "Model"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/tl/ReportScreens.kt",
+        "line": 293
+      },
+      {
+        "path": "core/data/repo/OnlineRepositories.kt",
+        "line": 120
+      }
+    ]
+  },
+  {
+    "code": "UC-006",
+    "basic": "Team Leader mở Quản lý kệ và chọn thêm hoặc sửa kệ, tầng, vị trí. View gửi dữ liệu cho ShelfViewModel kiểm tra các trường và sức chứa. OnlineRepository gửi yêu cầu lưu đến API. Máy chủ kiểm tra quyền, tính duy nhất, quan hệ dữ liệu và phiên bản đang sửa; lưu thay đổi cùng nhật ký. Repository kéo thay đổi về Room qua CatalogRepository. View quan sát dữ liệu mới và hiển thị danh sách cập nhật; nhãn QR dùng mã vị trí ổn định.",
+    "alternatives": [
+      [
+        "Thông tin hoặc sức chứa sai",
+        "Yêu cầu sửa; sức chứa tính bằng chỗ box và không thấp hơn lượng đang dùng."
+      ],
+      [
+        "Trùng mã hoặc xung đột",
+        "Không lưu; tải bản mới để đối chiếu."
+      ],
+      [
+        "Ngoại tuyến / không đủ quyền",
+        "Giữ biểu mẫu, không ghi thay đổi danh mục chính thức."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "leader",
+        "to": "view",
+        "label": "Nhập thông tin kệ / tầng và chọn Lưu",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "saveShelf() / saveTier()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "Kiểm tra trường, mã và sức chứa",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Thông tin không hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị lỗi trường, yêu cầu chỉnh sửa",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Thông tin hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "online",
+                "label": "Tạo / cập nhật kệ hoặc vị trí",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "online",
+                "to": "api",
+                "label": "Gửi yêu cầu lưu danh mục",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Trùng mã, xung đột hoặc không đủ quyền",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "online",
+                        "label": "Lỗi nghiệp vụ / phiên bản",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Kết quả lỗi",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Giữ biểu mẫu và hiển thị lỗi",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Không có kết nối",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Lỗi kết nối",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Chưa lưu, yêu cầu kết nối lại",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Máy chủ chấp nhận",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "api",
+                        "label": "Lưu danh mục và nhật ký",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "online",
+                        "label": "Dữ liệu và phiên bản mới",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "catalog",
+                        "label": "pull(warehouseId)",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "catalog",
+                        "to": "api",
+                        "label": "GET changes theo cursor",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "catalog",
+                        "label": "Danh mục đã thay đổi",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "catalog",
+                        "to": "room",
+                        "label": "Cập nhật danh mục và cursor",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "online",
+                        "to": "vm",
+                        "label": "Lưu thành công",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hoàn tất và làm mới danh sách",
+                        "reply": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Quản lý kệ",
+    "id": "uc-006-shelves",
+    "participants": [
+      {
+        "id": "leader",
+        "name": "Team Leader",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "ShelfFormScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ShelfViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "online",
+        "name": "OnlineRepository",
+        "role": "Model"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/tl/ShelfScreens.kt",
+        "line": 138
+      },
+      {
+        "path": "core/data/repo/OnlineRepositories.kt",
+        "line": 138
+      }
+    ]
+  },
+  {
+    "code": "UC-007",
+    "basic": "Nhân viên kho mở chức năng quét QR tại biểu mẫu nghiệp vụ. ScanViewModel nhận danh mục và projection từ CatalogRepository. View mở camera và dùng CameraX, ML Kit để đọc chuỗi mã. ViewModel gọi QrParser rồi kiểm tra loại mã, kho, dữ liệu tham chiếu và mã đã nhận. Khi hợp lệ, View hiển thị thông tin để nhân viên xác nhận và trả ScanHit về đúng trường trên biểu mẫu.",
+    "alternatives": [
+      [
+        "Camera chưa được cấp quyền hoặc bị lỗi",
+        "Hướng dẫn cấp quyền hoặc chuyển sang nhập tay."
+      ],
+      [
+        "Mã sai, sai kho hoặc trùng",
+        "Không nhận dữ liệu; báo nguyên nhân và cho quét lại."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Mở Quét mã QR",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Không có quyền camera / camera lỗi",
+            "events": [
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "Hướng dẫn cấp quyền hoặc mở nhập tay",
+                "reply": false
+              }
+            ]
+          },
+          {
+            "guard": "Camera sẵn sàng",
+            "events": [
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "CameraX + ML Kit đọc chuỗi QR",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "vm",
+                "label": "onCode(raw)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "qr",
+                "label": "parse(raw)",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "qr",
+                "to": "vm",
+                "label": "Loại mã và thông tin đã đọc",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "vm",
+                "label": "evaluate(): loại mã, kho, chống trùng",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Mã không hợp lệ hoặc đã nhận",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Từ chối mã và cho quét lại",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Mã hợp lệ",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hiển thị ScanHit được chấp nhận",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "user",
+                        "to": "view",
+                        "label": "Xác nhận thông tin",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "view",
+                        "to": "view",
+                        "label": "Trả kết quả qua SavedStateHandle",
+                        "reply": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Quét mã QR",
+    "id": "uc-007-qr",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "ScanScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ScanViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      },
+      {
+        "id": "qr",
+        "name": "QrParser",
+        "role": "Domain"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/scan/ScanScreens.kt",
+        "line": 132
+      },
+      {
+        "path": "feature/scan/ScanScreens.kt",
+        "line": 435
+      },
+      {
+        "path": "core/domain/QrParser.kt",
+        "line": 1
+      }
+    ]
+  },
+  {
+    "code": "UC-008",
+    "basic": "Nhân viên chọn Nhập dữ liệu thủ công khi không quét được QR. Ở luồng nhập mã box, ManualCodeScreen chuẩn hóa chuỗi mã và dùng lại ScanViewModel cùng QrParser để kiểm tra. Sản phẩm và vị trí được chọn từ danh mục đã tải. Khi hợp lệ, View trả dữ liệu về biểu mẫu nghiệp vụ; nhân viên tiếp tục nhập số lượng, ngày, lý do và các thông tin còn thiếu. ViewModel của nghiệp vụ kiểm tra lại khi hoàn tất phiếu.",
+    "alternatives": [
+      [
+        "Mã sai hoặc thiếu",
+        "Hiển thị lỗi và yêu cầu nhập lại."
+      ],
+      [
+        "Thiếu dữ liệu biểu mẫu",
+        "ViewModel nghiệp vụ không cho hoàn tất phiếu cho đến khi bổ sung đủ."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn Nhập dữ liệu thủ công",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Nhập mã box và chọn Sử dụng",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "view",
+        "label": "BoxCode.normalizeRaw(value)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "onCode(raw)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "qr",
+        "label": "parse(raw)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "qr",
+        "to": "vm",
+        "label": "Thông tin mã đã phân tích",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "evaluate() với danh mục đã nhận",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Mã sai hoặc không đủ điều kiện",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị lỗi, giữ nội dung nhập",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Mã hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "ScanHit được chấp nhận",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "view",
+                "label": "Điền kết quả về biểu mẫu nghiệp vụ",
+                "reply": false
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Nhập dữ liệu thủ công",
+    "id": "uc-008-manual",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "ManualCodeScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ScanViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      },
+      {
+        "id": "qr",
+        "name": "QrParser",
+        "role": "Domain"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/scan/ScanScreens.kt",
+        "line": 496
+      },
+      {
+        "path": "feature/scan/ScanScreens.kt",
+        "line": 151
+      }
+    ]
+  },
+  {
+    "code": "UC-009",
+    "basic": "Nhân viên nhập hoặc quét sản phẩm, mã box đầu, lô, quy cách, số box và vị trí nhận. InboundViewModel kiểm tra dữ liệu và sức chứa dự kiến. Khi chọn Sinh phiếu, ReceiptRepository tạo chi tiết theo từng box và lưu nháp trong Room. Nhân viên đối chiếu chi tiết, bổ sung nếu cần, rồi chọn Lưu. Repository kiểm tra lần cuối và lưu phiếu Chờ đồng bộ cùng outbox trong một giao dịch cục bộ. Việc cập nhật tồn chính thức thực hiện ở UC-013.",
+    "alternatives": [
+      [
+        "Sai dữ liệu, trùng mã hoặc thiếu sức chứa",
+        "Chặn sinh / hoàn tất và yêu cầu chỉnh sửa."
+      ],
+      [
+        "Có hàng hỏng",
+        "Kịch bản yêu cầu ghi nhận tình trạng tại chi tiết để kiểm tra nghiệp vụ."
+      ],
+      [
+        "Ngoại tuyến",
+        "Giữ phiếu Chờ đồng bộ; chưa tăng tồn chính thức."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Nhập / quét thông tin hàng và vị trí",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn Sinh phiếu",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "generate()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "Kiểm tra mã box, số lượng và chỗ trống",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Sai dữ liệu, trùng mã hoặc không đủ chỗ",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị lỗi, chưa sinh chi tiết",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Đủ điều kiện sinh chi tiết",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "receipts",
+                "label": "generateGroup()",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "room",
+                "label": "Lưu chi tiết nháp cho từng box",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "vm",
+                "label": "Dữ liệu chi tiết qua Flow",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị chi tiết để đối chiếu",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "user",
+                "to": "view",
+                "label": "Đối chiếu và chọn Lưu",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "vm",
+                "label": "complete()",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "receipts",
+                "label": "complete(localId, projection, locations)",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Kiểm tra cuối phát hiện lỗi",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "receipts",
+                        "to": "vm",
+                        "label": "CompleteResult.Invalid",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Yêu cầu sửa phiếu",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Phiếu hợp lệ",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "receipts",
+                        "to": "room",
+                        "label": "Transaction: phiếu PENDING_SYNC + outbox",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "room",
+                        "to": "receipts",
+                        "label": "Lưu nguyên khối thành công",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "receipts",
+                        "to": "vm",
+                        "label": "CompleteResult.Saved",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Trạng thái: Chờ đồng bộ",
+                        "reply": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Nhập kho",
+    "id": "uc-009-inbound",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "InboundForm / Review",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "InboundViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "receipts",
+        "name": "ReceiptRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/inbound/InboundScreens.kt",
+        "line": 130
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 77
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 275
+      }
+    ]
+  },
+  {
+    "code": "UC-010",
+    "basic": "Nhân viên chọn Xuất kho, chọn các box trên kệ và bộ phận nội bộ nhận hàng. MoveViewModel lấy projection và danh mục qua CatalogRepository, chỉ cho chọn box phù hợp. Lựa chọn được lưu vào nháp qua ReceiptRepository cùng vị trí và phiên bản nguồn. Nhân viên kiểm tra, nhập lý do và xác nhận. Repository kiểm tra phiếu rồi lưu loại ISSUE với trạng thái Chờ đồng bộ và outbox. Máy chủ kiểm tra lại và giảm tồn trên kệ khi đồng bộ thành công.",
+    "alternatives": [
+      [
+        "Box không đủ hoặc nguồn không hợp lệ",
+        "Không cho hoàn tất, yêu cầu kiểm tra lại box và vị trí."
+      ],
+      [
+        "Ngoại tuyến",
+        "Dùng dữ liệu gần nhất; phiếu lưu Chờ đồng bộ."
+      ],
+      [
+        "Nguồn thay đổi khi đồng bộ",
+        "Máy chủ từ chối toàn phiếu; chuyển Cần xử lý tại UC-013."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn Xuất kho và các box",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "persistSelection()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "vm",
+        "label": "Lọc box trên kệ, loại box bị giữ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "setBoxes()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "room",
+        "label": "Lưu box và phiên bản nguồn vào nháp",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn bộ phận nhận, lý do và xác nhận",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "complete()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "complete(localId, projection, locations)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "receipts",
+        "label": "validate(): nguồn, box và bộ phận",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Phiếu không hợp lệ / không đủ box",
+            "events": [
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "vm",
+                "label": "CompleteResult.Invalid",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Thông báo lỗi và yêu cầu kiểm tra lại",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Phiếu hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "room",
+                "label": "Transaction: phiếu PENDING_SYNC + outbox",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "room",
+                "to": "receipts",
+                "label": "Lưu nguyên khối thành công",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "vm",
+                "label": "CompleteResult.Saved",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Trạng thái: Chờ đồng bộ",
+                "reply": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Xuất kho cho bộ phận",
+    "id": "uc-010-issue",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "Các Screen xuất kho",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "MoveViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "receipts",
+        "name": "ReceiptRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/move/MoveScreens.kt",
+        "line": 111
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 179
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 275
+      }
+    ]
+  },
+  {
+    "code": "UC-011",
+    "basic": "Nhân viên chọn vị trí nguồn và các box cần chuyển trong cùng kho. MoveViewModel lấy dữ liệu vị trí và sức chứa dự kiến. Nhân viên chọn vị trí đích đang hoạt động, khác nguồn và đủ chỗ. ReceiptRepository lưu lựa chọn vào phiếu nháp. Khi xác nhận, hệ thống kiểm tra và lưu phiếu TRANSFER ở trạng thái Chờ đồng bộ. Tại UC-013, máy chủ giảm vị trí nguồn và tăng vị trí đích trong cùng giao dịch; tổng tồn kho không đổi.",
+    "alternatives": [
+      [
+        "Nguồn bằng đích hoặc không đủ chỗ",
+        "Không cho hoàn tất; yêu cầu chọn vị trí khác."
+      ],
+      [
+        "Ngoại tuyến",
+        "Dùng dữ liệu đã tải để lập phiếu; chờ đồng bộ."
+      ],
+      [
+        "Dữ liệu nguồn hoặc sức chứa thay đổi",
+        "Máy chủ từ chối toàn phiếu khi đồng bộ, không cập nhật một phía."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn vị trí nguồn và các box",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "catalog",
+        "label": "Quan sát danh mục và projection",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "room",
+        "label": "Đọc cache và phiếu cục bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "room",
+        "to": "catalog",
+        "label": "Dữ liệu đã tải và phiếu chờ",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "catalog",
+        "to": "vm",
+        "label": "Flow danh mục, tồn dự kiến",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "persistSelection()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "setBoxes()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "room",
+        "label": "Lưu box và vị trí nguồn",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn vị trí đích",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "setDestination(location)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "setDestination(localId, location)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "room",
+        "label": "Lưu đích trong nháp",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Xác nhận điều chuyển",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "complete()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "receipts",
+        "label": "complete(localId, projection, locations)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "receipts",
+        "to": "receipts",
+        "label": "Kiểm tra nguồn khác đích và đủ chỗ",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Nguồn / đích hoặc sức chứa không hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "vm",
+                "label": "CompleteResult.Invalid",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Thông báo lỗi, yêu cầu chọn lại",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Phiếu hợp lệ",
+            "events": [
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "room",
+                "label": "Transaction: phiếu PENDING_SYNC + outbox",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "room",
+                "to": "receipts",
+                "label": "Lưu nguyên khối thành công",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "receipts",
+                "to": "vm",
+                "label": "CompleteResult.Saved",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Trạng thái: Chờ đồng bộ",
+                "reply": true
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "title": "Điều chuyển",
+    "id": "uc-011-transfer",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "Các Screen điều chuyển",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "MoveViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "receipts",
+        "name": "ReceiptRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/move/MoveScreens.kt",
+        "line": 111
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 179
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 200
+      }
+    ]
+  },
+  {
+    "code": "UC-012",
+    "basic": "Nhân viên nhập hoặc quét mã box hoàn. ReturnViewModel gọi OnlineRepository lấy các dòng xuất còn được hoàn. Nhân viên chọn dòng xuất gốc, nhập số PCS, lý do, tình trạng và container hoặc vị trí nhận. ViewModel kiểm tra thông tin, số còn được hoàn và xác nhận điều kiện hàng. ReceiptRepository lưu dòng hoàn và phiếu RETURN cùng outbox trong Room. Phiếu ở Chờ đồng bộ; chỉ khi máy chủ kiểm tra và commit thành công mới tăng tồn khả dụng trên kệ.",
+    "alternatives": [
+      [
+        "Không có dòng xuất tham chiếu",
+        "Yêu cầu bổ sung hoặc tải dữ liệu; chưa cho nhận là phiếu hoàn hợp lệ."
+      ],
+      [
+        "Hoàn trùng, vượt PCS hoặc thiếu xác nhận",
+        "Chặn hoàn tất và thông báo để sửa."
+      ],
+      [
+        "Ngoại tuyến",
+        "Dùng dòng xuất đã cache; phiếu hợp lệ vẫn chờ đồng bộ."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Nhập / quét mã box hoàn",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "search()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "online",
+        "label": "returnable(warehouseId, boxCode)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "online",
+        "to": "api",
+        "label": "GET returnable-issue-lines",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Tải trực tuyến thành công",
+            "events": [
+              {
+                "type": "message",
+                "from": "api",
+                "to": "online",
+                "label": "Danh sách dòng xuất còn được hoàn",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "online",
+                "to": "vm",
+                "label": "Kết quả tra dòng xuất",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Không có kết nối",
+            "events": [
+              {
+                "type": "message",
+                "from": "online",
+                "to": "vm",
+                "label": "Lỗi kết nối",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "catalog",
+                "label": "Dùng issueLines đã quan sát từ cache",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "catalog",
+                "to": "vm",
+                "label": "Flow dòng xuất đã xác nhận",
+                "reply": true
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Không có dòng xuất phù hợp",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "vm",
+                "label": "Không đủ dữ liệu tham chiếu",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Yêu cầu bổ sung hoặc tải lại dữ liệu",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Có dòng xuất từ máy chủ hoặc cache",
+            "events": [
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị dòng xuất để chọn",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "user",
+                "to": "view",
+                "label": "Chọn dòng xuất, PCS, vị trí, tình trạng",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "view",
+                "to": "vm",
+                "label": "Yêu cầu kiểm tra và hoàn tất",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "vm",
+                "label": "Kiểm tra PCS, container và điều kiện",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "Hoàn vượt, trùng hoặc thiếu xác nhận",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Hiển thị lỗi, chưa hoàn tất phiếu",
+                        "reply": true
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Dữ liệu hợp lệ",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "receipts",
+                        "label": "saveReturnLine() và complete()",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "receipts",
+                        "to": "room",
+                        "label": "Transaction: phiếu PENDING_SYNC + outbox",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "room",
+                        "to": "receipts",
+                        "label": "Lưu nguyên khối thành công",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "receipts",
+                        "to": "vm",
+                        "label": "CompleteResult.Saved",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "vm",
+                        "to": "view",
+                        "label": "Trạng thái: Chờ đồng bộ",
+                        "reply": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "extra": "Ở nhánh có mạng, API trả các dòng xuất qua OnlineRepository. Khi lỗi kết nối, ReturnViewModel dùng issueLines đã xác nhận từ CatalogRepository; Flow này được quan sát từ khi khởi tạo ViewModel. Thông điệp ở nhánh cache biểu diễn việc dùng dữ liệu đã nhận, không phải một lệnh gọi API mới.",
+    "title": "Hoàn hàng",
+    "id": "uc-012-return",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "ReturnForm / Review",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "ReturnViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "online",
+        "name": "OnlineRepository",
+        "role": "Model"
+      },
+      {
+        "id": "catalog",
+        "name": "CatalogRepository",
+        "role": "Model"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      },
+      {
+        "id": "receipts",
+        "name": "ReceiptRepository",
+        "role": "Model"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/returns/ReturnScreens.kt",
+        "line": 130
+      },
+      {
+        "path": "feature/returns/ReturnScreens.kt",
+        "line": 219
+      },
+      {
+        "path": "core/data/repo/ReceiptRepository.kt",
+        "line": 208
+      }
+    ]
+  },
+  {
+    "code": "UC-013",
+    "basic": "Nhân viên chọn các phiếu và Đồng bộ. SyncViewModel kiểm tra chuỗi phụ thuộc, yêu cầu SyncRepository lập lượt; WorkManager chạy SyncWorker khi có mạng. Worker gọi processBatch để gửi nội dung bất biến với operationId duy nhất. Máy chủ kiểm tra quyền, mã đã xử lý và dữ liệu nghiệp vụ, rồi commit toàn phiếu hoặc từ chối toàn phiếu. Repository lưu kết quả vào Room, cập nhật cache xác nhận và kéo dữ liệu mới. View quan sát trạng thái để hiển thị kết quả từng phiếu.",
+    "alternatives": [
+      [
+        "Chưa có mạng / phiên hết hạn",
+        "Giữ hàng đợi; chờ kết nối hoặc đăng nhập lại."
+      ],
+      [
+        "REJECTED",
+        "Chuyển Cần xử lý; không cập nhật một phần tồn."
+      ],
+      [
+        "Mất phản hồi",
+        "Đánh dấu UNKNOWN_RESULT, xác minh; gửi lại cùng operationId và nội dung nếu máy chủ chưa có kết quả."
+      ]
+    ],
+    "events": [
+      {
+        "type": "message",
+        "from": "user",
+        "to": "view",
+        "label": "Chọn phiếu và nhấn Đồng bộ",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "view",
+        "to": "vm",
+        "label": "start(whenOnline)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "sync",
+        "label": "missingParents() và startSync()",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "sync",
+        "to": "room",
+        "label": "Lưu lượt và đánh dấu phiếu đã chọn",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "sync",
+        "to": "worker",
+        "label": "Xếp lịch bằng WorkManager",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "worker",
+        "to": "sync",
+        "label": "processBatch(accountId, warehouseId, batchId)",
+        "reply": false
+      },
+      {
+        "type": "message",
+        "from": "sync",
+        "to": "sync",
+        "label": "Kiểm tra phiên và thứ tự phụ thuộc",
+        "reply": false
+      },
+      {
+        "type": "alt",
+        "branches": [
+          {
+            "guard": "Phiên không hợp lệ / chưa đủ điều kiện gửi",
+            "events": [
+              {
+                "type": "message",
+                "from": "sync",
+                "to": "room",
+                "label": "Giữ phiếu trong hàng đợi",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "sync",
+                "to": "vm",
+                "label": "Đang chờ / cần đăng nhập lại",
+                "reply": true
+              },
+              {
+                "type": "message",
+                "from": "vm",
+                "to": "view",
+                "label": "Hiển thị hướng xử lý",
+                "reply": true
+              }
+            ]
+          },
+          {
+            "guard": "Đủ điều kiện gửi",
+            "events": [
+              {
+                "type": "message",
+                "from": "sync",
+                "to": "room",
+                "label": "Đọc payload bất biến và ghi SENDING",
+                "reply": false
+              },
+              {
+                "type": "message",
+                "from": "sync",
+                "to": "api",
+                "label": "POST receipt-operations(operationId, payload)",
+                "reply": false
+              },
+              {
+                "type": "alt",
+                "branches": [
+                  {
+                    "guard": "COMMITTED",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "api",
+                        "label": "Áp dụng toàn phiếu, lưu kết quả theo mã",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "sync",
+                        "label": "COMMITTED và dữ liệu xác nhận",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "room",
+                        "label": "Transaction: SYNCED + cache xác nhận",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "sync",
+                        "label": "CatalogRepository.pull(): tải thay đổi",
+                        "reply": false
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "REJECTED",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "sync",
+                        "label": "REJECTED và lỗi nghiệp vụ",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "room",
+                        "label": "Lưu NEEDS_ACTION, không đổi tồn",
+                        "reply": false
+                      }
+                    ]
+                  },
+                  {
+                    "guard": "Mất phản hồi sau khi gửi",
+                    "events": [
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "sync",
+                        "label": "Không giả định giao dịch đã thất bại",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "room",
+                        "label": "Lưu UNKNOWN_RESULT",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "api",
+                        "label": "GET receipt-operations/{operationId}",
+                        "reply": false
+                      },
+                      {
+                        "type": "message",
+                        "from": "api",
+                        "to": "sync",
+                        "label": "Kết quả đã lưu hoặc chưa có kết quả",
+                        "reply": true
+                      },
+                      {
+                        "type": "message",
+                        "from": "sync",
+                        "to": "room",
+                        "label": "Áp dụng kết quả / giữ chờ và gửi lại cùng mã",
+                        "reply": false
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "message",
+        "from": "sync",
+        "to": "vm",
+        "label": "Flow hàng đợi và trạng thái lượt",
+        "reply": true
+      },
+      {
+        "type": "message",
+        "from": "vm",
+        "to": "view",
+        "label": "Hiển thị thành công, chờ và cần xử lý",
+        "reply": true
+      }
+    ],
+    "extra": "WorkManager chỉ kích hoạt Worker khi có mạng. Luồng kéo changes được gộp tại CatalogRepository.pull(); thực tế Repository gọi SanovaApi và lưu Room. Nếu phiếu đã COMMITTED nhưng kéo cache lỗi, vẫn giữ Đã đồng bộ và đánh dấu riêng lỗi làm mới.",
+    "title": "Đồng bộ dữ liệu",
+    "id": "uc-013-sync",
+    "participants": [
+      {
+        "id": "user",
+        "name": "Nhân viên kho",
+        "role": "Tác nhân"
+      },
+      {
+        "id": "view",
+        "name": "SyncScreen",
+        "role": "View"
+      },
+      {
+        "id": "vm",
+        "name": "SyncViewModel",
+        "role": "ViewModel"
+      },
+      {
+        "id": "sync",
+        "name": "SyncRepository",
+        "role": "Model"
+      },
+      {
+        "id": "worker",
+        "name": "SyncWorker",
+        "role": "Tác vụ nền"
+      },
+      {
+        "id": "room",
+        "name": "Room",
+        "role": "Dữ liệu cục bộ"
+      },
+      {
+        "id": "api",
+        "name": "Backend API",
+        "role": "Máy chủ"
+      }
+    ],
+    "sources": [
+      {
+        "path": "feature/sync/SyncScreens.kt",
+        "line": 80
+      },
+      {
+        "path": "core/data/repo/SyncRepository.kt",
+        "line": 100
+      },
+      {
+        "path": "core/data/repo/SyncRepository.kt",
+        "line": 179
+      },
+      {
+        "path": "core/data/repo/SyncRepository.kt",
+        "line": 352
+      }
+    ]
+  }
+]

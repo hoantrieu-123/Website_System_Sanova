@@ -1,0 +1,125 @@
+@startuml UC-005-doi-soat
+' UC-005 · Đối soát — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Đối soát**
+
+**BASIC COURSE**
+Team Leader chọn Đối soát, xác định kho, khoảng thời gian, vị trí hoặc sản
+phẩm cần kiểm tra. Máy chủ đối chiếu các phiếu đã ghi nhận với sổ tồn, tính
+tồn từ đầu kỳ và trả về các dòng khớp, dòng chênh lệch; phiếu chưa đồng bộ
+được liệt kê riêng. Team Leader mở từng dòng chênh lệch, nhập nguyên nhân, ghi
+chú và lưu kết quả. Việc lưu đối soát không tự thay đổi số lượng tồn kho.
+
+**ALTERNATE COURSES**
+**Không có mạng:** Hệ thống báo chưa thể đối soát với dữ liệu hiện tại, cho
+xem kết quả đã lưu.
+**Thiếu dữ liệu:** Dòng được đánh dấu Chưa đủ dữ liệu, không coi dữ liệu thiếu
+là số 0.
+**Dữ liệu thay đổi trong lúc đối soát:** Hệ thống từ chối lưu và yêu cầu tải
+lại phần bị ảnh hưởng.
+endlegend
+
+actor "Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Phạm vi đối soát\nReconScopeScreen" as p_B
+  boundary "Kết quả đối soát\nReconResultScreen" as p_RS
+  boundary "Dòng chênh lệch\nReconItemScreen" as p_I
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel đối soát\nReconViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Dữ liệu online\nOnlineRepository" as p_OR
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Phiên đối soát\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn kỳ, vị trí, sản phẩm và ấn Đối soát
+activate p_B
+p_B -> p_C : create()
+activate p_C
+deactivate p_B
+p_C -> p_OR : r = createRecon(wid, ReconciliationRequest)
+activate p_OR
+p_OR -> p_API : createRecon(wid, request)
+activate p_API
+alt Không có mạng
+  p_OR -->> p_C : ApiResult.NotSent
+  p_C -->> p_B : error = OFFLINE ("Chưa thể đối soát, xem kết quả đã lưu")
+end
+p_API -->> p_SV : POST /api/v1/warehouses/{wid}/reconciliations
+deactivate p_API
+p_OR -->> p_C : run: dòng khớp, chênh lệch, chưa đủ dữ liệu
+deactivate p_OR
+p_C -->> p_RS : navigate(RECON_RESULT, runId)
+deactivate p_C
+p_U -> p_RS : Chọn Xem phiếu chưa đồng bộ
+activate p_RS
+p_RS -> p_C : loadPending()
+activate p_C
+deactivate p_RS
+p_C -> p_OR : pending = serverPending(wid, from, to)
+activate p_OR
+p_OR -> p_API : serverPending(...)
+activate p_API
+deactivate p_OR
+p_API -->> p_SV : GET .../reconciliations/server-pending
+deactivate p_API
+p_C -->> p_RS : pending: phiếu chưa ghi nhận (tách riêng)
+deactivate p_C
+p_U -> p_I : Mở dòng chênh lệch, nhập nguyên nhân, ghi chú, ấn Lưu
+activate p_I
+p_I -> p_C : saveItem()
+activate p_C
+deactivate p_I
+p_C -> p_OR : r = saveRecon(id, version, notes)
+activate p_OR
+p_OR -> p_API : saveRecon(...)
+activate p_API
+p_API -->> p_SV : POST /api/v1/reconciliations/{id}/save
+deactivate p_API
+alt Dữ liệu đã thay đổi
+  p_OR -->> p_C : 409 xung đột phiên bản
+  p_C -->> p_I : error ("Có dữ liệu mới, tải lại")
+end
+p_OR -->> p_C : run đã lưu (chênh lệch chưa giải quyết: Cần xử lý)
+deactivate p_OR
+p_C -->> p_I : "Đã lưu kết quả đối soát" (tồn kho không đổi)
+deactivate p_C
+@enduml

@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as SyncScreen
+    participant vm as SyncViewModel
+    participant sync as SyncRepository
+    participant worker as SyncWorker
+    participant room as Room
+    participant api as Backend API
+    user->>view: Chọn phiếu và nhấn Đồng bộ
+    view->>vm: start(whenOnline)
+    vm->>sync: missingParents() và startSync()
+    sync->>room: Lưu lượt và đánh dấu phiếu đã chọn
+    sync->>worker: Xếp lịch bằng WorkManager
+    worker->>sync: processBatch(accountId, warehouseId, batchId)
+    sync->>sync: Kiểm tra phiên và thứ tự phụ thuộc
+    alt Phiên không hợp lệ / chưa đủ điều kiện gửi
+        sync->>room: Giữ phiếu trong hàng đợi
+        sync-->>vm: Đang chờ / cần đăng nhập lại
+        vm-->>view: Hiển thị hướng xử lý
+    else Đủ điều kiện gửi
+        sync->>room: Đọc payload bất biến và ghi SENDING
+        sync->>api: POST receipt-operations(operationId, payload)
+        alt COMMITTED
+            api->>api: Áp dụng toàn phiếu, lưu kết quả theo mã
+            api-->>sync: COMMITTED và dữ liệu xác nhận
+            sync->>room: Transaction: SYNCED + cache xác nhận
+            sync->>sync: CatalogRepository.pull(): tải thay đổi
+        else REJECTED
+            api-->>sync: REJECTED và lỗi nghiệp vụ
+            sync->>room: Lưu NEEDS_ACTION, không đổi tồn
+        else Mất phản hồi sau khi gửi
+            sync->>sync: Không giả định giao dịch đã thất bại
+            sync->>room: Lưu UNKNOWN_RESULT
+            sync->>api: GET receipt-operations/{operationId}
+            api-->>sync: Kết quả đã lưu hoặc chưa có kết quả
+            sync->>room: Áp dụng kết quả / giữ chờ và gửi lại cùng mã
+        end
+    end
+    sync-->>vm: Flow hàng đợi và trạng thái lượt
+    vm-->>view: Hiển thị thành công, chờ và cần xử lý

@@ -1,0 +1,116 @@
+@startuml UC-004-xem-bao-cao-ton
+' UC-004 · Xem báo cáo tồn — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Xem báo cáo tồn**
+
+**BASIC COURSE**
+Team Leader chọn Báo cáo tồn, chọn kỳ báo cáo và bộ lọc sản phẩm. Hệ thống
+kiểm tra kỳ rồi gửi yêu cầu lên máy chủ; máy chủ kiểm tra quyền và tổng hợp
+tồn từ các phiếu đã đồng bộ thành công. Hệ thống hiển thị tồn theo kệ và sản
+phẩm, mốc đồng bộ, số phiếu còn chờ xử lý và lưu bản báo cáo trên máy. Team
+Leader có thể mở phiếu nguồn để đối chiếu.
+
+**ALTERNATE COURSES**
+**Kỳ không hợp lệ:** Hệ thống yêu cầu chọn lại kỳ báo cáo.
+**Ngoại tuyến:** Hệ thống chỉ mở báo cáo đã lưu, ghi rõ kỳ và thời điểm tạo.
+endlegend
+
+actor "Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Báo cáo tồn\nReportScreen" as p_B
+  boundary "Phiếu nguồn\nReportProductScreen" as p_D
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel báo cáo\nReportViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Dữ liệu online\nOnlineRepository" as p_OR
+  control "Room\nKvDao" as p_DAO
+  entity "Bản lưu báo cáo\nKvCacheEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Phiếu đã ghi nhận\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn Báo cáo tồn, chọn kỳ và sản phẩm
+activate p_B
+p_B -> p_C : load()
+activate p_C
+deactivate p_B
+p_C -> p_C : kiểm tra từ ngày ≤ đến ngày
+alt Kỳ không hợp lệ
+  p_C -->> p_B : không tải ("Chọn lại kỳ báo cáo")
+end
+p_C -> p_OR : report = report(wid, from, to, productId)
+activate p_OR
+p_OR -> p_API : report(wid, from, to, productId)
+activate p_API
+p_API -->> p_SV : GET /api/v1/warehouses/{wid}/reports/shelf-stock
+deactivate p_API
+p_OR -> p_DAO : put(KvCacheEntity)
+activate p_DAO
+p_DAO -->> p_E : lưu bản báo cáo
+alt Ngoại tuyến
+  p_OR -> p_DAO : get(key)
+  p_DAO -->> p_E : đọc báo cáo đã lưu
+  deactivate p_DAO
+  p_OR -->> p_C : Cached(report cũ, fromCache = true)
+end
+p_OR -->> p_C : Cached(report)
+deactivate p_OR
+p_C -->> p_B : report: tồn theo kệ, sản phẩm, mốc đồng bộ, phiếu chờ xử lý
+deactivate p_C
+p_U -> p_B : Chọn một sản phẩm để xem phiếu nguồn
+activate p_B
+p_B -> p_D : navigate(REPORT_PRODUCT)
+activate p_D
+deactivate p_B
+p_D -> p_C : loadSources()
+activate p_C
+deactivate p_D
+p_C -> p_OR : sources = reportSources(wid, from, to, productId)
+activate p_OR
+p_OR -> p_API : reportSources(...)
+activate p_API
+p_API -->> p_SV : GET .../reports/shelf-stock/sources
+deactivate p_API
+p_OR -->> p_C : Cached(sources)
+deactivate p_OR
+p_C -->> p_D : danh sách phiếu nguồn để đối chiếu
+deactivate p_C
+@enduml

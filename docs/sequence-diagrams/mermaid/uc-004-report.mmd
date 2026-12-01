@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ReportScreen
+    participant vm as ReportViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant room as Room
+
+    leader->>view: Chọn kỳ và bộ lọc báo cáo
+    view->>vm: load()
+    vm->>vm: Kiểm tra ngày bắt đầu và kết thúc
+    vm->>online: report(kho, từ ngày, đến ngày, sản phẩm)
+    online->>api: GET reports/shelf-stock
+    api->>api: Kiểm tra quyền, tổng hợp tồn đã commit
+    api-->>online: Báo cáo và mốc dữ liệu
+    online->>room: Lưu bản báo cáo vào kv_cache
+    online-->>vm: Cached báo cáo và thời điểm tải
+    vm-->>view: Cập nhật trạng thái báo cáo
+    view-->>leader: Hiển thị tồn và các phát sinh

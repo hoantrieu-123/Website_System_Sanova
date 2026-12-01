@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as LoginScreen
+    participant vm as AuthViewModel
+    participant session as SessionManager
+    participant api as Backend API
+    participant local as SecureStore và Room
+    user->>view: Nhập tài khoản, mật khẩu và chọn Đăng nhập
+    view->>view: Kiểm tra trường bắt buộc
+    alt Thiếu thông tin
+        view->>view: Hiển thị lỗi, yêu cầu bổ sung
+    else Thông tin đầy đủ
+        view->>vm: login(username, password)
+        vm->>session: login(username, password)
+        session->>api: POST auth/login
+        alt Sai thông tin hoặc tài khoản bị khóa
+            api-->>session: Lỗi xác thực
+            session-->>vm: LoginOutcome.Failed
+            vm-->>view: Hiển thị lỗi đăng nhập
+        else Không kết nối máy chủ
+            session-->>vm: Offline / ServerUnreachable
+            vm-->>view: Yêu cầu kết nối hoặc mở khóa phiên đã lưu
+        else Xác thực thành công
+            api-->>session: Token, tài khoản và quyền kho
+            session->>local: Mã hóa token, lưu tài khoản và kho
+            local-->>session: Đã lưu dữ liệu phiên
+            session->>session: Thiết lập SessionState
+            session-->>vm: LoginOutcome.Success
+            vm-->>view: Cập nhật trạng thái phiên
+            view->>view: Điều hướng theo phiên và kho đã chọn
+        end
+    end

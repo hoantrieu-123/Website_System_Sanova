@@ -1,0 +1,106 @@
+@startuml UC-001-dang-nhap
+' UC-001 · Đăng nhập — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Đăng nhập**
+
+**BASIC COURSE**
+Người dùng mở ứng dụng, hệ thống hiển thị màn hình đăng nhập. Người dùng nhập
+tên đăng nhập, mật khẩu và ấn Đăng nhập. Hệ thống gửi yêu cầu xác thực đến máy
+chủ; máy chủ kiểm tra thông tin, trạng thái tài khoản, kho và vai trò được
+phép. Hệ thống lưu phiên, tài khoản và quyền trên máy để dùng khi ngoại tuyến,
+rồi mở trang chủ hiển thị tài khoản, kho và trạng thái kết nối.
+
+**ALTERNATE COURSES**
+**Thiếu thông tin:** Hệ thống báo lỗi tại trường còn trống và yêu cầu nhập
+lại.
+**Không có kết nối:** Lần đăng nhập đầu cần mạng; nếu đã có phiên lưu, người
+dùng mở khóa bằng PIN để làm việc ngoại tuyến.
+**Sai thông tin hoặc tài khoản bị khóa:** Hệ thống từ chối truy cập và hiển
+thị thông báo phù hợp.
+endlegend
+
+actor "Nhân viên kho\n/ Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Màn hình đăng nhập\nLoginScreen" as p_B
+  boundary "Trang chủ\nHomeScreen" as p_H
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel đăng nhập\nAuthViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Quản lý phiên\nSessionManager" as p_SM
+  control "Room\nAccountDao" as p_DAO
+  entity "Tài khoản trên máy\nAccountEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Tài khoản\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Nhập tên đăng nhập, mật khẩu và ấn Đăng nhập
+activate p_B
+p_B -> p_B : kiểm tra trường bắt buộc
+alt Thiếu thông tin
+  p_B -->> p_U : showFieldError("Nhập tên đăng nhập, mật khẩu")
+end
+p_B -> p_C : login(username, password)
+activate p_C
+deactivate p_B
+p_C -> p_SM : outcome = login(username, password)
+activate p_SM
+alt Không có kết nối
+  p_SM -->> p_C : LoginOutcome.Offline
+  p_C -->> p_B : errorCode = OFFLINE_FIRST_LOGIN ("Cần kết nối mạng")
+end
+p_SM -> p_API : login(LoginRequest)
+activate p_API
+p_API -->> p_SV : POST /api/v1/auth/login
+deactivate p_API
+alt Sai thông tin hoặc tài khoản bị khóa
+  p_SM -->> p_C : LoginOutcome.Failed(code)
+  p_C -->> p_B : errorCode, serverMessage ("Sai tên đăng nhập hoặc mật khẩu")
+end
+p_SM -> p_DAO : upsertAccount(account), upsertWarehouses(whs)
+activate p_DAO
+p_DAO -->> p_E : lưu tài khoản, kho, quyền
+deactivate p_DAO
+p_SM -> p_SM : state = SessionState.Active
+p_SM -->> p_C : LoginOutcome.Success
+deactivate p_SM
+p_C -->> p_H : SessionState.Active → mở HomeScreen
+deactivate p_C
+@enduml

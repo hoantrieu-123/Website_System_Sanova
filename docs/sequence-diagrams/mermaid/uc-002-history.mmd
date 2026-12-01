@@ -1,0 +1,21 @@
+sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as HistoryScreen
+    participant vm as HistoryViewModel
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user->>view: Mở Xem lịch sử
+    view->>vm: Quan sát danh sách và trạng thái
+    vm->>receipts: receipts(accountId, warehouseId)
+    receipts->>room: Đọc phiếu đúng tài khoản và kho
+    room-->>receipts: Danh sách phiếu và trạng thái
+    receipts-->>vm: Flow danh sách phiếu
+    vm-->>view: Dữ liệu lịch sử
+    user->>view: Chọn bộ lọc thời gian, loại, trạng thái
+    view->>vm: apply(filter)
+    vm->>vm: matches(receipt): lọc danh sách
+    vm-->>view: Cập nhật kết quả lọc
+    user->>view: Chọn một phiếu
+    view-->>user: Mở ReceiptDetailScreen

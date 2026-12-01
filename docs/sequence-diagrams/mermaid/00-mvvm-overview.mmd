@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as Compose Screen
+    participant vm as ViewModel
+    participant model as Các Repository
+    participant room as Room
+    participant api as Backend API
+
+    user->>view: Nhập dữ liệu và xác nhận phiếu
+    view->>vm: Yêu cầu hoàn tất phiếu
+    vm->>model: Kiểm tra và lưu phiếu
+    model->>room: Ghi PENDING_SYNC và outbox
+    room-->>model: Phiếu đã lưu trên thiết bị
+    model-->>vm: Kết quả lưu và luồng dữ liệu
+    vm-->>view: Cập nhật trạng thái Chờ đồng bộ
+    user->>view: Chọn phiếu và đồng bộ
+    view->>vm: Yêu cầu bắt đầu đồng bộ
+    vm->>model: Lập lượt và chạy đồng bộ nền
+    model->>api: Gửi operationId và nội dung phiếu
+    api->>api: Kiểm tra và commit toàn phiếu
+    api-->>model: Trả kết quả nghiệp vụ
+    model->>room: Lưu kết quả và dữ liệu xác nhận
+    model-->>vm: Phát trạng thái từ Room
+    vm-->>view: Hiển thị kết quả đồng bộ

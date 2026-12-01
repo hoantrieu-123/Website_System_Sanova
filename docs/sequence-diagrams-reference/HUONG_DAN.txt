@@ -1,0 +1,12 @@
+SANOVA MVVM — 13 SEQUENCE DIAGRAM THEO MAU UML
+
+1. Mo index.html de xem toan bo so do ngoai tuyen.
+2. Thu muc png: anh PNG rieng cho tung use case, dung chen vao bao cao.
+3. Thu muc svg: anh vector, phong to khong vo net.
+4. SANOVA_MVVM_13_Use_Cases.drawio: mo bang diagrams.net / draw.io, gom 13 trang va cac doi tuong chinh sua duoc.
+5. Thu muc mermaid: noi dung tuong tac va cac nhanh alt/else. Bo cuc theo anh mau nam trong SVG, PNG va draw.io.
+6. Nguon nghiep vu: Kich_ban_Use_Case_SANOVA_New.docx; ten lop doi chieu ma Android trong du an.
+7. Tai tao SVG / draw.io: node build-reference.mjs. Xuat PNG tren Windows: chay export-png.ps1 voi Edge da cai.
+
+Cau truc: View -> ViewModel -> Repository -> Room/API.
+Luu phieu cuc bo la Cho dong bo. Chi may chu commit thanh cong moi doi ton chinh thuc.

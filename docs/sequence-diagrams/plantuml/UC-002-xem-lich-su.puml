@@ -1,0 +1,130 @@
+@startuml UC-002-xem-lich-su
+' UC-002 · Xem lịch sử — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Xem lịch sử**
+
+**BASIC COURSE**
+Người dùng chọn Lịch sử phiếu. Hệ thống hiển thị danh sách phiếu gồm mã phiếu,
+nghiệp vụ, thời gian, người thực hiện và trạng thái. Người dùng lọc theo thời
+gian, nghiệp vụ, mã hàng, người thực hiện hoặc trạng thái; hệ thống phân biệt
+phiếu lưu trên thiết bị với phiếu đã được máy chủ tiếp nhận. Người dùng mở một
+phiếu để xem chi tiết hàng, vị trí, số lượng và kết quả đồng bộ. Xem lịch sử
+không làm thay đổi phiếu và tồn kho.
+
+**ALTERNATE COURSES**
+**Không có kết quả:** Hệ thống báo không tìm thấy dữ liệu.
+**Ngoại tuyến:** Hệ thống chỉ hiển thị lịch sử đã tải và phiếu trên thiết bị,
+kèm mốc cập nhật.
+endlegend
+
+actor "Nhân viên kho\n/ Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Lịch sử phiếu\nHistoryScreen" as p_B
+  boundary "Chi tiết phiếu\nReceiptDetailScreen" as p_D
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel lịch sử\nHistoryViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Kho phiếu\nReceiptRepository" as p_R
+  control "Danh mục\nCatalogRepository" as p_CR
+  control "Room\nReceiptDao" as p_DAO
+  entity "Phiếu\nReceiptEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Phiếu đã ghi nhận\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn Lịch sử phiếu
+activate p_B
+p_B -> p_C : khởi tạo (hiltViewModel)
+activate p_C
+deactivate p_B
+p_C -> p_R : receipts(aid, wid)
+activate p_R
+p_R -> p_DAO : receipts(aid, wid): Flow
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : đọc phiếu trên máy và phiếu đã tải
+deactivate p_DAO
+p_C -->> p_B : receipts: mã phiếu, nghiệp vụ, thời gian, người lập, trạng thái
+deactivate p_C
+p_U -> p_B : Chọn bộ lọc thời gian, nghiệp vụ, sản phẩm, người lập, trạng thái
+activate p_B
+p_B -> p_C : apply(HistoryFilter)
+activate p_C
+deactivate p_B
+p_C -> p_R : linesNow(localId)
+activate p_R
+deactivate p_R
+p_C -> p_C : matches(receipt, filter)
+alt Không có kết quả
+  p_C -->> p_B : danh sách rỗng ("Không tìm thấy dữ liệu")
+end
+p_C -->> p_B : danh sách đã lọc
+deactivate p_C
+p_U -> p_B : Kéo để làm mới
+activate p_B
+p_B -> p_C : refresh()
+activate p_C
+deactivate p_B
+p_C -> p_CR : result = pull(wid)
+activate p_CR
+p_CR -> p_API : changes(wid, cursor)
+activate p_API
+p_API -->> p_SV : GET /api/v1/warehouses/{wid}/changes
+deactivate p_API
+alt Ngoại tuyến
+  p_CR -->> p_C : PullResult.Offline
+  p_C -->> p_B : refreshError = OFFLINE (dữ liệu đã tải + mốc cập nhật)
+end
+p_CR -> p_DAO : upsert(phiếu mới từ máy chủ)
+activate p_DAO
+deactivate p_CR
+p_DAO -->> p_E : ghi phiếu
+deactivate p_DAO
+p_C -->> p_B : receipts cập nhật, mốc cập nhật mới
+deactivate p_C
+p_U -> p_B : Chọn một phiếu
+activate p_B
+p_B -> p_D : navigate(RECEIPT_DETAIL, localId)
+activate p_D
+deactivate p_B
+p_D -> p_D : hiển thị hàng, vị trí, số lượng, kết quả đồng bộ
+deactivate p_D
+@enduml

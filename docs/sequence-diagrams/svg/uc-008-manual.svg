@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="754" viewBox="0 0 1060 754" role="img" aria-labelledby="title desc">
+<title id="title">UC-008 — Nhập dữ liệu thủ công</title><desc id="desc">Luồng minh họa việc nhập mã box bằng tay; mã này dùng lại ScanViewModel và quy tắc kiểm tra của chức năng quét.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1060" height="754" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-008 · Nhập dữ liệu thủ công · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="731" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Nhân viên kho</text>
+<line x1="356" y1="121" x2="356" y2="731" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ManualCodeScreen</text>
+<line x1="588" y1="121" x2="588" y2="731" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ScanViewModel</text>
+<line x1="820" y1="121" x2="820" y2="731" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#f1eaf3" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#825989" font-size="11" font-weight="700" letter-spacing="1">DOMAIN</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">QrParser</text>
+<circle cx="17" cy="200" r="10" fill="#f0f4f7"/><text x="17" y="204" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="149.5" y="156" width="181" height="40" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Nhập mã box và chọn sử</text>
+<text x="240" y="190" text-anchor="middle" fill="#263d50" font-size="14">dụng</text>
+<line x1="124" y1="201" x2="356" y2="201" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="257" r="10" fill="#f0f4f7"/><text x="17" y="261" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<path d="M 356 258 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="368" y="247" fill="#263d50" font-size="14">Chuẩn hóa mã với BoxCode</text>
+<circle cx="17" cy="324" r="10" fill="#f0f4f7"/><text x="17" y="328" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<rect x="422.75" y="299" width="98.5" height="21" rx="3" fill="#fff"/>
+<text x="472" y="314" text-anchor="middle" fill="#263d50" font-size="14">onCode(raw)</text>
+<line x1="356" y1="325" x2="588" y2="325" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="381" r="10" fill="#f0f4f7"/><text x="17" y="385" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="658.5" y="356" width="91" height="21" rx="3" fill="#fff"/>
+<text x="704" y="371" text-anchor="middle" fill="#263d50" font-size="14">parse(raw)</text>
+<line x1="588" y1="382" x2="820" y2="382" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="438" r="10" fill="#f0f4f7"/><text x="17" y="442" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="602.25" y="413" width="203.5" height="21" rx="3" fill="#fff"/>
+<text x="704" y="428" text-anchor="middle" fill="#263d50" font-size="14">Thông tin mã đã phân tích</text>
+<line x1="820" y1="439" x2="588" y2="439" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="514" r="10" fill="#f0f4f7"/><text x="17" y="518" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<path d="M 588 515 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="600" y="485" fill="#263d50" font-size="14">evaluate() với danh mục</text>
+<text x="600" y="504" fill="#263d50" font-size="14">đã tải</text>
+<circle cx="17" cy="600" r="10" fill="#f0f4f7"/><text x="17" y="604" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="381.5" y="556" width="181" height="40" rx="3" fill="#fff"/>
+<text x="472" y="571" text-anchor="middle" fill="#263d50" font-size="14">Mã hợp lệ hoặc lỗi chi</text>
+<text x="472" y="590" text-anchor="middle" fill="#263d50" font-size="14">tiết</text>
+<line x1="588" y1="601" x2="356" y2="601" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="676" r="10" fill="#f0f4f7"/><text x="17" y="680" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="134.5" y="632" width="211" height="40" rx="3" fill="#fff"/>
+<text x="240" y="647" text-anchor="middle" fill="#263d50" font-size="14">Điền mã về biểu mẫu nghiệp</text>
+<text x="240" y="666" text-anchor="middle" fill="#263d50" font-size="14">vụ</text>
+<line x1="356" y1="677" x2="124" y2="677" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

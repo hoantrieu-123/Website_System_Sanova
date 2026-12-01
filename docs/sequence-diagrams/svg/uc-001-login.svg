@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1524" height="1049" viewBox="0 0 1524 1049" role="img" aria-labelledby="title desc">
+<title id="title">UC-001 — Đăng nhập</title><desc id="desc">Nhân viên kho hoặc Team Leader đăng nhập trực tuyến, thiết lập phiên và mở các chức năng theo quyền.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1524" height="1049" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-001 · Đăng nhập · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Người dùng</text>
+<line x1="356" y1="121" x2="356" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">LoginScreen</text>
+<line x1="588" y1="121" x2="588" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">AuthViewModel</text>
+<line x1="820" y1="121" x2="820" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SessionManager</text>
+<line x1="1052" y1="121" x2="1052" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#e6eef4" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#42657d" font-size="11" font-weight="700" letter-spacing="1">MÁY CHỦ</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Backend API</text>
+<line x1="1284" y1="121" x2="1284" y2="1026" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">SecureStore và Room</text>
+<circle cx="17" cy="181" r="10" fill="#f0f4f7"/><text x="17" y="185" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="134.5" y="156" width="211" height="21" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Nhập tài khoản và mật khẩu</text>
+<line x1="124" y1="182" x2="356" y2="182" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="238" r="10" fill="#f0f4f7"/><text x="17" y="242" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<path d="M 356 239 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="368" y="228" fill="#263d50" font-size="14">Kiểm tra trường bắt buộc</text>
+<circle cx="17" cy="305" r="10" fill="#f0f4f7"/><text x="17" y="309" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<rect x="370.25" y="280" width="203.5" height="21" rx="3" fill="#fff"/>
+<text x="472" y="295" text-anchor="middle" fill="#263d50" font-size="14">login(username, password)</text>
+<line x1="356" y1="306" x2="588" y2="306" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="362" r="10" fill="#f0f4f7"/><text x="17" y="366" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="602.25" y="337" width="203.5" height="21" rx="3" fill="#fff"/>
+<text x="704" y="352" text-anchor="middle" fill="#263d50" font-size="14">login(username, password)</text>
+<line x1="588" y1="363" x2="820" y2="363" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="419" r="10" fill="#f0f4f7"/><text x="17" y="423" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="841.75" y="394" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="936" y="409" text-anchor="middle" fill="#263d50" font-size="14">POST /api/v1/auth/login</text>
+<line x1="820" y1="420" x2="1052" y2="420" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="495" r="10" fill="#f0f4f7"/><text x="17" y="499" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<path d="M 1052 496 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1064" y="466" fill="#263d50" font-size="14">Xác thực tài khoản và</text>
+<text x="1064" y="485" fill="#263d50" font-size="14">quyền kho</text>
+<circle cx="17" cy="581" r="10" fill="#f0f4f7"/><text x="17" y="585" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="834.25" y="537" width="203.5" height="40" rx="3" fill="#fff"/>
+<text x="936" y="552" text-anchor="middle" fill="#263d50" font-size="14">Token, quyền và danh sách</text>
+<text x="936" y="571" text-anchor="middle" fill="#263d50" font-size="14">kho</text>
+<line x1="1052" y1="582" x2="820" y2="582" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="638" r="10" fill="#f0f4f7"/><text x="17" y="642" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="916.5" y="613" width="271" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="628" text-anchor="middle" fill="#263d50" font-size="14">Mã hóa token, lưu tài khoản và kho</text>
+<line x1="820" y1="639" x2="1284" y2="639" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="695" r="10" fill="#f0f4f7"/><text x="17" y="699" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<rect x="939" y="670" width="226" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="685" text-anchor="middle" fill="#263d50" font-size="14">Lưu dữ liệu phiên thành công</text>
+<line x1="1284" y1="696" x2="820" y2="696" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="752" r="10" fill="#f0f4f7"/><text x="17" y="756" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<path d="M 820 753 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="832" y="742" fill="#263d50" font-size="14">Thiết lập SessionState</text>
+<circle cx="17" cy="819" r="10" fill="#f0f4f7"/><text x="17" y="823" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="621" y="794" width="166" height="21" rx="3" fill="#fff"/>
+<text x="704" y="809" text-anchor="middle" fill="#263d50" font-size="14">LoginOutcome.Success</text>
+<line x1="820" y1="820" x2="588" y2="820" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="895" r="10" fill="#f0f4f7"/><text x="17" y="899" text-anchor="middle" fill="#65788b" font-size="10">12</text>
+<rect x="374" y="851" width="196" height="40" rx="3" fill="#fff"/>
+<text x="472" y="866" text-anchor="middle" fill="#263d50" font-size="14">Cập nhật trạng thái đăng</text>
+<text x="472" y="885" text-anchor="middle" fill="#263d50" font-size="14">nhập</text>
+<line x1="588" y1="896" x2="356" y2="896" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="971" r="10" fill="#f0f4f7"/><text x="17" y="975" text-anchor="middle" fill="#65788b" font-size="10">13</text>
+<rect x="138.25" y="927" width="203.5" height="40" rx="3" fill="#fff"/>
+<text x="240" y="942" text-anchor="middle" fill="#263d50" font-size="14">Đi tiếp theo phiên và kho</text>
+<text x="240" y="961" text-anchor="middle" fill="#263d50" font-size="14">đã chọn</text>
+<line x1="356" y1="972" x2="124" y2="972" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

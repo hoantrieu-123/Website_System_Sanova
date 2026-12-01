@@ -1,0 +1,15 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ManualCodeScreen
+    participant vm as ScanViewModel
+    participant qr as QrParser
+
+    user->>view: Nhập mã box và chọn sử dụng
+    view->>view: Chuẩn hóa mã với BoxCode
+    view->>vm: onCode(raw)
+    vm->>qr: parse(raw)
+    qr-->>vm: Thông tin mã đã phân tích
+    vm->>vm: evaluate() với danh mục đã tải
+    vm-->>view: Mã hợp lệ hoặc lỗi chi tiết
+    view-->>user: Điền mã về biểu mẫu nghiệp vụ

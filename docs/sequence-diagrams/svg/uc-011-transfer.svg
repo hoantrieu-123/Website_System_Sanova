@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1524" height="1257" viewBox="0 0 1524 1257" role="img" aria-labelledby="title desc">
+<title id="title">UC-011 — Điều chuyển</title><desc id="desc">Chọn box ở vị trí nguồn và vị trí đích đủ sức chứa trong cùng kho; lưu phiếu điều chuyển.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1524" height="1257" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-011 · Điều chuyển · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Nhân viên kho</text>
+<line x1="356" y1="121" x2="356" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Các Screen điều chuyển</text>
+<line x1="588" y1="121" x2="588" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">MoveViewModel</text>
+<line x1="820" y1="121" x2="820" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">CatalogRepository</text>
+<line x1="1052" y1="121" x2="1052" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ReceiptRepository</text>
+<line x1="1284" y1="121" x2="1284" y2="1234" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Room</text>
+<circle cx="17" cy="200" r="10" fill="#f0f4f7"/><text x="17" y="204" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="142" y="156" width="196" height="40" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Chọn vị trí nguồn và các</text>
+<text x="240" y="190" text-anchor="middle" fill="#263d50" font-size="14">box</text>
+<line x1="124" y1="201" x2="356" y2="201" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="276" r="10" fill="#f0f4f7"/><text x="17" y="280" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<rect x="628.5" y="232" width="151" height="40" rx="3" fill="#fff"/>
+<text x="704" y="247" text-anchor="middle" fill="#263d50" font-size="14">Quan sát vị trí và</text>
+<text x="704" y="266" text-anchor="middle" fill="#263d50" font-size="14">projection</text>
+<line x1="588" y1="277" x2="820" y2="277" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="352" r="10" fill="#f0f4f7"/><text x="17" y="356" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<rect x="606" y="308" width="196" height="40" rx="3" fill="#fff"/>
+<text x="704" y="323" text-anchor="middle" fill="#263d50" font-size="14">Box nguồn và sức chứa dự</text>
+<text x="704" y="342" text-anchor="middle" fill="#263d50" font-size="14">kiến</text>
+<line x1="820" y1="353" x2="588" y2="353" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="409" r="10" fill="#f0f4f7"/><text x="17" y="413" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="396.5" y="384" width="151" height="21" rx="3" fill="#fff"/>
+<text x="472" y="399" text-anchor="middle" fill="#263d50" font-size="14">persistSelection()</text>
+<line x1="356" y1="410" x2="588" y2="410" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="466" r="10" fill="#f0f4f7"/><text x="17" y="470" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="774.5" y="441" width="91" height="21" rx="3" fill="#fff"/>
+<text x="820" y="456" text-anchor="middle" fill="#263d50" font-size="14">setBoxes()</text>
+<line x1="588" y1="467" x2="1052" y2="467" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="523" r="10" fill="#f0f4f7"/><text x="17" y="527" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<rect x="1062.5" y="498" width="211" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="513" text-anchor="middle" fill="#263d50" font-size="14">Lưu box và phiên bản nguồn</text>
+<line x1="1052" y1="524" x2="1284" y2="524" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="599" r="10" fill="#f0f4f7"/><text x="17" y="603" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="145.75" y="555" width="188.5" height="40" rx="3" fill="#fff"/>
+<text x="240" y="570" text-anchor="middle" fill="#263d50" font-size="14">Chọn vị trí đích và xác</text>
+<text x="240" y="589" text-anchor="middle" fill="#263d50" font-size="14">nhận</text>
+<line x1="124" y1="600" x2="356" y2="600" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="656" r="10" fill="#f0f4f7"/><text x="17" y="660" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="374" y="631" width="196" height="21" rx="3" fill="#fff"/>
+<text x="472" y="646" text-anchor="middle" fill="#263d50" font-size="14">setDestination(location)</text>
+<line x1="356" y1="657" x2="588" y2="657" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="713" r="10" fill="#f0f4f7"/><text x="17" y="717" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<rect x="688.25" y="688" width="263.5" height="21" rx="3" fill="#fff"/>
+<text x="820" y="703" text-anchor="middle" fill="#263d50" font-size="14">setDestination(localId, location)</text>
+<line x1="588" y1="714" x2="1052" y2="714" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="789" r="10" fill="#f0f4f7"/><text x="17" y="793" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<rect x="1081.25" y="745" width="173.5" height="40" rx="3" fill="#fff"/>
+<text x="1168" y="760" text-anchor="middle" fill="#263d50" font-size="14">Lưu vị trí đích trong</text>
+<text x="1168" y="779" text-anchor="middle" fill="#263d50" font-size="14">phiếu nháp</text>
+<line x1="1052" y1="790" x2="1284" y2="790" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="846" r="10" fill="#f0f4f7"/><text x="17" y="850" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="426.5" y="821" width="91" height="21" rx="3" fill="#fff"/>
+<text x="472" y="836" text-anchor="middle" fill="#263d50" font-size="14">complete()</text>
+<line x1="356" y1="847" x2="588" y2="847" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="903" r="10" fill="#f0f4f7"/><text x="17" y="907" text-anchor="middle" fill="#65788b" font-size="10">12</text>
+<rect x="662" y="878" width="316" height="21" rx="3" fill="#fff"/>
+<text x="820" y="893" text-anchor="middle" fill="#263d50" font-size="14">complete(localId, projection, locations)</text>
+<line x1="588" y1="904" x2="1052" y2="904" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="979" r="10" fill="#f0f4f7"/><text x="17" y="983" text-anchor="middle" fill="#65788b" font-size="10">13</text>
+<path d="M 1052 980 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1064" y="950" fill="#263d50" font-size="14">Kiểm tra nguồn khác đích</text>
+<text x="1064" y="969" fill="#263d50" font-size="14">và đủ chỗ</text>
+<circle cx="17" cy="1065" r="10" fill="#f0f4f7"/><text x="17" y="1069" text-anchor="middle" fill="#65788b" font-size="10">14</text>
+<rect x="1081.25" y="1021" width="173.5" height="40" rx="3" fill="#fff"/>
+<text x="1168" y="1036" text-anchor="middle" fill="#263d50" font-size="14">Lưu phiếu TRANSFER và</text>
+<text x="1168" y="1055" text-anchor="middle" fill="#263d50" font-size="14">outbox</text>
+<line x1="1052" y1="1066" x2="1284" y2="1066" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1122" r="10" fill="#f0f4f7"/><text x="17" y="1126" text-anchor="middle" fill="#65788b" font-size="10">15</text>
+<rect x="737" y="1097" width="166" height="21" rx="3" fill="#fff"/>
+<text x="820" y="1112" text-anchor="middle" fill="#263d50" font-size="14">CompleteResult.Saved</text>
+<line x1="1052" y1="1123" x2="588" y2="1123" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="1179" r="10" fill="#f0f4f7"/><text x="17" y="1183" text-anchor="middle" fill="#65788b" font-size="10">16</text>
+<rect x="389" y="1154" width="166" height="21" rx="3" fill="#fff"/>
+<text x="472" y="1169" text-anchor="middle" fill="#263d50" font-size="14">Hiển thị Chờ đồng bộ</text>
+<line x1="588" y1="1180" x2="356" y2="1180" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

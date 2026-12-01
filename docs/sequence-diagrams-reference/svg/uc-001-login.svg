@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2260" height="1500" viewBox="0 0 2260 1500" role="img" aria-label="UC-001 Đăng nhập">
+<title>UC-001 — Đăng nhập</title>
+<defs><marker id="block" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#111"/></marker><marker id="open" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="10" markerHeight="9" orient="auto"><path d="M 1 0 L 11 5 L 1 10" fill="none" stroke="#111" stroke-width="1"/></marker></defs>
+<rect width="2260" height="1500" fill="white"/>
+<path d="M 42 76 H 569 L 586 93 V 780 H 42 Z" fill="#79CEEB" stroke="#293b43"/><path d="M 569 76 V 93 H 586" fill="white" stroke="#293b43"/>
+<text x="59" y="107" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="25" font-weight="700" fill="#111111">Use Case: Đăng nhập</text>
+<text x="59" y="162" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="24" font-weight="700" fill="#111111">BASIC COURSE</text>
+<text x="59" y="210" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Nhân viên kho hoặc Team Leader mở ứng dụng, nhập</text>
+<text x="59" y="236" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">tài khoản, mật khẩu và chọn Đăng nhập. View kiểm</text>
+<text x="59" y="262" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">tra trường bắt buộc rồi gửi sự kiện đến</text>
+<text x="59" y="288" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">AuthViewModel. SessionManager gọi API xác thực. Khi</text>
+<text x="59" y="314" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">hợp lệ, ứng dụng lưu token an toàn và thông tin tài</text>
+<text x="59" y="340" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">khoản, kho; cập nhật trạng thái phiên. View quan</text>
+<text x="59" y="366" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">sát trạng thái để đi tiếp đến chọn kho, thiết lập</text>
+<text x="59" y="392" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">PIN hoặc tải dữ liệu và trang chủ.</text>
+<text x="59" y="445" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="24" font-weight="700" fill="#111111">ALTERNATE COURSES</text>
+<text x="59" y="495" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Thiếu thông tin:</text>
+<text x="59" y="523" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">View thông báo tại trường tương ứng và yêu cầu nhập</text>
+<text x="59" y="549" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">lại.</text>
+<text x="59" y="597" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Sai thông tin hoặc bị khóa:</text>
+<text x="59" y="625" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Từ chối đăng nhập, hiển thị lỗi xác thực.</text>
+<text x="59" y="673" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Không có kết nối:</text>
+<text x="59" y="701" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Đăng nhập mới cần mạng. Phiên ngoại tuyến còn hiệu</text>
+<text x="59" y="727" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">lực được mở khóa bằng PIN qua luồng riêng.</text>
+<ellipse cx="720" cy="25" rx="6" ry="6" fill="#79CEEB" stroke="#111111" stroke-width="1.2"/>
+<line x1="720" y1="31" x2="720" y2="54" stroke="#111111" stroke-width="1"/>
+<line x1="708" y1="41" x2="732" y2="41" stroke="#111111" stroke-width="1"/>
+<line x1="720" y1="54" x2="709" y2="67" stroke="#111111" stroke-width="1"/>
+<line x1="720" y1="54" x2="731" y2="67" stroke="#111111" stroke-width="1"/>
+<text x="720" y="96" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">Người dùng</text>
+<line x1="720" y1="142" x2="720" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="980" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="912" y1="27" x2="912" y2="67" stroke="#111111" stroke-width="1"/>
+<line x1="912" y1="47" x2="961" y2="47" stroke="#111111" stroke-width="1"/>
+<text x="980" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«View»</text>
+<text x="980" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">LoginScreen</text>
+<line x1="980" y1="142" x2="980" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1240" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1232" y1="29" x2="1246" y2="29" stroke="#111111" stroke-width="1"/>
+<line x1="1232" y1="29" x2="1239" y2="23" stroke="#111111" stroke-width="1"/>
+<line x1="1232" y1="29" x2="1240" y2="34" stroke="#111111" stroke-width="1"/>
+<text x="1240" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«ViewModel»</text>
+<text x="1240" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">AuthViewModel</text>
+<line x1="1240" y1="142" x2="1240" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1500" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1492" y1="29" x2="1506" y2="29" stroke="#111111" stroke-width="1"/>
+<line x1="1492" y1="29" x2="1499" y2="23" stroke="#111111" stroke-width="1"/>
+<line x1="1492" y1="29" x2="1500" y2="34" stroke="#111111" stroke-width="1"/>
+<text x="1500" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«Session»</text>
+<text x="1500" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">SessionManager</text>
+<line x1="1500" y1="142" x2="1500" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1760" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1721" y1="71" x2="1799" y2="71" stroke="#111111" stroke-width="1"/>
+<text x="1760" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«API»</text>
+<text x="1760" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">Backend API</text>
+<line x1="1760" y1="142" x2="1760" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="2020" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1981" y1="71" x2="2059" y2="71" stroke="#111111" stroke-width="1"/>
+<text x="2020" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«Local data»</text>
+<text x="2020" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">SecureStore và Room</text>
+<line x1="2020" y1="142" x2="2020" y2="1415" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<rect x="716" y="156" width="8" height="1259" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="976" y="207" width="8" height="39" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1236" y="450" width="8" height="779" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1496" y="496" width="8" height="682" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1756" y="541" width="8" height="448" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="2016" y="1018" width="8" height="61" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="898" y="288" width="1337" height="1057" fill="none" stroke="#111111" stroke-width="1"/>
+<path d="M 898 288 H 942 V 306 L 935 313 H 898 Z" fill="white" stroke="#111"/>
+<text x="906" y="306" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">alt</text>
+<text x="952" y="309" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Thiếu thông tin]</text>
+<line x1="898" y1="390" x2="2235" y2="390" stroke="#111111" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="911" y="418" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Thông tin đầy đủ]</text>
+<rect x="902" y="568" width="1329" height="748" fill="none" stroke="#111111" stroke-width="1"/>
+<path d="M 902 568 H 946 V 586 L 939 593 H 902 Z" fill="white" stroke="#111"/>
+<text x="910" y="586" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">alt</text>
+<text x="956" y="589" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Sai thông tin hoặc tài khoản bị khóa]</text>
+<line x1="902" y1="751" x2="2231" y2="751" stroke="#111111" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="915" y="779" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Không kết nối máy chủ]</text>
+<line x1="902" y1="912" x2="2231" y2="912" stroke="#111111" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="915" y="940" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Xác thực thành công]</text>
+<text x="850" y="192" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Nhập tài khoản, mật khẩu và chọn</text>
+<text x="850" y="208" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Đăng nhập</text>
+<line x1="724" y1="216" x2="976" y2="216" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="994" y="253" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Kiểm tra trường bắt buộc</text>
+<line x1="984" y1="261" x2="1040" y2="261" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="261" x2="1040" y2="283" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="283" x2="984" y2="283" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="994" y="343" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Hiển thị lỗi, yêu cầu bổ sung</text>
+<line x1="984" y1="351" x2="1040" y2="351" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="351" x2="1040" y2="373" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="373" x2="984" y2="373" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1110" y="452" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">login(username, password)</text>
+<line x1="984" y1="460" x2="1236" y2="460" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1370" y="497" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">login(username, password)</text>
+<line x1="1244" y1="505" x2="1496" y2="505" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1630" y="542" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">POST auth/login</text>
+<line x1="1504" y1="550" x2="1756" y2="550" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1630" y="623" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Lỗi xác thực</text>
+<line x1="1756" y1="631" x2="1504" y2="631" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1370" y="668" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">LoginOutcome.Failed</text>
+<line x1="1496" y1="676" x2="1244" y2="676" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1110" y="713" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Hiển thị lỗi đăng nhập</text>
+<line x1="1236" y1="721" x2="984" y2="721" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1370" y="813" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Offline / ServerUnreachable</text>
+<line x1="1496" y1="821" x2="1244" y2="821" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1110" y="858" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Yêu cầu kết nối hoặc mở khóa phiên</text>
+<text x="1110" y="874" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">đã lưu</text>
+<line x1="1236" y1="882" x2="984" y2="882" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1630" y="974" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Token, tài khoản và quyền kho</text>
+<line x1="1756" y1="982" x2="1504" y2="982" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1760" y="1019" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Mã hóa token, lưu tài khoản và kho</text>
+<line x1="1504" y1="1027" x2="2016" y2="1027" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1760" y="1064" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Đã lưu dữ liệu phiên</text>
+<line x1="2016" y1="1072" x2="1504" y2="1072" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1514" y="1109" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Thiết lập SessionState</text>
+<line x1="1504" y1="1117" x2="1560" y2="1117" stroke="#111111" stroke-width="1"/>
+<line x1="1560" y1="1117" x2="1560" y2="1139" stroke="#111111" stroke-width="1"/>
+<line x1="1560" y1="1139" x2="1504" y2="1139" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1370" y="1163" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">LoginOutcome.Success</text>
+<line x1="1496" y1="1171" x2="1244" y2="1171" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1110" y="1208" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Cập nhật trạng thái phiên</text>
+<line x1="1236" y1="1216" x2="984" y2="1216" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="994" y="1253" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Điều hướng theo phiên và kho</text>
+<text x="994" y="1269" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">đã chọn</text>
+<line x1="984" y1="1277" x2="1040" y2="1277" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="1277" x2="1040" y2="1299" stroke="#111111" stroke-width="1"/>
+<line x1="1040" y1="1299" x2="984" y2="1299" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="42" y="1465" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#405360">UC-001 · SANOVA Android MVVM · Luồng dữ liệu về View đi qua trạng thái của ViewModel · Chỉ server commit mới đổi tồn chính thức</text>
+</svg>

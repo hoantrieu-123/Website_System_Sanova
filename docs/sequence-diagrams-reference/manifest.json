@@ -1,0 +1,119 @@
+[
+  {
+    "id": "uc-001-login",
+    "code": "UC-001",
+    "title": "Đăng nhập",
+    "width": 2260,
+    "height": 1500,
+    "messages": 18,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-002-history",
+    "code": "UC-002",
+    "title": "Xem lịch sử",
+    "width": 2000,
+    "height": 1079,
+    "messages": 14,
+    "altFrames": 1
+  },
+  {
+    "id": "uc-003-lookup",
+    "code": "UC-003",
+    "title": "Tra cứu hàng",
+    "width": 2000,
+    "height": 1053,
+    "messages": 12,
+    "altFrames": 1
+  },
+  {
+    "id": "uc-004-report",
+    "code": "UC-004",
+    "title": "Xem báo cáo tồn",
+    "width": 2260,
+    "height": 1270,
+    "messages": 14,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-005-reconciliation",
+    "code": "UC-005",
+    "title": "Đối soát",
+    "width": 2000,
+    "height": 1562,
+    "messages": 21,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-006-shelves",
+    "code": "UC-006",
+    "title": "Quản lý kệ",
+    "width": 2520,
+    "height": 1527,
+    "messages": 19,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-007-qr",
+    "code": "UC-007",
+    "title": "Quét mã QR",
+    "width": 2260,
+    "height": 1310,
+    "messages": 15,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-008-manual",
+    "code": "UC-008",
+    "title": "Nhập dữ liệu thủ công",
+    "width": 2260,
+    "height": 1120,
+    "messages": 14,
+    "altFrames": 1
+  },
+  {
+    "id": "uc-009-inbound",
+    "code": "UC-009",
+    "title": "Nhập kho",
+    "width": 2260,
+    "height": 1598,
+    "messages": 22,
+    "altFrames": 2
+  },
+  {
+    "id": "uc-010-issue",
+    "code": "UC-010",
+    "title": "Xuất kho cho bộ phận",
+    "width": 2260,
+    "height": 1400,
+    "messages": 19,
+    "altFrames": 1
+  },
+  {
+    "id": "uc-011-transfer",
+    "code": "UC-011",
+    "title": "Điều chuyển",
+    "width": 2260,
+    "height": 1462,
+    "messages": 22,
+    "altFrames": 1
+  },
+  {
+    "id": "uc-012-return",
+    "code": "UC-012",
+    "title": "Hoàn hàng",
+    "width": 2780,
+    "height": 1698,
+    "messages": 21,
+    "altFrames": 3
+  },
+  {
+    "id": "uc-013-sync",
+    "code": "UC-013",
+    "title": "Đồng bộ dữ liệu",
+    "width": 2520,
+    "height": 1863,
+    "messages": 25,
+    "altFrames": 2
+  }
+]

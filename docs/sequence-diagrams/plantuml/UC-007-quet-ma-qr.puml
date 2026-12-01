@@ -1,0 +1,110 @@
+@startuml UC-007-quet-ma-qr
+' UC-007 · Quét mã QR — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Quét mã QR**
+
+**BASIC COURSE**
+Nhân viên chọn biểu tượng quét ở trường cần điền trên biểu mẫu nghiệp vụ. Hệ
+thống mở camera và đọc mã QR. Hệ thống kiểm tra mã đúng loại trường, đúng kho
+và chưa được quét trùng, sau đó điền thông tin (sản phẩm, mã box, ngày nhập
+lô) vào đúng trường. Nhân viên xác nhận và tiếp tục quét các trường còn thiếu.
+
+**ALTERNATE COURSES**
+**Chưa cấp quyền camera hoặc camera lỗi:** Hệ thống hướng dẫn cấp quyền hoặc
+chuyển sang nhập thủ công.
+**Mã mờ hoặc không hợp lệ:** Hệ thống không điền dữ liệu và cho phép quét lại.
+endlegend
+
+actor "Nhân viên kho" as p_U
+box "View" #FFFFFF
+  boundary "Form nghiệp vụ\nInboundFormScreen" as p_B
+  boundary "Màn hình quét\nScanScreen" as p_S
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel nghiệp vụ\nInboundViewModel" as p_C
+  control "ViewModel quét\nScanViewModel" as p_SC
+end box
+box "Model" #FFFFFF
+  control "Kiểm tra mã QR\nQrParser" as p_Q
+  control "Danh mục\nCatalogRepository" as p_CR
+  entity "Tồn dự kiến\nProjection" as p_E
+end box
+
+p_U -> p_B : Ấn biểu tượng quét ở trường Sản phẩm
+activate p_B
+p_B -> p_S : navigate(SCAN, purpose)
+activate p_S
+deactivate p_B
+p_S -> p_SC : khởi tạo (purpose, kho đang chọn)
+activate p_SC
+deactivate p_S
+p_SC -> p_CR : projection(aid, wid)
+activate p_CR
+deactivate p_SC
+p_CR -->> p_E : box đã có, box đang bị giữ
+deactivate p_CR
+activate p_S
+p_S -> p_S : mở camera (CameraX), ML Kit đọc mã
+alt Chưa cấp quyền camera hoặc camera lỗi
+  p_S -->> p_U : hướng dẫn cấp quyền / chuyển Nhập thủ công
+  deactivate p_S
+end
+p_U -> p_S : Đưa mã QR vào khung quét
+activate p_S
+p_S -> p_SC : onCode(raw)
+activate p_SC
+deactivate p_S
+p_SC -> p_Q : r = parse(raw)
+activate p_Q
+deactivate p_Q
+p_SC -> p_SC : evaluate(): đúng loại trường, đúng kho, chưa quét trùng
+alt Mã mờ, không hợp lệ hoặc sai loại
+  p_SC -->> p_S : feedback = Rejected ("Mã không hợp lệ, quét lại")
+end
+p_SC -->> p_S : feedback = Accepted(hit)
+deactivate p_SC
+activate p_S
+p_S -->> p_B : trả mã quét (savedStateHandle)
+deactivate p_S
+activate p_B
+p_B -> p_C : onScan(hits)
+activate p_C
+deactivate p_B
+p_C -> p_C : điền sản phẩm, mã box đầu, ngày nhập lô
+p_C -->> p_B : form cập nhật, quét tiếp trường còn thiếu
+deactivate p_C
+@enduml

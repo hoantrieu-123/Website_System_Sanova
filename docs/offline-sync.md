@@ -69,7 +69,8 @@ Chọn một box chỉ tồn tại *sau* phiếu chờ (ví dụ vừa nhập of
 * **TL không thấy phiếu còn nằm trên điện thoại khác chưa gửi.** Báo cáo, đối soát và danh sách "Phiếu bị từ chối" chỉ phản ánh những gì máy chủ đã nhận. Trước khi chốt số liệu cuối ngày, nhân viên cần đồng bộ hết. Màn Đồng bộ và trang chủ có đếm phiếu chờ trên từng máy.
 * Phiếu nằm trên một máy bị mất hoặc hỏng mà chưa gửi thì **không khôi phục được** từ máy chủ.
 * Cache có thể cũ. Mọi màn tra cứu hiển thị mốc "dữ liệu tải lúc…". Máy chủ luôn kiểm tra lại khi commit.
-* Thông báo (UC-014) được cập nhật khi mở app hoặc khi đồng bộ. Bản v1 **không có push notification**.
+* Thông báo (UC-014) được cập nhật khi mở app, khi mở màn Thông báo và khi về Trang chủ (tối đa 30 giây một lần, cần mạng). Số trên chuông là số chưa đọc trong cache; bản v1 **không có push notification**.
+* Kệ bị xóa trên máy chủ được gỡ khỏi cache ở lần tải thay đổi kế tiếp (`deletedShelfIds`/`deletedLocationIds` của `/changes`). Phiếu chờ trên máy trỏ tới tầng của kệ đã xóa sẽ bị từ chối khi gửi (`LOCATION_NOT_FOUND`) và cần chọn vị trí khác. Thực tế hiếm gặp vì chỉ kệ chưa từng có hàng mới xóa được.
 
 ## 7. Chưa đo / chưa thử trên thiết bị thật
 

@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ReturnFormScreen
+    participant vm as ReturnViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user->>view: Nhập hoặc quét mã box hoàn
+    view->>vm: search()
+    vm->>online: returnable(kho, boxCode)
+    online->>api: GET returnable-issue-lines
+    api-->>online: Dòng xuất và số PCS còn được hoàn
+    online-->>vm: Danh sách dòng xuất phù hợp
+    vm-->>view: Hiển thị thông tin dòng xuất
+    user->>view: Chọn dòng xuất, số PCS và vị trí
+    view->>vm: Xác nhận tình trạng và hoàn tất
+    vm->>vm: Kiểm tra số hoàn và container nhận
+    vm->>receipts: saveReturnLine() và complete()
+    receipts->>receipts: Kiểm tra phiếu hoàn hợp lệ
+    receipts->>room: Lưu phiếu RETURN và outbox
+    receipts-->>vm: CompleteResult.Saved
+    vm-->>view: Hiển thị Chờ đồng bộ

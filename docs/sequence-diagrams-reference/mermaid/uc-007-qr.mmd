@@ -1,0 +1,29 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ScanScreen
+    participant vm as ScanViewModel
+    participant catalog as CatalogRepository
+    participant room as Room
+    participant qr as QrParser
+    user->>view: Mở Quét mã QR
+    vm->>catalog: Quan sát danh mục và projection
+    catalog->>room: Đọc cache và phiếu cục bộ
+    room-->>catalog: Dữ liệu đã tải và phiếu chờ
+    catalog-->>vm: Flow danh mục, tồn dự kiến
+    alt Không có quyền camera / camera lỗi
+        view->>view: Hướng dẫn cấp quyền hoặc mở nhập tay
+    else Camera sẵn sàng
+        view->>view: CameraX + ML Kit đọc chuỗi QR
+        view->>vm: onCode(raw)
+        vm->>qr: parse(raw)
+        qr-->>vm: Loại mã và thông tin đã đọc
+        vm->>vm: evaluate(): loại mã, kho, chống trùng
+        alt Mã không hợp lệ hoặc đã nhận
+            vm-->>view: Từ chối mã và cho quét lại
+        else Mã hợp lệ
+            vm-->>view: Hiển thị ScanHit được chấp nhận
+            user->>view: Xác nhận thông tin
+            view->>view: Trả kết quả qua SavedStateHandle
+        end
+    end

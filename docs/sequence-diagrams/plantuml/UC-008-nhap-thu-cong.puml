@@ -1,0 +1,108 @@
+@startuml UC-008-nhap-thu-cong
+' UC-008 · Nhập dữ liệu thủ công — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Nhập dữ liệu thủ công**
+
+**BASIC COURSE**
+Khi không quét được QR, nhân viên chọn Nhập thủ công trên biểu mẫu nghiệp vụ
+và gõ mã. Hệ thống kiểm tra mã theo cùng quy tắc như khi quét rồi điền vào
+biểu mẫu. Nhân viên chọn vị trí, nhập số lượng, ngày và các trường bắt buộc;
+hệ thống kiểm tra từng trường và lưu nháp trên máy.
+
+**ALTERNATE COURSE**
+**Thông tin nhập sai hoặc thiếu:** Hệ thống thông báo chi tiết và yêu cầu nhân
+viên kho nhập lại.
+endlegend
+
+actor "Nhân viên kho" as p_U
+box "View" #FFFFFF
+  boundary "Form nghiệp vụ\nInboundFormScreen" as p_B
+  boundary "Nhập mã thủ công\nManualCodeScreen" as p_M
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel nghiệp vụ\nInboundViewModel" as p_C
+  control "ViewModel quét\nScanViewModel" as p_SC
+end box
+box "Model" #FFFFFF
+  control "Kiểm tra mã\nQrParser, BoxCode" as p_Q
+  control "Kho phiếu\nReceiptRepository" as p_R
+  control "Room\nReceiptDao" as p_DAO
+  entity "Phiếu nháp\nInboundGroupEntity" as p_E
+end box
+
+p_U -> p_B : Ấn Nhập thủ công ở trường mã
+activate p_B
+p_B -> p_M : navigate(MANUAL, target)
+activate p_M
+deactivate p_B
+deactivate p_M
+p_U -> p_M : Gõ mã box và ấn Xác nhận
+activate p_M
+p_M -> p_SC : onCode(text)
+activate p_SC
+deactivate p_M
+p_SC -> p_Q : r = parse(text)
+activate p_Q
+deactivate p_Q
+p_SC -> p_SC : evaluate(): cùng quy tắc như khi quét
+alt Mã sai hoặc thiếu
+  p_SC -->> p_M : feedback = Rejected ("Mã không hợp lệ, nhập lại")
+end
+p_SC -->> p_M : feedback = Accepted(hit)
+deactivate p_SC
+activate p_M
+p_M -->> p_B : trả mã về biểu mẫu
+deactivate p_M
+p_U -> p_B : Chọn vị trí, nhập số lượng, ngày nhập lô
+activate p_B
+p_B -> p_C : update(form)
+activate p_C
+deactivate p_B
+p_C -> p_C : fieldErrors(): bắt buộc, định dạng, sức chứa
+alt Thông tin sai hoặc thiếu
+  p_C -->> p_B : lỗi theo từng trường ("Nhập lại")
+end
+p_C -> p_R : persist(): upsertGroup(group), updateDraft()
+activate p_R
+p_R -> p_DAO : upsertGroup(group)
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : lưu nháp
+deactivate p_DAO
+p_C -->> p_B : biểu mẫu hợp lệ
+deactivate p_C
+@enduml

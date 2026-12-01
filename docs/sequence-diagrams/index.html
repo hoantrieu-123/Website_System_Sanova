@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SANOVA — Sequence diagram theo MVVM</title>
+<style>
+:root{font-family:Segoe UI,Arial,sans-serif;color:#203747;background:#f3f6f8;font-synthesis:none;line-height:1.6}*{box-sizing:border-box}body{margin:0}a{color:#176c68;text-underline-offset:3px}aside{position:fixed;inset:0 auto 0 0;width:260px;background:#102f3d;color:#e9f0f3;padding:30px 21px;overflow:auto}aside .brand{font-size:24px;font-weight:750;letter-spacing:2px}aside .sub{font-size:12px;color:#a8bec8;margin:6px 0 25px;line-height:1.6}nav{display:grid;gap:3px}nav a{color:#dde8ec;text-decoration:none;font-size:12px;padding:9px 10px;border-radius:6px;line-height:1.4}nav a span{display:block;color:#8fb7c4;font-size:10px;letter-spacing:.7px;margin-bottom:2px}nav a:hover,nav a.active{background:#244957;color:white}main{margin-left:260px;padding:38px 42px 70px;max-width:2100px}.eyebrow{color:#26756e;font-size:11px;letter-spacing:1.4px;text-transform:uppercase;font-weight:700}h1{font-size:34px;line-height:1.2;letter-spacing:-.8px;margin:12px 0 17px;color:#132f3e;font-weight:700}h2{font-size:25px;line-height:1.25;margin:7px 0 0;letter-spacing:-.5px}h3{font-size:14px;margin:0 0 7px}header>p{max-width:950px;font-size:15px;color:#526672}.meta{font-size:12px;color:#75858f;margin:18px 0}.legend{display:flex;gap:9px;flex-wrap:wrap;margin:22px 0}.legend span{font-size:12px;padding:6px 12px;border-radius:5px}.legend .view{background:#e5f2f0;color:#176b61}.legend .vm{background:#e8eefc;color:#315ba4}.legend .model{background:#efe9f8;color:#735298}.legend .data{background:#fff2de;color:#95631c}.reading{padding:20px 24px;background:white;border:1px solid #dce4e9;border-radius:10px;font-size:13px;margin:23px 0 30px}.reading p{margin:5px 0}.reading strong{color:#183749}.reading code{background:#f1f4f7;padding:1px 4px}.diagram-section{scroll-margin-top:25px;padding:29px 30px;margin:0 0 28px;border:1px solid #dce4e9;background:#fff;border-radius:12px;box-shadow:0 3px 10px #15364d04}.section-top{display:flex;align-items:center;justify-content:space-between;gap:20px}.downloads{display:flex;gap:12px;flex-shrink:0}.downloads a{font-size:12px;border:1px solid #d7e3e6;padding:6px 10px;border-radius:6px;text-decoration:none}.downloads a:hover{background:#eef6f4}.purpose{font-size:14px;color:#596e7b;margin:15px 0 20px;max-width:1100px}.diagram{border:1px solid #e4eaee;border-radius:8px;overflow:auto;background:white;padding:8px}.diagram img{display:block;width:100%;min-width:900px;height:auto}.notes{font-size:13px;color:#526672;margin-top:23px}.notes ul{margin:0;padding-left:20px}.notes li{margin:7px 0}details{margin:21px 0 0;padding-top:16px;border-top:1px solid #e8edef;font-size:12px}summary{cursor:pointer;font-weight:600;color:#366674}.sources{line-height:1.9;overflow-wrap:anywhere}.sources span{color:#7a8891}pre{overflow:auto;border:1px solid #e5eaee;background:#f7f9fa;padding:16px;line-height:1.65;color:#324b5b;font-size:12px}footer{font-size:12px;color:#6e808a}.top-actions{display:flex;gap:15px;align-items:center;margin:22px 0 12px}.top-actions button{border:0;background:#176b61;color:white;border-radius:6px;padding:10px 15px;font:inherit;font-size:12px;cursor:pointer}.top-actions span{font-size:12px;color:#768992}table{width:100%;border-collapse:collapse;margin-top:15px;font-size:12px}th,td{text-align:left;border-bottom:1px solid #e5ebee;padding:9px 10px;vertical-align:top}th{color:#355766;background:#f3f7f8}td code{font-size:11px} .mapping{margin:0 0 30px;background:white;padding:18px 24px;border-radius:10px;border:1px solid #dce4e9}.mapping summary{font-size:14px} .mapping details{margin:0;padding:0;border:0}
+@media(min-width:1850px){.diagram img{min-width:1100px}}@media(max-width:1000px){aside{position:relative;width:auto;padding:20px}aside .sub{margin-bottom:12px}nav{display:flex;overflow:auto}nav a{min-width:155px}main{margin-left:0;padding:25px 18px}.diagram-section{padding:22px 18px}.section-top{align-items:flex-start;flex-direction:column}.diagram img{min-width:1000px}h1{font-size:29px}}
+@media print{@page{size:A3 landscape;margin:12mm}aside,.top-actions,.downloads,.mapping,details,footer{display:none!important}main{margin:0;padding:0;max-width:none}body{background:white}header{break-after:page}.diagram-section{border:0;box-shadow:none;padding:0;margin:0;break-before:page;break-inside:avoid}.diagram{border:0;padding:0;overflow:visible}.diagram img{min-width:0;width:auto;max-width:100%;max-height:200mm;margin:auto}.notes{font-size:10px;margin-top:8px}.notes li{margin:3px 0}.purpose{margin:8px 0;font-size:11px}h2{font-size:20px}}
+</style></head><body>
+<aside><div class="brand">SANOVA</div><div class="sub">SEQUENCE DIAGRAM<br>Android · MVVM · 13 use case</div><nav><a href="#00-mvvm-overview"><span>Tổng quát</span>Lưu phiếu và đồng bộ theo MVVM</a>
+<a href="#uc-001-login"><span>UC-001</span>Đăng nhập</a>
+<a href="#uc-002-history"><span>UC-002</span>Xem lịch sử</a>
+<a href="#uc-003-lookup"><span>UC-003</span>Tra cứu hàng</a>
+<a href="#uc-004-report"><span>UC-004</span>Xem báo cáo tồn</a>
+<a href="#uc-005-reconciliation"><span>UC-005</span>Đối soát</a>
+<a href="#uc-006-shelves"><span>UC-006</span>Quản lý kệ</a>
+<a href="#uc-007-qr"><span>UC-007</span>Quét mã QR</a>
+<a href="#uc-008-manual"><span>UC-008</span>Nhập dữ liệu thủ công</a>
+<a href="#uc-009-inbound"><span>UC-009</span>Nhập kho</a>
+<a href="#uc-010-issue"><span>UC-010</span>Xuất kho cho bộ phận</a>
+<a href="#uc-011-transfer"><span>UC-011</span>Điều chuyển</a>
+<a href="#uc-012-return"><span>UC-012</span>Hoàn hàng</a>
+<a href="#uc-013-sync"><span>UC-013</span>Đồng bộ dữ liệu</a></nav></aside>
+<main><header><div class="eyebrow">Từ kịch bản đến các lớp Android</div><h1>Sequence diagram theo MVVM</h1><p>Bộ sơ đồ cơ bản cho 13 use case trong <strong>Kich_ban_Use_Case_SANOVA_New.docx</strong>, đối chiếu với mã Android hiện tại. Mỗi hình trình bày luồng chính; các ngoại lệ và bước rút gọn được giải thích ngay dưới hình.</p><div class="meta">Nguồn: tài liệu Word trong thư mục gốc và android/app/src/main/java/com/sanova/wms · Lập ngày 28/11/2026</div>
+<div class="legend"><span class="view">View · Compose Screen</span><span class="vm">ViewModel · Trạng thái giao diện</span><span class="model">Model · Repository và nghiệp vụ</span><span class="data">Room · Dữ liệu cục bộ</span></div>
+<div class="reading"><h3>Quy ước đọc sơ đồ</h3><p>Thời gian đi từ trên xuống. Mũi tên liền biểu diễn yêu cầu hoặc xử lý; mũi tên nét đứt biểu diễn kết quả hoặc dữ liệu trạng thái. View quan sát dữ liệu do ViewModel cung cấp.</p><p><strong>API</strong> là máy chủ được gọi qua Retrofit <code>SanovaApi</code>; xử lý và database phía máy chủ được gộp bên trong lifeline này. <strong>Room</strong> là database trên điện thoại. <strong>Model</strong> là một nhóm lớp, không phải một class mang tên Model.</p><p><strong>Lưu cục bộ → Chờ đồng bộ → Máy chủ commit → Đã đồng bộ.</strong> Projection có phiếu chờ chỉ là tồn dự kiến. Tồn chính thức chỉ đổi khi máy chủ chấp nhận toàn phiếu.</p></div>
+<div class="top-actions"><button type="button" onclick="window.print()">In bộ sơ đồ</button><span>HTML và SVG xem được ngoại tuyến · Mở SVG riêng để phóng to</span></div></header>
+<div class="mapping"><details><summary>Ánh xạ các lớp trong mã Android</summary><table><thead><tr><th>Use case</th><th>View / Screen chính</th><th>ViewModel</th><th>Model chính</th></tr></thead><tbody>
+<tr><td>001 Đăng nhập</td><td>LoginScreen, UnlockScreen</td><td>AuthViewModel</td><td>SessionManager</td></tr>
+<tr><td>002 Lịch sử</td><td>HistoryScreen, ReceiptDetailScreen</td><td>HistoryViewModel, ReceiptDetailViewModel</td><td>ReceiptRepository, CatalogRepository</td></tr>
+<tr><td>003 Tra cứu</td><td>LookupScreen, BoxDetailScreen</td><td>LookupViewModel</td><td>CatalogRepository, OnlineRepository</td></tr>
+<tr><td>004 Báo cáo</td><td>ReportScreen, ReportProductScreen</td><td>ReportViewModel</td><td>OnlineRepository</td></tr>
+<tr><td>005 Đối soát</td><td>ReconScopeScreen, ReconResultScreen, ReconItemScreen</td><td>ReconViewModel</td><td>OnlineRepository</td></tr>
+<tr><td>006 Kệ</td><td>ShelvesScreen, ShelfFormScreen, TierFormScreen, LabelScreen</td><td>ShelfViewModel</td><td>OnlineRepository, CatalogRepository</td></tr>
+<tr><td>007–008 QR / Nhập tay</td><td>ScanScreen, ManualCodeScreen</td><td>ScanViewModel</td><td>CatalogRepository, QrParser</td></tr>
+<tr><td>009 Nhập kho</td><td>InboundFormScreen, InboundReviewScreen</td><td>InboundViewModel</td><td>ReceiptRepository, CatalogRepository</td></tr>
+<tr><td>010 Xuất kho</td><td>BoxSelectScreen, IssueFormScreen, MoveReviewScreen</td><td>MoveViewModel</td><td>ReceiptRepository, CatalogRepository</td></tr>
+<tr><td>011 Điều chuyển</td><td>BoxSelectScreen, DestinationScreen, MoveReviewScreen</td><td>MoveViewModel</td><td>ReceiptRepository, CatalogRepository</td></tr>
+<tr><td>012 Hoàn hàng</td><td>ReturnFormScreen, ReturnReviewScreen</td><td>ReturnViewModel</td><td>ReceiptRepository, OnlineRepository, CatalogRepository</td></tr>
+<tr><td>013 Đồng bộ</td><td>SyncScreen, SyncProgressScreen</td><td>SyncViewModel, SyncProgressViewModel</td><td>SyncRepository, SyncWorker, CatalogRepository</td></tr>
+</tbody></table><p class="meta">Tên lớp bám theo source hiện có; các lớp liên quan được ghi trong bảng dù sơ đồ đã gộp bước để dễ đọc. Các tên thông điệp có () là hàm trong source; nhãn còn lại mô tả ý nghĩa tương tác.</p></details></div>
+<section class="diagram-section" id="00-mvvm-overview">
+  <div class="section-top"><div><div class="eyebrow">Tổng quát </div><h2>Lưu phiếu và đồng bộ theo MVVM</h2></div><div class="downloads"><a href="svg/00-mvvm-overview.svg" download>Tải SVG</a><a href="mermaid/00-mvvm-overview.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Mẫu đọc chung cho các nghiệp vụ kho. Lifeline Model gộp ReceiptRepository và SyncRepository để làm rõ trách nhiệm từng lớp.</p>
+  <div class="diagram"><img src="svg/00-mvvm-overview.svg" alt="Sequence diagram Tổng quát Lưu phiếu và đồng bộ theo MVVM" loading="eager"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Lưu phiếu cục bộ chỉ tạo trạng thái Chờ đồng bộ. Chỉ máy chủ commit thành công mới cập nhật tồn chính thức.</li><li>Luồng dữ liệu từ Room được Repository chuyển tới ViewModel; View quan sát StateFlow hoặc trạng thái Compose. Các mũi tên trả về biểu diễn dữ liệu hoặc trạng thái, không phải Repository gọi trực tiếp View.</li><li>Chi tiết WorkManager và SyncWorker nằm ở UC-013. Lớp Model là nhóm Repository, entity, DAO và nguồn dữ liệu; mã hiện tại không có một class Model chung.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 275)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/SyncRepository.kt">core/data/repo/SyncRepository.kt</a> <span>(dòng tham chiếu 100)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as Compose Screen
+    participant vm as ViewModel
+    participant model as Các Repository
+    participant room as Room
+    participant api as Backend API
+
+    user-&gt;&gt;view: Nhập dữ liệu và xác nhận phiếu
+    view-&gt;&gt;vm: Yêu cầu hoàn tất phiếu
+    vm-&gt;&gt;model: Kiểm tra và lưu phiếu
+    model-&gt;&gt;room: Ghi PENDING_SYNC và outbox
+    room--&gt;&gt;model: Phiếu đã lưu trên thiết bị
+    model--&gt;&gt;vm: Kết quả lưu và luồng dữ liệu
+    vm--&gt;&gt;view: Cập nhật trạng thái Chờ đồng bộ
+    user-&gt;&gt;view: Chọn phiếu và đồng bộ
+    view-&gt;&gt;vm: Yêu cầu bắt đầu đồng bộ
+    vm-&gt;&gt;model: Lập lượt và chạy đồng bộ nền
+    model-&gt;&gt;api: Gửi operationId và nội dung phiếu
+    api-&gt;&gt;api: Kiểm tra và commit toàn phiếu
+    api--&gt;&gt;model: Trả kết quả nghiệp vụ
+    model-&gt;&gt;room: Lưu kết quả và dữ liệu xác nhận
+    model--&gt;&gt;vm: Phát trạng thái từ Room
+    vm--&gt;&gt;view: Hiển thị kết quả đồng bộ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-001-login">
+  <div class="section-top"><div><div class="eyebrow">UC-001  / 13</div><h2>Đăng nhập</h2></div><div class="downloads"><a href="svg/uc-001-login.svg" download>Tải SVG</a><a href="mermaid/uc-001-login.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Nhân viên kho hoặc Team Leader đăng nhập trực tuyến, thiết lập phiên và mở các chức năng theo quyền.</p>
+  <div class="diagram"><img src="svg/uc-001-login.svg" alt="Sequence diagram UC-001 Đăng nhập" loading="eager"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>SessionManager đảm nhiệm phần Model của xác thực; mã hiện tại không có AuthRepository. Token lưu trong SecureStore, không lưu mật khẩu trong Room.</li><li>Sau đăng nhập, luồng điều hướng có thể yêu cầu chọn kho, thiết lập PIN hoặc tải danh mục trước khi mở trang chủ. AppViewModel và LoadingDataViewModel xử lý các bước này.</li><li>Sai thông tin hoặc tài khoản khóa: hiển thị lỗi. Đăng nhập lần đầu cần mạng. Mở khóa phiên ngoại tuyến dùng UnlockScreen và SessionManager.unlock(pin), chỉ khi quyền ngoại tuyến còn hiệu lực.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/auth/AuthScreens.kt">feature/auth/AuthScreens.kt</a> <span>(dòng tham chiếu 92)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/session/SessionManager.kt">core/data/session/SessionManager.kt</a> <span>(dòng tham chiếu 159)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/ui/nav/Navigation.kt">ui/nav/Navigation.kt</a> <span>(dòng tham chiếu 187)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as LoginScreen
+    participant vm as AuthViewModel
+    participant session as SessionManager
+    participant api as Backend API
+    participant local as SecureStore và Room
+
+    user-&gt;&gt;view: Nhập tài khoản và mật khẩu
+    view-&gt;&gt;view: Kiểm tra trường bắt buộc
+    view-&gt;&gt;vm: login(username, password)
+    vm-&gt;&gt;session: login(username, password)
+    session-&gt;&gt;api: POST /api/v1/auth/login
+    api-&gt;&gt;api: Xác thực tài khoản và quyền kho
+    api--&gt;&gt;session: Token, quyền và danh sách kho
+    session-&gt;&gt;local: Mã hóa token, lưu tài khoản và kho
+    local--&gt;&gt;session: Lưu dữ liệu phiên thành công
+    session-&gt;&gt;session: Thiết lập SessionState
+    session--&gt;&gt;vm: LoginOutcome.Success
+    vm--&gt;&gt;view: Cập nhật trạng thái đăng nhập
+    view--&gt;&gt;user: Đi tiếp theo phiên và kho đã chọn
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-002-history">
+  <div class="section-top"><div><div class="eyebrow">UC-002  / 13</div><h2>Xem lịch sử</h2></div><div class="downloads"><a href="svg/uc-002-history.svg" download>Tải SVG</a><a href="mermaid/uc-002-history.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Đọc phiếu trong phạm vi được cấp quyền, lọc lịch sử và mở chi tiết. Sơ đồ tập trung vào dữ liệu đã lưu trên thiết bị.</p>
+  <div class="diagram"><img src="svg/uc-002-history.svg" alt="Sequence diagram UC-002 Xem lịch sử" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Khi làm mới, HistoryViewModel.refresh() gọi CatalogRepository.pull() để tải change feed, gộp phiếu máy chủ vào Room; luồng receipts tự cập nhật giao diện.</li><li>Chi tiết dùng ReceiptDetailViewModel và ReceiptRepository.receipt()/lines(). Nhân viên chỉ thấy phiếu của mình theo quyền máy chủ; Team Leader xem phạm vi kho được cấp.</li><li>Ngoại tuyến: chỉ có phiếu cục bộ và lịch sử đã tải, kèm mốc cập nhật. Không có kết quả thì hiển thị danh sách rỗng; xem lịch sử không sửa tồn.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/receipt/ReceiptScreens.kt">feature/receipt/ReceiptScreens.kt</a> <span>(dòng tham chiếu 518)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/feature/receipt/ReceiptScreens.kt">feature/receipt/ReceiptScreens.kt</a> <span>(dòng tham chiếu 190)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/CatalogRepository.kt">core/data/repo/CatalogRepository.kt</a> <span>(dòng tham chiếu 96)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as HistoryScreen
+    participant vm as HistoryViewModel
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Mở Xem lịch sử
+    view-&gt;&gt;vm: Quan sát danh sách và trạng thái
+    vm-&gt;&gt;receipts: receipts(accountId, warehouseId)
+    receipts-&gt;&gt;room: Đọc phiếu đúng tài khoản và kho
+    room--&gt;&gt;receipts: Danh sách phiếu và trạng thái
+    receipts--&gt;&gt;vm: Flow danh sách phiếu
+    vm--&gt;&gt;view: Dữ liệu lịch sử
+    user-&gt;&gt;view: Chọn bộ lọc thời gian, loại, trạng thái
+    view-&gt;&gt;vm: apply(filter)
+    vm-&gt;&gt;vm: matches(receipt): lọc danh sách
+    vm--&gt;&gt;view: Cập nhật kết quả lọc
+    user-&gt;&gt;view: Chọn một phiếu
+    view--&gt;&gt;user: Mở ReceiptDetailScreen
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-003-lookup">
+  <div class="section-top"><div><div class="eyebrow">UC-003  / 13</div><h2>Tra cứu hàng</h2></div><div class="downloads"><a href="svg/uc-003-lookup.svg" download>Tải SVG</a><a href="mermaid/uc-003-lookup.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Tra cứu sản phẩm, vị trí và box từ danh mục và projection cục bộ. Phân biệt tồn đã xác nhận với phát sinh dự kiến.</p>
+  <div class="diagram"><img src="svg/uc-003-lookup.svg" alt="Sequence diagram UC-003 Tra cứu hàng" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>ProjectionEngine kết hợp cache xác nhận và phiếu chờ trên máy; phần dự kiến không được gọi là tồn chính thức.</li><li>Mở chi tiết box: LookupViewModel.loadDetail() gọi OnlineRepository.boxDetail(), truy vấn API và có cache Room. CatalogRefresher phụ trách làm mới danh mục dùng chung.</li><li>Ngoại tuyến dùng dữ liệu đã tải và hiển thị mốc cập nhật. Mã không tồn tại thì báo không tìm thấy và cho nhập lại.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/lookup/LookupScreens.kt">feature/lookup/LookupScreens.kt</a> <span>(dòng tham chiếu 106)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/CatalogRepository.kt">core/data/repo/CatalogRepository.kt</a> <span>(dòng tham chiếu 80)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/domain/Projection.kt">core/domain/Projection.kt</a> <span>(dòng tham chiếu 1)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as LookupScreen
+    participant vm as LookupViewModel
+    participant catalog as CatalogRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Mở Tra cứu hàng
+    view-&gt;&gt;vm: Quan sát dữ liệu tra cứu
+    vm-&gt;&gt;catalog: products(), locations(), projection()
+    catalog-&gt;&gt;room: Đọc cache và phiếu đang chờ
+    room--&gt;&gt;catalog: Danh mục, box và phiếu cục bộ
+    catalog-&gt;&gt;catalog: Tính projection dự kiến
+    catalog--&gt;&gt;vm: Flow danh mục và projection
+    user-&gt;&gt;view: Nhập mã hoặc tên hàng
+    view-&gt;&gt;vm: Cập nhật từ khóa tìm kiếm
+    vm-&gt;&gt;vm: searchBoxes(), searchProducts()
+    vm--&gt;&gt;view: Kết quả và mốc cập nhật
+    view--&gt;&gt;user: Hiển thị hàng và vị trí
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-004-report">
+  <div class="section-top"><div><div class="eyebrow">UC-004  / 13</div><h2>Xem báo cáo tồn</h2></div><div class="downloads"><a href="svg/uc-004-report.svg" download>Tải SVG</a><a href="mermaid/uc-004-report.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Team Leader xem báo cáo theo kỳ. Máy chủ tổng hợp số liệu từ các biến động đã commit.</p>
+  <div class="diagram"><img src="svg/uc-004-report.svg" alt="Sequence diagram UC-004 Xem báo cáo tồn" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Mở phiếu nguồn đi qua loadSources() và OnlineRepository.reportSources(). Phiếu chưa đồng bộ không được cộng vào báo cáo tồn chính thức.</li><li>Ngoại tuyến chỉ xem đúng bản báo cáo đã cache, kèm kỳ và thời điểm tải. Không có cache thì báo chưa có dữ liệu.</li><li>Thiếu tồn đầu kỳ hoặc lịch sử: hiển thị Chưa đủ dữ liệu, không thay bằng 0. Kỳ không phát sinh vẫn có thể có tồn đầu và cuối kỳ.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/tl/ReportScreens.kt">feature/tl/ReportScreens.kt</a> <span>(dòng tham chiếu 105)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/OnlineRepositories.kt">core/data/repo/OnlineRepositories.kt</a> <span>(dòng tham chiếu 84)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ReportScreen
+    participant vm as ReportViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant room as Room
+
+    leader-&gt;&gt;view: Chọn kỳ và bộ lọc báo cáo
+    view-&gt;&gt;vm: load()
+    vm-&gt;&gt;vm: Kiểm tra ngày bắt đầu và kết thúc
+    vm-&gt;&gt;online: report(kho, từ ngày, đến ngày, sản phẩm)
+    online-&gt;&gt;api: GET reports/shelf-stock
+    api-&gt;&gt;api: Kiểm tra quyền, tổng hợp tồn đã commit
+    api--&gt;&gt;online: Báo cáo và mốc dữ liệu
+    online-&gt;&gt;room: Lưu bản báo cáo vào kv_cache
+    online--&gt;&gt;vm: Cached báo cáo và thời điểm tải
+    vm--&gt;&gt;view: Cập nhật trạng thái báo cáo
+    view--&gt;&gt;leader: Hiển thị tồn và các phát sinh
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-005-reconciliation">
+  <div class="section-top"><div><div class="eyebrow">UC-005  / 13</div><h2>Đối soát</h2></div><div class="downloads"><a href="svg/uc-005-reconciliation.svg" download>Tải SVG</a><a href="mermaid/uc-005-reconciliation.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Team Leader tạo lượt đối soát, kiểm tra chênh lệch và lưu ghi chú theo phiên bản dữ liệu.</p>
+  <div class="diagram"><img src="svg/uc-005-reconciliation.svg" alt="Sequence diagram UC-005 Đối soát" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Các View thực tế gồm ReconScopeScreen, ReconResultScreen và ReconItemScreen. Khi mở kết quả, loadRun() gọi OnlineRepository.recon(id); sơ đồ rút gọn bước tải màn chi tiết.</li><li>Đối soát mới và lưu ghi chú cần mạng. Ngoại tuyến chỉ xem kết quả đã cache. Phiếu chờ đồng bộ được xem riêng; thiếu dữ liệu phải đánh dấu rõ.</li><li>Lưu ghi chú không tự sửa tồn. Nếu có biến động mới làm thay đổi snapshot, máy chủ từ chối lưu và yêu cầu tải lại phần liên quan.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/tl/ReportScreens.kt">feature/tl/ReportScreens.kt</a> <span>(dòng tham chiếu 293)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/OnlineRepositories.kt">core/data/repo/OnlineRepositories.kt</a> <span>(dòng tham chiếu 120)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as Các Recon Screen
+    participant vm as ReconViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+
+    leader-&gt;&gt;view: Chọn phạm vi đối soát
+    view-&gt;&gt;vm: create()
+    vm-&gt;&gt;online: createRecon(kho, phạm vi)
+    online-&gt;&gt;api: POST reconciliations
+    api-&gt;&gt;api: Đối chiếu phiếu, sổ và tồn theo mốc
+    api--&gt;&gt;online: Mã lượt, phiên bản và chênh lệch
+    online--&gt;&gt;vm: Kết quả tạo lượt đối soát
+    vm--&gt;&gt;view: Mở kết quả và chi tiết đối soát
+    leader-&gt;&gt;view: Nhập nguyên nhân và hướng xử lý
+    view-&gt;&gt;vm: saveItem()
+    vm-&gt;&gt;online: saveRecon(id, version, notes)
+    online-&gt;&gt;api: POST reconciliations/{id}/save
+    api-&gt;&gt;api: Kiểm tra mốc dữ liệu và lưu ghi chú
+    api--&gt;&gt;online: Kết quả đã lưu
+    online--&gt;&gt;vm: Bản đối soát đã cập nhật
+    vm--&gt;&gt;view: Hiển thị kết quả lưu
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-006-shelves">
+  <div class="section-top"><div><div class="eyebrow">UC-006  / 13</div><h2>Quản lý kệ</h2></div><div class="downloads"><a href="svg/uc-006-shelves.svg" download>Tải SVG</a><a href="mermaid/uc-006-shelves.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Team Leader thêm hoặc sửa kệ. Sửa tầng/vị trí theo cùng hướng tương tác và có kiểm tra sức chứa.</p>
+  <div class="diagram"><img src="svg/uc-006-shelves.svg" alt="Sequence diagram UC-006 Quản lý kệ" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>TierFormScreen dùng saveTier(), createLocation() hoặc updateLocation(). Sức chứa tính bằng chỗ box; không giảm thấp hơn số chỗ đang dùng.</li><li>LabelScreen dùng loadLabel() và OnlineRepository.label(). QR chứa định danh vị trí ổn định, không nhúng tồn kho cố định.</li><li>Ghi danh mục cần mạng. Trùng mã, xung đột phiên bản hoặc không đủ quyền thì hiển thị lỗi. Ngừng dùng hoặc xóa phải tuân thủ kiểm tra hàng, phiếu liên quan và lịch sử của máy chủ.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/tl/ShelfScreens.kt">feature/tl/ShelfScreens.kt</a> <span>(dòng tham chiếu 138)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/OnlineRepositories.kt">core/data/repo/OnlineRepositories.kt</a> <span>(dòng tham chiếu 138)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ShelfFormScreen
+    participant vm as ShelfViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant catalog as CatalogRepository
+    participant room as Room
+
+    leader-&gt;&gt;view: Nhập thông tin kệ và chọn Lưu
+    view-&gt;&gt;vm: saveShelf()
+    vm-&gt;&gt;vm: Kiểm tra mã và tên kệ
+    vm-&gt;&gt;online: createShelf() hoặc updateShelf()
+    online-&gt;&gt;api: Gửi yêu cầu lưu kệ
+    api-&gt;&gt;api: Kiểm tra quyền, mã và phiên bản
+    api--&gt;&gt;online: Kệ đã lưu và phiên bản mới
+    online-&gt;&gt;catalog: pull(warehouseId)
+    catalog-&gt;&gt;api: GET changes theo cursor
+    api--&gt;&gt;catalog: Danh mục đã thay đổi
+    catalog-&gt;&gt;room: Cập nhật danh mục và cursor
+    online--&gt;&gt;vm: Kết quả lưu thành công
+    vm--&gt;&gt;view: Hoàn tất và làm mới danh sách
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-007-qr">
+  <div class="section-top"><div><div class="eyebrow">UC-007  / 13</div><h2>Quét mã QR</h2></div><div class="downloads"><a href="svg/uc-007-qr.svg" download>Tải SVG</a><a href="mermaid/uc-007-qr.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Đọc QR bằng camera, kiểm tra mã theo mục đích quét và trả kết quả về biểu mẫu nghiệp vụ.</p>
+  <div class="diagram"><img src="svg/uc-007-qr.svg" alt="Sequence diagram UC-007 Quét mã QR" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>ScanResultEffect nhận kết quả qua SavedStateHandle để ViewModel nghiệp vụ điền đúng trường. Quét QR không tự lập giao dịch cập nhật tồn.</li><li>Thiếu quyền hoặc lỗi camera: hướng dẫn cấp quyền hoặc chuyển nhập tay. Mã sai, mờ, sai kho hoặc trùng: không nhận mã và cho quét lại.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/scan/ScanScreens.kt">feature/scan/ScanScreens.kt</a> <span>(dòng tham chiếu 132)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/feature/scan/ScanScreens.kt">feature/scan/ScanScreens.kt</a> <span>(dòng tham chiếu 435)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/domain/QrParser.kt">core/domain/QrParser.kt</a> <span>(dòng tham chiếu 1)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ScanScreen
+    participant vm as ScanViewModel
+    participant catalog as CatalogRepository
+    participant room as Room
+    participant qr as QrParser
+
+    user-&gt;&gt;view: Mở quét và cấp quyền camera
+    vm-&gt;&gt;catalog: Quan sát danh mục và projection
+    catalog-&gt;&gt;room: Đọc dữ liệu tham chiếu
+    room--&gt;&gt;catalog: Danh mục và box đã tải
+    catalog--&gt;&gt;vm: Flow dữ liệu tham chiếu
+    view-&gt;&gt;view: CameraX và ML Kit đọc mã thô
+    view-&gt;&gt;vm: onCode(raw)
+    vm-&gt;&gt;qr: parse(raw)
+    qr--&gt;&gt;vm: Loại mã và dữ liệu đã đọc
+    vm-&gt;&gt;vm: evaluate(): đúng loại, đúng kho, chống trùng
+    vm--&gt;&gt;view: ScanHit và phản hồi kiểm tra
+    user-&gt;&gt;view: Xác nhận kết quả quét
+    view--&gt;&gt;user: Trả dữ liệu về đúng biểu mẫu
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-008-manual">
+  <div class="section-top"><div><div class="eyebrow">UC-008  / 13</div><h2>Nhập dữ liệu thủ công</h2></div><div class="downloads"><a href="svg/uc-008-manual.svg" download>Tải SVG</a><a href="mermaid/uc-008-manual.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Luồng minh họa việc nhập mã box bằng tay; mã này dùng lại ScanViewModel và quy tắc kiểm tra của chức năng quét.</p>
+  <div class="diagram"><img src="svg/uc-008-manual.svg" alt="Sequence diagram UC-008 Nhập dữ liệu thủ công" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Chọn sản phẩm và vị trí dùng danh mục hợp lệ đã tải qua CatalogRepository; vị trí được chọn từ danh sách. Các ô số lượng, ngày và lý do nằm trong biểu mẫu nghiệp vụ và do ViewModel tương ứng kiểm tra khi lưu.</li><li>Mã sai hoặc thiếu thông tin: giữ dữ liệu nhập và hiển thị lỗi để sửa. Không có ManualEntryViewModel riêng trong mã hiện tại.</li><li>Nhập tay và quét chỉ cung cấp dữ liệu đầu vào. Luồng hoàn tất phiếu nằm ở UC-009 đến UC-012.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/scan/ScanScreens.kt">feature/scan/ScanScreens.kt</a> <span>(dòng tham chiếu 496)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/feature/scan/ScanScreens.kt">feature/scan/ScanScreens.kt</a> <span>(dòng tham chiếu 151)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ManualCodeScreen
+    participant vm as ScanViewModel
+    participant qr as QrParser
+
+    user-&gt;&gt;view: Nhập mã box và chọn sử dụng
+    view-&gt;&gt;view: Chuẩn hóa mã với BoxCode
+    view-&gt;&gt;vm: onCode(raw)
+    vm-&gt;&gt;qr: parse(raw)
+    qr--&gt;&gt;vm: Thông tin mã đã phân tích
+    vm-&gt;&gt;vm: evaluate() với danh mục đã tải
+    vm--&gt;&gt;view: Mã hợp lệ hoặc lỗi chi tiết
+    view--&gt;&gt;user: Điền mã về biểu mẫu nghiệp vụ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-009-inbound">
+  <div class="section-top"><div><div class="eyebrow">UC-009  / 13</div><h2>Nhập kho</h2></div><div class="downloads"><a href="svg/uc-009-inbound.svg" download>Tải SVG</a><a href="mermaid/uc-009-inbound.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Tạo chi tiết theo từng box, kiểm tra sức chứa dự kiến và lưu phiếu nhập chờ đồng bộ.</p>
+  <div class="diagram"><img src="svg/uc-009-inbound.svg" alt="Sequence diagram UC-009 Nhập kho" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Phiếu nháp được tạo trước khi vào form bằng ReceiptRepository.createDraft(INBOUND). InboundReviewScreen dùng chung InboundViewModel để kiểm tra chi tiết trước khi hoàn tất.</li><li>Mã box trùng, dữ liệu thiếu hoặc không đủ chỗ box: chặn sinh/hoàn tất và yêu cầu sửa. Hàng hỏng được ghi chú theo kịch bản; việc nhận vào tồn khả dụng cần tuân theo quy tắc hàng của hệ thống.</li><li>Sau khi lưu, thực hiện UC-013. Máy chủ kiểm tra lại từng box và sức chứa; chỉ COMMITTED mới tăng tồn chính thức. Dữ liệu bất thường chuyển phiếu sang Cần xử lý.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/inbound/InboundScreens.kt">feature/inbound/InboundScreens.kt</a> <span>(dòng tham chiếu 130)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 77)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 275)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as InboundFormScreen
+    participant vm as InboundViewModel
+    participant catalog as CatalogRepository
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Nhập hoặc quét hàng, chọn vị trí
+    vm-&gt;&gt;catalog: Quan sát danh mục và projection
+    catalog-&gt;&gt;room: Đọc cache và phiếu chờ
+    catalog--&gt;&gt;vm: Dữ liệu và sức chứa dự kiến
+    user-&gt;&gt;view: Chọn Sinh phiếu
+    view-&gt;&gt;vm: Yêu cầu sinh chi tiết box
+    vm-&gt;&gt;vm: Kiểm tra mã, dải box và sức chứa
+    vm-&gt;&gt;receipts: generateGroup()
+    receipts-&gt;&gt;room: Lưu chi tiết nháp cho từng box
+    user-&gt;&gt;view: Kiểm tra chi tiết và chọn Lưu
+    view-&gt;&gt;vm: Yêu cầu hoàn tất phiếu
+    vm-&gt;&gt;receipts: complete(localId, projection, locations)
+    receipts-&gt;&gt;room: Ghi PENDING_SYNC và outbox nguyên khối
+    receipts--&gt;&gt;vm: CompleteResult.Saved
+    vm--&gt;&gt;view: Hiển thị Chờ đồng bộ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-010-issue">
+  <div class="section-top"><div><div class="eyebrow">UC-010  / 13</div><h2>Xuất kho cho bộ phận</h2></div><div class="downloads"><a href="svg/uc-010-issue.svg" download>Tải SVG</a><a href="mermaid/uc-010-issue.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Chọn các box thực có trên kệ, xác định bộ phận nhận và lưu phiếu xuất chờ đồng bộ.</p>
+  <div class="diagram"><img src="svg/uc-010-issue.svg" alt="Sequence diagram UC-010 Xuất kho cho bộ phận" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Các View gồm BoxSelectScreen, IssueFormScreen và MoveReviewScreen. Phiếu được tạo với loại ISSUE và dùng chung MoveViewModel với điều chuyển.</li><li>Xuất kho ở đây là xuất cho Pre-Packing hoặc bộ phận nội bộ, theo định nghĩa trong tài liệu Word.</li><li>Không đủ box, box đổi vị trí hoặc thuộc phiếu chờ khác: chặn và yêu cầu kiểm tra lại. Ngoại tuyến dùng cache gần nhất. UC-013 kiểm tra lại trên máy chủ và chỉ giảm tồn trên kệ khi commit thành công.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/move/MoveScreens.kt">feature/move/MoveScreens.kt</a> <span>(dòng tham chiếu 111)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 179)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 275)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as Các Screen xuất kho
+    participant vm as MoveViewModel
+    participant catalog as CatalogRepository
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Mở xuất kho và chọn box
+    vm-&gt;&gt;catalog: Quan sát projection và danh mục
+    catalog--&gt;&gt;vm: Box trên kệ và tồn dự kiến
+    view-&gt;&gt;vm: Chọn các box đủ điều kiện
+    vm-&gt;&gt;vm: Loại box không có hoặc đang bị giữ
+    vm-&gt;&gt;receipts: setBoxes()
+    receipts-&gt;&gt;room: Lưu box nguồn và phiên bản vào nháp
+    user-&gt;&gt;view: Chọn bộ phận nhận và xác nhận
+    view-&gt;&gt;vm: complete()
+    vm-&gt;&gt;receipts: complete(localId, projection, locations)
+    receipts-&gt;&gt;receipts: Kiểm tra nguồn, số lượng, bộ phận
+    receipts-&gt;&gt;room: Lưu phiếu ISSUE và outbox
+    receipts--&gt;&gt;vm: CompleteResult.Saved
+    vm--&gt;&gt;view: Hiển thị Chờ đồng bộ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-011-transfer">
+  <div class="section-top"><div><div class="eyebrow">UC-011  / 13</div><h2>Điều chuyển</h2></div><div class="downloads"><a href="svg/uc-011-transfer.svg" download>Tải SVG</a><a href="mermaid/uc-011-transfer.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Chọn box ở vị trí nguồn và vị trí đích đủ sức chứa trong cùng kho; lưu phiếu điều chuyển.</p>
+  <div class="diagram"><img src="svg/uc-011-transfer.svg" alt="Sequence diagram UC-011 Điều chuyển" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Các View gồm BoxSelectScreen, DestinationScreen và MoveReviewScreen. Cùng MoveViewModel với xuất kho; loại phiếu là TRANSFER.</li><li>Theo cơ chế offline-first của Android, xác nhận trước hết lưu phiếu cục bộ rồi đi qua UC-013. Bước cập nhật hệ thống trong kịch bản diễn ra khi máy chủ commit.</li><li>Máy chủ giảm nguồn và tăng đích trong một giao dịch; tổng tồn kho không đổi. Không tách thành hai yêu cầu cập nhật độc lập. Đích đầy hoặc nguồn thay đổi thì từ chối toàn phiếu.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/move/MoveScreens.kt">feature/move/MoveScreens.kt</a> <span>(dòng tham chiếu 111)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 179)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 200)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as Các Screen điều chuyển
+    participant vm as MoveViewModel
+    participant catalog as CatalogRepository
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Chọn vị trí nguồn và các box
+    vm-&gt;&gt;catalog: Quan sát vị trí và projection
+    catalog--&gt;&gt;vm: Box nguồn và sức chứa dự kiến
+    view-&gt;&gt;vm: persistSelection()
+    vm-&gt;&gt;receipts: setBoxes()
+    receipts-&gt;&gt;room: Lưu box và phiên bản nguồn
+    user-&gt;&gt;view: Chọn vị trí đích và xác nhận
+    view-&gt;&gt;vm: setDestination(location)
+    vm-&gt;&gt;receipts: setDestination(localId, location)
+    receipts-&gt;&gt;room: Lưu vị trí đích trong phiếu nháp
+    view-&gt;&gt;vm: complete()
+    vm-&gt;&gt;receipts: complete(localId, projection, locations)
+    receipts-&gt;&gt;receipts: Kiểm tra nguồn khác đích và đủ chỗ
+    receipts-&gt;&gt;room: Lưu phiếu TRANSFER và outbox
+    receipts--&gt;&gt;vm: CompleteResult.Saved
+    vm--&gt;&gt;view: Hiển thị Chờ đồng bộ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-012-return">
+  <div class="section-top"><div><div class="eyebrow">UC-012  / 13</div><h2>Hoàn hàng</h2></div><div class="downloads"><a href="svg/uc-012-return.svg" download>Tải SVG</a><a href="mermaid/uc-012-return.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Tra dòng xuất gốc, nhập số PCS hoàn và tình trạng hàng, rồi lưu phiếu hoàn chờ đồng bộ.</p>
+  <div class="diagram"><img src="svg/uc-012-return.svg" alt="Sequence diagram UC-012 Hoàn hàng" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>ReturnReviewScreen dùng chung ReturnViewModel. Mã hiện tại bổ sung liên kết dòng xuất gốc, xác nhận đủ điều kiện và container nhận để kiểm soát hoàn trùng hoặc vượt số đã xuất.</li><li>Ngoại tuyến dùng issueLines đã xác nhận trong cache qua CatalogRepository, kèm mốc tải. Thiếu dữ liệu tham chiếu thì chưa thể xác nhận là hàng hoàn hợp lệ.</li><li>UC-013 kiểm tra lại số PCS còn được hoàn, tình trạng và sức chứa. Mất mạng giữ Chờ đồng bộ; lỗi nghiệp vụ chuyển Cần xử lý; chỉ commit thành công mới tăng tồn khả dụng trên kệ.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/returns/ReturnScreens.kt">feature/returns/ReturnScreens.kt</a> <span>(dòng tham chiếu 130)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/feature/returns/ReturnScreens.kt">feature/returns/ReturnScreens.kt</a> <span>(dòng tham chiếu 219)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/ReceiptRepository.kt">core/data/repo/ReceiptRepository.kt</a> <span>(dòng tham chiếu 208)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ReturnFormScreen
+    participant vm as ReturnViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user-&gt;&gt;view: Nhập hoặc quét mã box hoàn
+    view-&gt;&gt;vm: search()
+    vm-&gt;&gt;online: returnable(kho, boxCode)
+    online-&gt;&gt;api: GET returnable-issue-lines
+    api--&gt;&gt;online: Dòng xuất và số PCS còn được hoàn
+    online--&gt;&gt;vm: Danh sách dòng xuất phù hợp
+    vm--&gt;&gt;view: Hiển thị thông tin dòng xuất
+    user-&gt;&gt;view: Chọn dòng xuất, số PCS và vị trí
+    view-&gt;&gt;vm: Xác nhận tình trạng và hoàn tất
+    vm-&gt;&gt;vm: Kiểm tra số hoàn và container nhận
+    vm-&gt;&gt;receipts: saveReturnLine() và complete()
+    receipts-&gt;&gt;receipts: Kiểm tra phiếu hoàn hợp lệ
+    receipts-&gt;&gt;room: Lưu phiếu RETURN và outbox
+    receipts--&gt;&gt;vm: CompleteResult.Saved
+    vm--&gt;&gt;view: Hiển thị Chờ đồng bộ
+</code></pre></details>
+</section>
+<section class="diagram-section" id="uc-013-sync">
+  <div class="section-top"><div><div class="eyebrow">UC-013  / 13</div><h2>Đồng bộ dữ liệu</h2></div><div class="downloads"><a href="svg/uc-013-sync.svg" download>Tải SVG</a><a href="mermaid/uc-013-sync.mmd" download>Mã Mermaid</a></div></div>
+  <p class="purpose">Lập lượt đồng bộ từ các phiếu đã chọn; WorkManager chạy SyncWorker để gửi và nhận kết quả mà không cập nhật tồn nhiều lần.</p>
+  <div class="diagram"><img src="svg/uc-013-sync.svg" alt="Sequence diagram UC-013 Đồng bộ dữ liệu" loading="lazy"/></div>
+  <div class="notes"><h3>Cách đọc và ngoại lệ</h3><ul><li>Các bước tải changes được gộp qua SyncRepository để giữ hình dễ đọc; lời gọi thực tế là SyncRepository → CatalogRepository → SanovaApi/Room. WorkManager bảo đảm điều kiện mạng cho SyncWorker.</li><li>Lỗi nghiệp vụ: REJECTED → NEEDS_ACTION, không ghi một phần tồn. Chưa có mạng hoặc phiên hết hạn: giữ hàng đợi và yêu cầu kết nối hoặc đăng nhập lại.</li><li>Mất phản hồi sau khi gửi: ghi UNKNOWN_RESULT, GET receipt-operations/{operationId} để xác minh. Nếu máy chủ chưa có kết quả, gửi lại cùng operationId và cùng payload; không tạo mã mới chỉ để thử lại.</li><li>Máy chủ trả kết quả đã lưu cho mã đã xử lý; không cộng hoặc trừ tồn lần hai. Nếu phải sửa nội dung phiếu đã bị từ chối, tạo bản thay thế có liên kết và operationId mới.</li><li>Nếu đã COMMITTED nhưng kéo cache thất bại, giữ phiếu Đã đồng bộ và đánh dấu riêng việc chưa tải được dữ liệu mới.</li></ul></div>
+  <details><summary>Đối chiếu mã Android và mã Mermaid</summary><p class="sources"><a href="../../android/app/src/main/java/com/sanova/wms/feature/sync/SyncScreens.kt">feature/sync/SyncScreens.kt</a> <span>(dòng tham chiếu 80)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/SyncRepository.kt">core/data/repo/SyncRepository.kt</a> <span>(dòng tham chiếu 100)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/SyncRepository.kt">core/data/repo/SyncRepository.kt</a> <span>(dòng tham chiếu 179)</span><br><a href="../../android/app/src/main/java/com/sanova/wms/core/data/repo/SyncRepository.kt">core/data/repo/SyncRepository.kt</a> <span>(dòng tham chiếu 352)</span></p><pre><code>sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as SyncScreen
+    participant vm as SyncViewModel
+    participant sync as SyncRepository
+    participant worker as SyncWorker
+    participant room as Room
+    participant api as Backend API
+
+    user-&gt;&gt;view: Chọn phiếu và nhấn Đồng bộ
+    view-&gt;&gt;vm: start(whenOnline)
+    vm-&gt;&gt;sync: missingParents() và startSync()
+    sync-&gt;&gt;room: Lưu lượt và đánh dấu phiếu đã chọn
+    sync-&gt;&gt;worker: Xếp lịch qua WorkManager
+    worker-&gt;&gt;sync: processBatch(accountId, kho, batchId)
+    sync-&gt;&gt;room: Đọc outbox, phụ thuộc và ghi SENDING
+    sync-&gt;&gt;api: POST receipt-operations cùng operationId
+    api-&gt;&gt;api: Kiểm tra quyền và mã đã xử lý
+    api-&gt;&gt;api: Kiểm tra tồn, commit toàn phiếu
+    api--&gt;&gt;sync: COMMITTED hoặc REJECTED
+    sync-&gt;&gt;room: Lưu kết quả, cập nhật cache xác nhận
+    sync-&gt;&gt;sync: Gọi CatalogRepository.pull() nếu đã commit
+    sync-&gt;&gt;api: GET changes theo cursor
+    api--&gt;&gt;sync: Các thay đổi đã xác nhận
+    sync-&gt;&gt;room: CatalogRepository lưu thay đổi và cursor
+    sync--&gt;&gt;vm: Flow hàng đợi và trạng thái lượt
+    vm--&gt;&gt;view: Hiển thị thành công, chờ, cần xử lý
+</code></pre></details>
+</section><footer>Phạm vi: UC-001 đến UC-013 trong tài liệu Word. Không bổ sung UC-014 từ tài liệu kỹ thuật khác. Đây là sơ đồ tương tác cơ bản; không thay thế đặc tả kiểm tra nghiệp vụ hoặc transaction máy chủ.</footer></main>
+<script>const links=[...document.querySelectorAll('nav a')];const observer=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){links.forEach(a=>a.classList.toggle('active',a.hash==='#'+e.target.id));}}},{rootMargin:'-5% 0px -70% 0px'});document.querySelectorAll('.diagram-section').forEach(s=>observer.observe(s));</script>
+</body></html>

@@ -1,0 +1,25 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as ManualCodeScreen
+    participant vm as ScanViewModel
+    participant catalog as CatalogRepository
+    participant room as Room
+    participant qr as QrParser
+    user->>view: Chọn Nhập dữ liệu thủ công
+    vm->>catalog: Quan sát danh mục và projection
+    catalog->>room: Đọc cache và phiếu cục bộ
+    room-->>catalog: Dữ liệu đã tải và phiếu chờ
+    catalog-->>vm: Flow danh mục, tồn dự kiến
+    user->>view: Nhập mã box và chọn Sử dụng
+    view->>view: BoxCode.normalizeRaw(value)
+    view->>vm: onCode(raw)
+    vm->>qr: parse(raw)
+    qr-->>vm: Thông tin mã đã phân tích
+    vm->>vm: evaluate() với danh mục đã nhận
+    alt Mã sai hoặc không đủ điều kiện
+        vm-->>view: Hiển thị lỗi, giữ nội dung nhập
+    else Mã hợp lệ
+        vm-->>view: ScanHit được chấp nhận
+        view->>view: Điền kết quả về biểu mẫu nghiệp vụ
+    end

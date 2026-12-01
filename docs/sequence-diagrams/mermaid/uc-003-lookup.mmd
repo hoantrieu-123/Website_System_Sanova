@@ -1,0 +1,20 @@
+sequenceDiagram
+    autonumber
+    actor user as Người dùng
+    participant view as LookupScreen
+    participant vm as LookupViewModel
+    participant catalog as CatalogRepository
+    participant room as Room
+
+    user->>view: Mở Tra cứu hàng
+    view->>vm: Quan sát dữ liệu tra cứu
+    vm->>catalog: products(), locations(), projection()
+    catalog->>room: Đọc cache và phiếu đang chờ
+    room-->>catalog: Danh mục, box và phiếu cục bộ
+    catalog->>catalog: Tính projection dự kiến
+    catalog-->>vm: Flow danh mục và projection
+    user->>view: Nhập mã hoặc tên hàng
+    view->>vm: Cập nhật từ khóa tìm kiếm
+    vm->>vm: searchBoxes(), searchProducts()
+    vm-->>view: Kết quả và mốc cập nhật
+    view-->>user: Hiển thị hàng và vị trí

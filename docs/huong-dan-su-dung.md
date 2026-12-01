@@ -23,8 +23,8 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 1. *Trang chủ → Nhập kho.*
 2. Chọn **Sản phẩm**, hoặc bấm **Quét nhãn box đầu**. App lấy mã, sản phẩm và ngày trên nhãn cũ làm gợi ý; hãy kiểm tra lại "Ngày nhập lô".
 3. Điền *Ngày nhập lô*, *Ngày lên kệ*, *Số box*, *Mã box đầu*. App tự tính *Mã box cuối* (ví dụ LA040 + 4 box → LA043).
-4. Chọn **Kệ → Tầng**. Tầng hết chỗ hoặc không nhận sản phẩm này sẽ bị mờ và có ghi lý do.
-5. Kiểm tra *Quy cách (PCS/box)* và *Lý do nhập*, xem khung **Xem trước**, rồi bấm **Sinh chi tiết**.
+4. Chọn **Kệ → Tầng**. Kệ hoặc tầng không đủ chỗ cho số box nhập, hoặc không nhận sản phẩm này, sẽ bị mờ và có ghi lý do. Chọn Tầng **Tất cả** khi muốn xếp số box lần lượt từ tầng 1 lên các tầng trên của kệ (đầy tầng này mới sang tầng sau).
+5. Kiểm tra *Quy cách (PCS/box)*, nhập *Lý do nhập* nếu cần (không bắt buộc), xem khung **Xem trước**, rồi bấm **Sinh chi tiết**.
 6. Ở màn xem lại: box nào lẻ thì bấm vào dòng đó để sửa **PCS thực tế**. Box lẻ không có trong dải thì dùng **Thêm box lẻ**. Muốn thêm sản phẩm hoặc dải khác thì bấm **Thêm nhóm**.
 7. Bấm **Lưu phiếu nhập**. Phiếu chuyển sang *Chờ đồng bộ*.
 
@@ -44,15 +44,15 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 ## 6. Hoàn hàng
 
 1. *Trang chủ → Hoàn hàng.* Chọn *Bộ phận hoàn*, *Ngày hoàn*, *Lý do hoàn*, và tick **xác nhận hàng đủ điều kiện lên kệ**.
-2. Nhập hoặc quét **mã box đã xuất**, bấm **Tìm dòng xuất**, rồi chọn đúng phiếu xuất gốc. App hiện số PCS *còn được hoàn*.
+2. Nhập hoặc quét **mã box đã xuất**. App tự tìm dòng xuất; nếu có nhiều phiếu xuất gốc thì chọn đúng phiếu. App hiện số PCS *còn được hoàn*.
 3. Chọn hình thức:
    * **Nguyên box**: hoàn đủ toàn bộ PCS đã xuất về **thùng gốc**.
    * **Hàng lẻ**: nhập số PCS hoàn, rồi chọn thùng nhận:
      * *Thùng gốc*: chỉ chọn được khi thùng gốc không còn ở trên kệ.
      * *Gộp vào thùng đang trên kệ*: cùng sản phẩm, cùng lô; không dùng thêm chỗ.
      * *Thùng mới*: nhập mã box mới đúng tiền tố sản phẩm; dùng 1 chỗ.
-4. Chọn *Vị trí đích* (thùng gộp thì lấy luôn vị trí của thùng đó), rồi **Thêm dòng hoàn**. Lặp lại nếu còn box khác.
-5. **Xem lại**, rồi **Lưu phiếu hoàn**.
+4. Chọn *Kệ nhận → Tầng nhận* (thùng gộp thì lấy luôn vị trí của thùng đó). Thẻ **Thông tin box** cập nhật ngay theo dữ liệu đã nhập. Mỗi phiếu hoàn một box.
+5. Bấm **Đối chiếu**; ô nào còn thiếu sẽ báo lỗi và hết lỗi ngay khi sửa xong. Sau đó **Lưu phiếu hoàn**.
 
 ## 7. Đồng bộ
 

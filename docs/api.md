@@ -40,7 +40,7 @@ Mọi lỗi trả về cùng một khung:
 
 | Endpoint | Quyền | Ghi chú |
 |---|---|---|
-| `GET /warehouses/{wid}/changes?since=N` | NV, TL của kho | Sản phẩm, bộ phận, kệ, vị trí, box, dòng xuất, phiếu, sự kiện có `changeSeq > N`. Trả `cursor`, `hasMore`, `reset`, `businessDate`. |
+| `GET /warehouses/{wid}/changes?since=N` | NV, TL của kho | Sản phẩm, bộ phận, kệ, vị trí, box, dòng xuất, phiếu, sự kiện có `changeSeq > N`. Trả `cursor`, `hasMore`, `reset`, `businessDate`, và `deletedShelfIds`/`deletedLocationIds` (kệ/vị trí đã xóa, thiết bị gỡ khỏi cache). |
 | `GET /products` | Đã đăng nhập | Danh mục sản phẩm và alias. |
 
 ## 4. Gửi phiếu (operation)
@@ -119,7 +119,7 @@ Phiếu REJECTED không sửa được. Người dùng tạo **bản thay thế*
 | `GET /receipt-operations/{id}` | Chủ operation |
 | `GET /warehouses/{wid}/receipts?from&to&type&status&productId&creatorId&cursor&limit` | NV: phiếu của mình. TL: cả kho. |
 | `GET /receipts/{id}`, `GET /receipts/{id}/events` | Như trên |
-| `GET /warehouses/{wid}/notifications?unreadOnly…` | Như trên. Trả `watermark` và `unreadCount`. |
+| `GET /warehouses/{wid}/notifications?unreadOnly&type&eventType&creatorId&outcomesOnly&cursor&limit` | Như trên. Trả `watermark` và `unreadCount`. `outcomesOnly=true` (web quản trị) bỏ mốc "Lưu trên điện thoại" đi kèm mỗi phiếu, áp dụng cho cả danh sách và `unreadCount`. |
 | `POST /notifications/read {eventIds}` | Người xem |
 | `POST /warehouses/{wid}/notifications/read-all {upToSeq}` | Chỉ đánh dấu đến watermark đang hiển thị. Sự kiện mới hơn vẫn chưa đọc. |
 
@@ -137,6 +137,7 @@ Phiếu REJECTED không sửa được. Người dùng tạo **bản thay thế*
 |---|---|
 | `POST /warehouses/{wid}/shelves {code, name}` | Mã `^[A-Z0-9][A-Z0-9-]{0,31}$`, duy nhất trong kho |
 | `PUT /shelves/{id} {name, active, version}` | `VERSION_CONFLICT` nếu `version` cũ. Không ngưng sử dụng được khi kệ còn hàng (`LOCATION_OCCUPIED`). |
+| `DELETE /shelves/{id}?version=N` | Xóa kệ cùng các tầng, trả 204. Chặn khi kệ còn hàng (`LOCATION_OCCUPIED`) hoặc vị trí của kệ đã xuất hiện trong phiếu, biến động tồn hay kiểm kê (`SHELF_IN_USE`, khi đó chỉ ngưng sử dụng). `VERSION_CONFLICT` nếu `version` cũ. Mã kệ dùng lại được sau khi xóa. |
 | `POST /shelves/{id}/locations {tierCode, tierName, capacitySlots, allowedProductIds}` | Mã vị trí = `{kệ}-L{tầng}`. Sức chứa tính bằng chỗ box (0–10000). |
 | `PUT /locations/{id} {tierName, capacitySlots, active, allowedProductIds, version}` | Sức chứa không nhỏ hơn số box đang có (`CAPACITY_BELOW_OCCUPANCY`). Danh sách sản phẩm mới phải bao gồm sản phẩm đang có ở vị trí. |
 | `GET /locations/{id}/label` | Payload QR `{"v":1,"t":"LOC","w":…,"id":…,"c":…}`. App tự vẽ QR, không gọi dịch vụ ngoài. |
@@ -157,3 +158,32 @@ Mọi thay đổi được ghi vào `catalog_audit_logs`.
 ## 9. Sức khỏe
 
 `GET /health/live` (tiến trình sống) và `GET /health/ready` (kết nối DB). Không cần xác thực.
+
+## 10. Web quản trị (quản trị hệ thống và Team Leader)
+
+Vai trò **quản trị hệ thống** là cờ `users.is_admin` (không phải vai trò theo kho). Tài khoản quản trị được coi là `TEAM_LEADER` ở **mọi kho đang hoạt động** (xem phiếu, báo cáo, đối soát, quản lý kệ) nhưng **không có quyền `EMPLOYEE`**, nên không tạo được phiếu kho. `/me` và phản hồi đăng nhập có thêm `user.isAdmin`. Xem [web-admin.md](web-admin.md).
+
+Chỉ quản trị hệ thống (`403 FORBIDDEN` với tài khoản khác):
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /admin/products` | Mọi sản phẩm (cả ngưng dùng) kèm `version`, số box/PCS đang trên kệ ở mọi kho |
+| `POST /admin/products {canonicalCode, name, boxPrefix, shortCode, defaultPackSize, sortOrder?}` | Mã `^[A-Z][A-Z0-9_]{1,31}$`, tiền tố box 1–4 chữ cái, mã ngắn 1–4 ký tự; trùng → `409 CODE_EXISTS` kèm `field`. Tạo luôn alias `BOX_PREFIX`/`SHORT_CODE`. |
+| `PUT /admin/products/{id} {name, defaultPackSize, active, sortOrder, version}` | Mã, tiền tố, mã ngắn không đổi được. Quy cách mới chỉ áp dụng cho box nhập sau; box/phiếu cũ giữ `packSizeSnapshot`. Ngưng dùng chỉ chặn **nhập**. `VERSION_CONFLICT` nếu `version` cũ. |
+| `GET /admin/users` | Tài khoản (trừ tài khoản hệ thống), vai trò theo kho, `isAdmin`, khóa, lần làm mới phiên gần nhất, số phiên còn hiệu lực. Không bao giờ trả mật khẩu/hash. |
+| `POST /admin/users {username, displayName, employeeCode, password, isAdmin, roles[{warehouseId, role}]}` | Không phải quản trị thì phải có ít nhất một kho. Mật khẩu 8–128 ký tự. |
+| `PUT /admin/users/{id} {displayName, employeeCode, isAdmin, roles, version}` | Thay toàn bộ vai trò theo kho. Có hiệu lực ở request kế tiếp. Không tự bỏ quyền quản trị (`SELF_ACTION_NOT_ALLOWED`); không bỏ quản trị đang hoạt động cuối cùng (`LAST_ADMIN`). |
+| `POST /admin/users/{id}/lock {locked, version}` | Khóa: thu hồi mọi phiên (Android và web). Mở khóa: xóa bộ đếm sai mật khẩu. Không tự khóa mình. |
+| `POST /admin/users/{id}/password {password, version}` | Đặt mật khẩu tạm, thu hồi mọi phiên. Không áp dụng cho chính mình (dùng CLI `reset-password`). |
+| `GET /admin/audit?from&to&entityType&action&result&warehouseId&q&cursor&limit` | Gộp `admin_audit_log` (đăng nhập, sản phẩm, tài khoản) và `catalog_audit_logs` (kệ/tầng), mới nhất trước. `detailJson` đã làm sạch (trước/sau), không có mật khẩu/token. |
+
+`TEAM_LEADER` của kho `{wid}` hoặc quản trị hệ thống (nhân viên: `403`). Mọi số liệu chỉ từ dữ liệu đã commit:
+
+| Endpoint | Ghi chú |
+|---|---|
+| `GET /warehouses/{wid}/insights/overview?days=7` | Tổng PCS / box / sản phẩm có hàng / chỗ chứa, `rejectedOpen` (bị từ chối chưa có bản thay thế), `processing`, nhập–xuất theo ngày, mức dùng từng kệ, `asOf` + `cursor` |
+| `GET /warehouses/{wid}/insights/stock?groupBy=product\|location\|batch&productId&shelfId&locationId&batchId&q` | Tồn theo nhóm; box, PCS, box lẻ tách riêng. Sản phẩm đang dùng không có hàng hiện 0 (có căn cứ). |
+| `GET /warehouses/{wid}/insights/shelves` | Mọi kệ (cả ngưng dùng) với từng tầng: sức chứa, chỗ dùng, box, PCS, sản phẩm cho phép và đang lưu, `version` để sửa |
+| `GET /warehouses/{wid}/insights/movements?from&to&productId` | Nhập/xuất/hoàn/điều chuyển (PCS) theo ngày từ `stock_movements`. Ngày trước `ledgerStartDate` có giá trị `null` (`completeness` = `PARTIAL`/`INSUFFICIENT`). Tối đa 366 ngày. |
+| `GET /warehouses/{wid}/insights/intake?from&to&result&userId&operationId&cursor&limit` | Operation máy chủ đã nhận: kết quả, lỗi, phiếu, `replaced`. Lọc `operationId` để xác minh kết quả chưa rõ trước khi gửi lại. |
+| `GET /warehouses/{wid}/insights/devices` | Người dùng của kho, các phiên (tên thiết bị, 6 ký tự cuối deviceId, lần làm mới phiên), lần gửi phiếu gần nhất. `lastSeenAt` không có nghĩa là đang online. |

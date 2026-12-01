@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as InboundFormScreen
+    participant vm as InboundViewModel
+    participant catalog as CatalogRepository
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user->>view: Nhập hoặc quét hàng, chọn vị trí
+    vm->>catalog: Quan sát danh mục và projection
+    catalog->>room: Đọc cache và phiếu chờ
+    catalog-->>vm: Dữ liệu và sức chứa dự kiến
+    user->>view: Chọn Sinh phiếu
+    view->>vm: Yêu cầu sinh chi tiết box
+    vm->>vm: Kiểm tra mã, dải box và sức chứa
+    vm->>receipts: generateGroup()
+    receipts->>room: Lưu chi tiết nháp cho từng box
+    user->>view: Kiểm tra chi tiết và chọn Lưu
+    view->>vm: Yêu cầu hoàn tất phiếu
+    vm->>receipts: complete(localId, projection, locations)
+    receipts->>room: Ghi PENDING_SYNC và outbox nguyên khối
+    receipts-->>vm: CompleteResult.Saved
+    vm-->>view: Hiển thị Chờ đồng bộ

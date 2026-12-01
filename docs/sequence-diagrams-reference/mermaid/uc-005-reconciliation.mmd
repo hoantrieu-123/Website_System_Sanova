@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as Các Recon Screen
+    participant vm as ReconViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    leader->>view: Chọn phạm vi và thực hiện đối soát
+    view->>vm: create()
+    vm->>online: createRecon(warehouseId, request)
+    online->>api: POST reconciliations
+    alt Không có kết nối
+        online-->>vm: Lỗi kết nối
+        vm-->>view: Chỉ cho xem kết quả đã lưu
+    else Có kết nối
+        api->>api: Đối chiếu phiếu, sổ và tồn theo snapshot
+        api-->>online: Run, version và các dòng kết quả
+        online-->>vm: Kết quả lượt đối soát
+        vm-->>view: Hiển thị khớp, chênh lệch, thiếu dữ liệu
+        leader->>view: Nhập ghi chú và chọn Lưu
+        view->>vm: saveItem()
+        vm->>online: saveRecon(id, version, notes)
+        online->>api: POST reconciliations/{id}/save
+        alt Dữ liệu nguồn hoặc phiên bản đã thay đổi
+            api-->>online: SNAPSHOT_CHANGED / xung đột
+            online-->>vm: Lưu không thành công
+            vm-->>view: Yêu cầu tải và kiểm tra lại
+        else Mốc dữ liệu còn hợp lệ
+            api->>api: Lưu kết quả và ghi chú, không sửa tồn
+            api-->>online: Kết quả đã lưu
+            online-->>vm: Bản đối soát đã cập nhật
+            vm-->>view: Thông báo lưu thành công
+        end
+    end

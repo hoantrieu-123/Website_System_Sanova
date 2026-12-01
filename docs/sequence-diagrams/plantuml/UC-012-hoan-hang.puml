@@ -1,0 +1,150 @@
+@startuml UC-012-hoan-hang
+' UC-012 · Hoàn hàng — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Hoàn hàng**
+
+**BASIC COURSE**
+Nhân viên chọn Hoàn hàng; hệ thống tạo phiếu nháp. Nhân viên quét hoặc nhập mã
+box; hệ thống tìm các dòng xuất gốc còn được hoàn. Nhân viên chọn dòng, chọn
+hoàn nguyên box hoặc số PCS lẻ, thùng đích và lý do. Hệ thống kiểm tra số
+lượng còn được hoàn và dấu hiệu nhận trùng rồi thêm dòng hoàn. Nhân viên ấn
+Hoàn tất, hệ thống lưu phiếu ở Chờ đồng bộ; khi đồng bộ, máy chủ ghi nhận hàng
+hoàn vào lượng khả dụng.
+
+**ALTERNATE COURSES**
+**Mã box sai định dạng:** Hệ thống báo lỗi và cho nhập lại.
+**Ngoại tuyến:** Hệ thống dùng dòng xuất đã tải; máy chủ kiểm tra lại khi đồng
+bộ.
+**Có dấu hiệu nhận trùng hoặc vượt số lượng:** Hệ thống yêu cầu đối soát thông
+tin, không thêm dòng hoàn.
+endlegend
+
+actor "Nhân viên kho" as p_U
+box "View" #FFFFFF
+  boundary "Trang chủ\nHomeScreen" as p_H
+  boundary "Hoàn hàng\nReturnFormScreen" as p_F
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel trang chủ\nHomeViewModel" as p_HV
+  control "ViewModel hoàn hàng\nReturnViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Kho phiếu\nReceiptRepository" as p_R
+  control "Dữ liệu online\nOnlineRepository" as p_OR
+  control "Room\nReceiptDao, CatalogDao" as p_DAO
+  entity "Phiếu, dòng xuất\nReceiptEntity, IssueLineEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Dòng xuất gốc\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_H : Ấn Hoàn hàng
+activate p_H
+p_H -> p_HV : newReceipt(RETURN)
+activate p_HV
+deactivate p_H
+p_HV -> p_R : localId = createDraft(RETURN)
+activate p_R
+p_R -> p_DAO : upsert(ReceiptEntity: DRAFT)
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : phiếu HH nháp
+deactivate p_DAO
+p_HV -->> p_F : navigate(RETURN_FORM, localId)
+deactivate p_HV
+p_U -> p_F : Quét hoặc nhập mã box hoàn
+activate p_F
+p_F -> p_C : onCodeScanned(hits) / search()
+activate p_C
+deactivate p_F
+p_C -> p_C : BoxCode.parseOrNull(code)
+alt Mã sai định dạng
+  p_C -->> p_F : searchError = INVALID_BOX_CODE
+end
+p_C -> p_OR : returnable(wid, boxCode)
+activate p_OR
+p_OR -> p_API : returnable(wid, boxCode)
+activate p_API
+p_API -->> p_SV : GET /api/v1/warehouses/{wid}/returnable-issue-lines
+deactivate p_API
+alt Ngoại tuyến
+  p_OR -->> p_C : ApiResult.NotSent
+  deactivate p_OR
+  p_C -> p_DAO : issueLines(wid) đã tải (fromCache)
+  activate p_DAO
+  p_DAO -->> p_E : đọc dòng xuất
+  deactivate p_DAO
+end
+p_C -->> p_F : candidates: phiếu xuất gốc, đã xuất, đã hoàn, còn lại
+deactivate p_C
+p_U -> p_F : Chọn dòng, nguyên box hoặc PCS lẻ, thùng đích, lý do
+activate p_F
+p_F -> p_C : choose(), chooseMode(), pcs()
+activate p_C
+deactivate p_F
+p_C -> p_C : lineIssues(): vượt số còn hoàn, nhận trùng
+alt Có dấu hiệu nhận trùng
+  p_C -->> p_F : lỗi ("Đối soát lại thông tin")
+end
+activate p_F
+p_F -> p_C : attachForm()
+deactivate p_F
+p_C -> p_R : saveReturnLine(localId, line)
+activate p_R
+deactivate p_C
+p_R -> p_DAO : upsert(line)
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : ghi dòng hoàn
+deactivate p_DAO
+p_U -> p_F : Ấn Hoàn tất
+activate p_F
+p_F -> p_C : complete()
+activate p_C
+deactivate p_F
+p_C -> p_R : r = complete(localId, projection, locations)
+activate p_R
+p_R -> p_DAO : withTransaction { outbox, receipt = PENDING_SYNC }
+activate p_DAO
+p_DAO -->> p_E : lưu phiếu và hàng đợi
+deactivate p_DAO
+p_R -->> p_C : CompleteResult.Saved
+deactivate p_R
+p_C -->> p_F : navigate(SAVED) ("Chờ đồng bộ")
+deactivate p_C
+@enduml

@@ -23,8 +23,8 @@ Sections 3–7 are for warehouse staff. By default team leaders do not create or
 1. *Home → Inbound.*
 2. Choose the **Product**, or tap **Scan the first box label**. The app treats the code, product and date on old labels as suggestions; check the "Batch received date".
 3. Fill in *Batch received date*, *Shelved date*, *Number of boxes* and *First box code*. The app calculates the *Last box code* (e.g. LA040 + 4 boxes → LA043).
-4. Choose **Shelf → Tier**. Tiers that are full or do not allow the product are greyed out with the reason shown.
-5. Check *Pack size (PCS/box)* and *Inbound reason*, look at the **Preview**, then tap **Generate lines**.
+4. Choose **Shelf → Tier**. Shelves or tiers without room for the box count, or that do not allow the product, are greyed out with the reason shown. Choose tier **All tiers** to place the boxes from tier 1 upwards (a tier fills before the next one is used).
+5. Check *Pack size (PCS/box)*, add an *Inbound reason* if needed (optional), look at the **Preview**, then tap **Generate lines**.
 6. On the review screen, tap a line to change its **Actual PCS** for a partial box. Use **Add loose box** for a partial box outside the range, and **Add group** for another product or code range.
 7. Tap **Save inbound**. The receipt becomes *Waiting to sync*.
 
@@ -44,15 +44,15 @@ Sections 3–7 are for warehouse staff. By default team leaders do not create or
 ## 6. Return
 
 1. *Home → Return.* Choose the *Returning department*, *Return date* and *Return reason*, and tick the **quality confirmation**.
-2. Enter or scan the **issued box code**, tap **Find issue lines**, and pick the original issue. The app shows the *Returnable* PCS.
+2. Enter or scan the **issued box code**. The app finds the issue lines itself; if there are several original issues, pick the right one. The app shows the *Returnable* PCS.
 3. Choose the type:
    * **Full box**: return all issued PCS to the **original box**.
    * **Loose**: enter the PCS, then choose the receiving box:
      * *Original box*: only if it is no longer on a shelf.
      * *Merge into a box on a shelf*: same product and batch, no extra slot.
      * *New box*: a new code with the product prefix; uses 1 slot.
-4. Choose the *Destination location* (a merge uses that box's location), then tap **Add return line**. Repeat for other boxes.
-5. Tap **Review**, then **Save return**.
+4. Choose the *Receiving shelf → tier* (a merge uses that box's location). The **Box details** card updates as you type. One box per return receipt.
+5. Tap **Check**; missing fields are flagged and the error clears as soon as the field is fixed. Then **Save return**.
 
 ## 7. Sync
 

@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1756" height="1058" viewBox="0 0 1756 1058" role="img" aria-labelledby="title desc">
+<title id="title">UC-006 — Quản lý kệ</title><desc id="desc">Team Leader thêm hoặc sửa kệ. Sửa tầng/vị trí theo cùng hướng tương tác và có kiểm tra sức chứa.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1756" height="1058" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-006 · Quản lý kệ · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Team Leader</text>
+<line x1="356" y1="121" x2="356" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ShelfFormScreen</text>
+<line x1="588" y1="121" x2="588" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ShelfViewModel</text>
+<line x1="820" y1="121" x2="820" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">OnlineRepository</text>
+<line x1="1052" y1="121" x2="1052" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#e6eef4" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#42657d" font-size="11" font-weight="700" letter-spacing="1">MÁY CHỦ</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Backend API</text>
+<line x1="1284" y1="121" x2="1284" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">CatalogRepository</text>
+<line x1="1516" y1="121" x2="1516" y2="1035" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1412" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1516" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1516" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Room</text>
+<circle cx="17" cy="200" r="10" fill="#f0f4f7"/><text x="17" y="204" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="138.25" y="156" width="203.5" height="40" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Nhập thông tin kệ và chọn</text>
+<text x="240" y="190" text-anchor="middle" fill="#263d50" font-size="14">Lưu</text>
+<line x1="124" y1="201" x2="356" y2="201" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="257" r="10" fill="#f0f4f7"/><text x="17" y="261" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<rect x="422.75" y="232" width="98.5" height="21" rx="3" fill="#fff"/>
+<text x="472" y="247" text-anchor="middle" fill="#263d50" font-size="14">saveShelf()</text>
+<line x1="356" y1="258" x2="588" y2="258" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="314" r="10" fill="#f0f4f7"/><text x="17" y="318" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<path d="M 588 315 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="600" y="304" fill="#263d50" font-size="14">Kiểm tra mã và tên kệ</text>
+<circle cx="17" cy="400" r="10" fill="#f0f4f7"/><text x="17" y="404" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="628.5" y="356" width="151" height="40" rx="3" fill="#fff"/>
+<text x="704" y="371" text-anchor="middle" fill="#263d50" font-size="14">createShelf() hoặc</text>
+<text x="704" y="390" text-anchor="middle" fill="#263d50" font-size="14">updateShelf()</text>
+<line x1="588" y1="401" x2="820" y2="401" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="457" r="10" fill="#f0f4f7"/><text x="17" y="461" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="860.5" y="432" width="151" height="21" rx="3" fill="#fff"/>
+<text x="936" y="447" text-anchor="middle" fill="#263d50" font-size="14">Gửi yêu cầu lưu kệ</text>
+<line x1="820" y1="458" x2="1052" y2="458" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="533" r="10" fill="#f0f4f7"/><text x="17" y="537" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<path d="M 1052 534 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1064" y="504" fill="#263d50" font-size="14">Kiểm tra quyền, mã và</text>
+<text x="1064" y="523" fill="#263d50" font-size="14">phiên bản</text>
+<circle cx="17" cy="600" r="10" fill="#f0f4f7"/><text x="17" y="604" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="830.5" y="575" width="211" height="21" rx="3" fill="#fff"/>
+<text x="936" y="590" text-anchor="middle" fill="#263d50" font-size="14">Kệ đã lưu và phiên bản mới</text>
+<line x1="1052" y1="601" x2="820" y2="601" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="657" r="10" fill="#f0f4f7"/><text x="17" y="661" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="980.25" y="632" width="143.5" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="647" text-anchor="middle" fill="#263d50" font-size="14">pull(warehouseId)</text>
+<line x1="820" y1="658" x2="1284" y2="658" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="714" r="10" fill="#f0f4f7"/><text x="17" y="718" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<rect x="1073.75" y="689" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="704" text-anchor="middle" fill="#263d50" font-size="14">GET changes theo cursor</text>
+<line x1="1284" y1="715" x2="1052" y2="715" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="771" r="10" fill="#f0f4f7"/><text x="17" y="775" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<rect x="1085" y="746" width="166" height="21" rx="3" fill="#fff"/>
+<text x="1168" y="761" text-anchor="middle" fill="#263d50" font-size="14">Danh mục đã thay đổi</text>
+<line x1="1052" y1="772" x2="1284" y2="772" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="847" r="10" fill="#f0f4f7"/><text x="17" y="851" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="1317" y="803" width="166" height="40" rx="3" fill="#fff"/>
+<text x="1400" y="818" text-anchor="middle" fill="#263d50" font-size="14">Cập nhật danh mục và</text>
+<text x="1400" y="837" text-anchor="middle" fill="#263d50" font-size="14">cursor</text>
+<line x1="1284" y1="848" x2="1516" y2="848" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="904" r="10" fill="#f0f4f7"/><text x="17" y="908" text-anchor="middle" fill="#65788b" font-size="10">12</text>
+<rect x="613.5" y="879" width="181" height="21" rx="3" fill="#fff"/>
+<text x="704" y="894" text-anchor="middle" fill="#263d50" font-size="14">Kết quả lưu thành công</text>
+<line x1="820" y1="905" x2="588" y2="905" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="980" r="10" fill="#f0f4f7"/><text x="17" y="984" text-anchor="middle" fill="#65788b" font-size="10">13</text>
+<rect x="374" y="936" width="196" height="40" rx="3" fill="#fff"/>
+<text x="472" y="951" text-anchor="middle" fill="#263d50" font-size="14">Hoàn tất và làm mới danh</text>
+<text x="472" y="970" text-anchor="middle" fill="#263d50" font-size="14">sách</text>
+<line x1="588" y1="981" x2="356" y2="981" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

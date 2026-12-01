@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1524" height="963" viewBox="0 0 1524 963" role="img" aria-labelledby="title desc">
+<title id="title">UC-004 — Xem báo cáo tồn</title><desc id="desc">Team Leader xem báo cáo theo kỳ. Máy chủ tổng hợp số liệu từ các biến động đã commit.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#45596c"/></marker></defs>
+<rect width="1524" height="963" fill="#fff"/>
+<g font-family="Segoe UI, Arial, sans-serif">
+<text x="28" y="30" fill="#667580" font-size="12">UC-004 · Xem báo cáo tồn · Mũi tên liền: yêu cầu / xử lý · Mũi tên nét đứt: kết quả / trạng thái</text>
+<line x1="124" y1="121" x2="124" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="20" y="52" width="208" height="69" rx="9" fill="#f2f0e9" stroke="#d6dee6"/>
+<text x="124" y="76" text-anchor="middle" fill="#5a5543" font-size="11" font-weight="700" letter-spacing="1">TÁC NHÂN</text>
+<text x="124" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Team Leader</text>
+<line x1="356" y1="121" x2="356" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="252" y="52" width="208" height="69" rx="9" fill="#e5f2f0" stroke="#d6dee6"/>
+<text x="356" y="76" text-anchor="middle" fill="#176b61" font-size="11" font-weight="700" letter-spacing="1">VIEW</text>
+<text x="356" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ReportScreen</text>
+<line x1="588" y1="121" x2="588" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="484" y="52" width="208" height="69" rx="9" fill="#e8eefc" stroke="#d6dee6"/>
+<text x="588" y="76" text-anchor="middle" fill="#315ba4" font-size="11" font-weight="700" letter-spacing="1">VIEWMODEL</text>
+<text x="588" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">ReportViewModel</text>
+<line x1="820" y1="121" x2="820" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="716" y="52" width="208" height="69" rx="9" fill="#efe9f8" stroke="#d6dee6"/>
+<text x="820" y="76" text-anchor="middle" fill="#735298" font-size="11" font-weight="700" letter-spacing="1">MODEL</text>
+<text x="820" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">OnlineRepository</text>
+<line x1="1052" y1="121" x2="1052" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="948" y="52" width="208" height="69" rx="9" fill="#e6eef4" stroke="#d6dee6"/>
+<text x="1052" y="76" text-anchor="middle" fill="#42657d" font-size="11" font-weight="700" letter-spacing="1">MÁY CHỦ</text>
+<text x="1052" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Backend API</text>
+<line x1="1284" y1="121" x2="1284" y2="940" stroke="#cbd3dc" stroke-width="1.4" stroke-dasharray="5 5"/>
+<rect x="1180" y="52" width="208" height="69" rx="9" fill="#fff2de" stroke="#d6dee6"/>
+<text x="1284" y="76" text-anchor="middle" fill="#95631c" font-size="11" font-weight="700" letter-spacing="1">DỮ LIỆU CỤC BỘ</text>
+<text x="1284" y="103" text-anchor="middle" fill="#1d3344" font-size="14" font-weight="600">Room</text>
+<circle cx="17" cy="181" r="10" fill="#f0f4f7"/><text x="17" y="185" text-anchor="middle" fill="#65788b" font-size="10">1</text>
+<rect x="138.25" y="156" width="203.5" height="21" rx="3" fill="#fff"/>
+<text x="240" y="171" text-anchor="middle" fill="#263d50" font-size="14">Chọn kỳ và bộ lọc báo cáo</text>
+<line x1="124" y1="182" x2="356" y2="182" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="238" r="10" fill="#f0f4f7"/><text x="17" y="242" text-anchor="middle" fill="#65788b" font-size="10">2</text>
+<rect x="441.5" y="213" width="61" height="21" rx="3" fill="#fff"/>
+<text x="472" y="228" text-anchor="middle" fill="#263d50" font-size="14">load()</text>
+<line x1="356" y1="239" x2="588" y2="239" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="314" r="10" fill="#f0f4f7"/><text x="17" y="318" text-anchor="middle" fill="#65788b" font-size="10">3</text>
+<path d="M 588 315 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="600" y="285" fill="#263d50" font-size="14">Kiểm tra ngày bắt đầu và</text>
+<text x="600" y="304" fill="#263d50" font-size="14">kết thúc</text>
+<circle cx="17" cy="400" r="10" fill="#f0f4f7"/><text x="17" y="404" text-anchor="middle" fill="#65788b" font-size="10">4</text>
+<rect x="606" y="356" width="196" height="40" rx="3" fill="#fff"/>
+<text x="704" y="371" text-anchor="middle" fill="#263d50" font-size="14">report(kho, từ ngày, đến</text>
+<text x="704" y="390" text-anchor="middle" fill="#263d50" font-size="14">ngày, sản phẩm)</text>
+<line x1="588" y1="401" x2="820" y2="401" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="457" r="10" fill="#f0f4f7"/><text x="17" y="461" text-anchor="middle" fill="#65788b" font-size="10">5</text>
+<rect x="841.75" y="432" width="188.5" height="21" rx="3" fill="#fff"/>
+<text x="936" y="447" text-anchor="middle" fill="#263d50" font-size="14">GET reports/shelf-stock</text>
+<line x1="820" y1="458" x2="1052" y2="458" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="533" r="10" fill="#f0f4f7"/><text x="17" y="537" text-anchor="middle" fill="#65788b" font-size="10">6</text>
+<path d="M 1052 534 h 64 v 22 h -64" fill="none" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1064" y="504" fill="#263d50" font-size="14">Kiểm tra quyền, tổng hợp</text>
+<text x="1064" y="523" fill="#263d50" font-size="14">tồn đã commit</text>
+<circle cx="17" cy="600" r="10" fill="#f0f4f7"/><text x="17" y="604" text-anchor="middle" fill="#65788b" font-size="10">7</text>
+<rect x="845.5" y="575" width="181" height="21" rx="3" fill="#fff"/>
+<text x="936" y="590" text-anchor="middle" fill="#263d50" font-size="14">Báo cáo và mốc dữ liệu</text>
+<line x1="1052" y1="601" x2="820" y2="601" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="657" r="10" fill="#f0f4f7"/><text x="17" y="661" text-anchor="middle" fill="#65788b" font-size="10">8</text>
+<rect x="939" y="632" width="226" height="21" rx="3" fill="#fff"/>
+<text x="1052" y="647" text-anchor="middle" fill="#263d50" font-size="14">Lưu bản báo cáo vào kv_cache</text>
+<line x1="820" y1="658" x2="1284" y2="658" stroke="#45596c" stroke-width="1.6" marker-end="url(#arrow)"/>
+<circle cx="17" cy="733" r="10" fill="#f0f4f7"/><text x="17" y="737" text-anchor="middle" fill="#65788b" font-size="10">9</text>
+<rect x="613.5" y="689" width="181" height="40" rx="3" fill="#fff"/>
+<text x="704" y="704" text-anchor="middle" fill="#263d50" font-size="14">Cached báo cáo và thời</text>
+<text x="704" y="723" text-anchor="middle" fill="#263d50" font-size="14">điểm tải</text>
+<line x1="820" y1="734" x2="588" y2="734" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="809" r="10" fill="#f0f4f7"/><text x="17" y="813" text-anchor="middle" fill="#65788b" font-size="10">10</text>
+<rect x="377.75" y="765" width="188.5" height="40" rx="3" fill="#fff"/>
+<text x="472" y="780" text-anchor="middle" fill="#263d50" font-size="14">Cập nhật trạng thái báo</text>
+<text x="472" y="799" text-anchor="middle" fill="#263d50" font-size="14">cáo</text>
+<line x1="588" y1="810" x2="356" y2="810" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<circle cx="17" cy="885" r="10" fill="#f0f4f7"/><text x="17" y="889" text-anchor="middle" fill="#65788b" font-size="10">11</text>
+<rect x="142" y="841" width="196" height="40" rx="3" fill="#fff"/>
+<text x="240" y="856" text-anchor="middle" fill="#263d50" font-size="14">Hiển thị tồn và các phát</text>
+<text x="240" y="875" text-anchor="middle" fill="#263d50" font-size="14">sinh</text>
+<line x1="356" y1="886" x2="124" y2="886" stroke="#738397" stroke-width="1.6" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+</g></svg>

@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ShelfFormScreen
+    participant vm as ShelfViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant catalog as CatalogRepository
+    participant room as Room
+
+    leader->>view: Nhập thông tin kệ và chọn Lưu
+    view->>vm: saveShelf()
+    vm->>vm: Kiểm tra mã và tên kệ
+    vm->>online: createShelf() hoặc updateShelf()
+    online->>api: Gửi yêu cầu lưu kệ
+    api->>api: Kiểm tra quyền, mã và phiên bản
+    api-->>online: Kệ đã lưu và phiên bản mới
+    online->>catalog: pull(warehouseId)
+    catalog->>api: GET changes theo cursor
+    api-->>catalog: Danh mục đã thay đổi
+    catalog->>room: Cập nhật danh mục và cursor
+    online-->>vm: Kết quả lưu thành công
+    vm-->>view: Hoàn tất và làm mới danh sách

@@ -1,0 +1,130 @@
+@startuml UC-009-nhap-kho
+' UC-009 · Nhập kho — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Nhập kho**
+
+**BASIC COURSE**
+Nhân viên chọn Nhập kho; hệ thống tạo phiếu nháp với thời gian và người lập
+lấy từ tài khoản. Nhân viên quét hoặc nhập sản phẩm, mã box đầu, ngày nhập lô,
+quy cách, số box và chọn kệ, tầng; hệ thống kiểm tra sức chứa còn lại của
+tầng. Nhân viên ấn Sinh phiếu, hệ thống sinh mỗi box một dòng chi tiết với mã
+box riêng. Nhân viên kiểm tra rồi ấn Lưu; hệ thống lưu phiếu ở trạng thái Chờ
+đồng bộ. Tồn chỉ cập nhật khi đồng bộ thành công (UC-013).
+
+**ALTERNATE COURSES**
+**Dữ liệu không hợp lệ hoặc số box lớn hơn sức chứa còn lại:** Hệ thống yêu
+cầu nhập lại, không cho Sinh phiếu.
+**Phiếu không hợp lệ khi lưu:** Hệ thống liệt kê các lỗi cần sửa.
+endlegend
+
+actor "Nhân viên kho" as p_U
+box "View" #FFFFFF
+  boundary "Trang chủ\nHomeScreen" as p_H
+  boundary "Form nhập kho\nInboundFormScreen" as p_F
+  boundary "Chi tiết phiếu\nInboundReviewScreen" as p_RV
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel trang chủ\nHomeViewModel" as p_HV
+  control "ViewModel nhập kho\nInboundViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Kho phiếu\nReceiptRepository" as p_R
+  control "Room\nReceiptDao, OutboxDao" as p_DAO
+  entity "Phiếu\nReceiptEntity" as p_E
+  entity "Hàng đợi gửi\nOutboxEntity" as p_O
+end box
+
+p_U -> p_H : Ấn Nhập kho
+activate p_H
+p_H -> p_HV : newReceipt(INBOUND)
+activate p_HV
+deactivate p_H
+p_HV -> p_R : localId = createDraft(INBOUND)
+activate p_R
+p_R -> p_DAO : upsert(ReceiptEntity: DRAFT)
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : phiếu nháp NK-..., người lập, ngày
+deactivate p_DAO
+p_HV -->> p_F : navigate(INBOUND_FORM, localId)
+deactivate p_HV
+p_U -> p_F : Quét/nhập sản phẩm, mã box đầu, ngày nhập lô, quy cách, số box, chọn kệ và tầng
+activate p_F
+p_F -> p_C : onScan(hits) / update(form)
+activate p_C
+deactivate p_F
+p_C -> p_C : eligibleTiers(), freeSlots(): sức chứa còn lại
+alt Dữ liệu không hợp lệ hoặc số box > chỗ trống
+  p_C -->> p_F : fieldErrors() ("Nhập lại số lượng")
+  deactivate p_C
+end
+p_U -> p_F : Ấn Sinh phiếu
+activate p_F
+p_F -> p_C : generate()
+activate p_C
+deactivate p_F
+p_C -> p_R : generateGroup(localId, group, codes, product, placement)
+activate p_R
+p_R -> p_DAO : insert(lines)
+activate p_DAO
+deactivate p_R
+p_DAO -->> p_E : N dòng, mỗi dòng 1 box
+deactivate p_DAO
+p_C -->> p_RV : navigate(INBOUND_REVIEW)
+deactivate p_C
+p_U -> p_RV : Kiểm tra chi tiết và ấn Lưu
+activate p_RV
+p_RV -> p_C : complete()
+activate p_C
+deactivate p_RV
+p_C -> p_R : r = complete(localId, projection, locations)
+activate p_R
+p_R -> p_R : validate(), buildPayload(operationId)
+alt Phiếu không hợp lệ
+  p_R -->> p_C : CompleteResult.Invalid(issues)
+  p_C -->> p_RV : issues ("Sửa các lỗi")
+end
+p_R -> p_DAO : withTransaction { outbox.upsert, receipts.upsert }
+activate p_DAO
+p_DAO -->> p_O : payload chờ gửi
+p_DAO -->> p_E : phiếu = PENDING_SYNC
+deactivate p_DAO
+p_R -->> p_C : CompleteResult.Saved
+deactivate p_R
+p_C -->> p_RV : navigate(SAVED) ("Phiếu ở trạng thái Chờ đồng bộ")
+deactivate p_C
+@enduml

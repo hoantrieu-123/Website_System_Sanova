@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as Các Recon Screen
+    participant vm as ReconViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+
+    leader->>view: Chọn phạm vi đối soát
+    view->>vm: create()
+    vm->>online: createRecon(kho, phạm vi)
+    online->>api: POST reconciliations
+    api->>api: Đối chiếu phiếu, sổ và tồn theo mốc
+    api-->>online: Mã lượt, phiên bản và chênh lệch
+    online-->>vm: Kết quả tạo lượt đối soát
+    vm-->>view: Mở kết quả và chi tiết đối soát
+    leader->>view: Nhập nguyên nhân và hướng xử lý
+    view->>vm: saveItem()
+    vm->>online: saveRecon(id, version, notes)
+    online->>api: POST reconciliations/{id}/save
+    api->>api: Kiểm tra mốc dữ liệu và lưu ghi chú
+    api-->>online: Kết quả đã lưu
+    online-->>vm: Bản đối soát đã cập nhật
+    vm-->>view: Hiển thị kết quả lưu

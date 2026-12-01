@@ -1,0 +1,35 @@
+sequenceDiagram
+    autonumber
+    actor leader as Team Leader
+    participant view as ShelfFormScreen
+    participant vm as ShelfViewModel
+    participant online as OnlineRepository
+    participant api as Backend API
+    participant catalog as CatalogRepository
+    participant room as Room
+    leader->>view: Nhập thông tin kệ / tầng và chọn Lưu
+    view->>vm: saveShelf() / saveTier()
+    vm->>vm: Kiểm tra trường, mã và sức chứa
+    alt Thông tin không hợp lệ
+        vm-->>view: Hiển thị lỗi trường, yêu cầu chỉnh sửa
+    else Thông tin hợp lệ
+        vm->>online: Tạo / cập nhật kệ hoặc vị trí
+        online->>api: Gửi yêu cầu lưu danh mục
+        alt Trùng mã, xung đột hoặc không đủ quyền
+            api-->>online: Lỗi nghiệp vụ / phiên bản
+            online-->>vm: Kết quả lỗi
+            vm-->>view: Giữ biểu mẫu và hiển thị lỗi
+        else Không có kết nối
+            online-->>vm: Lỗi kết nối
+            vm-->>view: Chưa lưu, yêu cầu kết nối lại
+        else Máy chủ chấp nhận
+            api->>api: Lưu danh mục và nhật ký
+            api-->>online: Dữ liệu và phiên bản mới
+            online->>catalog: pull(warehouseId)
+            catalog->>api: GET changes theo cursor
+            api-->>catalog: Danh mục đã thay đổi
+            catalog->>room: Cập nhật danh mục và cursor
+            online-->>vm: Lưu thành công
+            vm-->>view: Hoàn tất và làm mới danh sách
+        end
+    end

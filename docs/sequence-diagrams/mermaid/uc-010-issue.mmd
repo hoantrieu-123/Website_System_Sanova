@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    actor user as Nhân viên kho
+    participant view as Các Screen xuất kho
+    participant vm as MoveViewModel
+    participant catalog as CatalogRepository
+    participant receipts as ReceiptRepository
+    participant room as Room
+
+    user->>view: Mở xuất kho và chọn box
+    vm->>catalog: Quan sát projection và danh mục
+    catalog-->>vm: Box trên kệ và tồn dự kiến
+    view->>vm: Chọn các box đủ điều kiện
+    vm->>vm: Loại box không có hoặc đang bị giữ
+    vm->>receipts: setBoxes()
+    receipts->>room: Lưu box nguồn và phiên bản vào nháp
+    user->>view: Chọn bộ phận nhận và xác nhận
+    view->>vm: complete()
+    vm->>receipts: complete(localId, projection, locations)
+    receipts->>receipts: Kiểm tra nguồn, số lượng, bộ phận
+    receipts->>room: Lưu phiếu ISSUE và outbox
+    receipts-->>vm: CompleteResult.Saved
+    vm-->>view: Hiển thị Chờ đồng bộ

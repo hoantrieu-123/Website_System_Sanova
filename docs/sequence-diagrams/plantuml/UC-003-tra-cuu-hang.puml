@@ -1,0 +1,118 @@
+@startuml UC-003-tra-cuu-hang
+' UC-003 · Tra cứu hàng — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Tra cứu hàng**
+
+**BASIC COURSE**
+Người dùng chọn Tra cứu hàng và nhập mã box, mã kệ hoặc tên sản phẩm. Hệ thống
+tìm trong dữ liệu đã tải, tính tồn dự kiến và hiển thị vị trí, sản phẩm, lô,
+quy cách, số PCS kèm thời điểm cập nhật; tồn đã đồng bộ và phát sinh chưa đồng
+bộ được tách riêng. Người dùng mở chi tiết box để xem lịch sử box từ máy chủ.
+
+**ALTERNATE COURSES**
+**Mã không tồn tại:** Hệ thống thông báo không tìm thấy và cho nhập lại.
+**Ngoại tuyến:** Hệ thống dùng bản đã tải và ghi rõ thời điểm của dữ liệu.
+endlegend
+
+actor "Nhân viên kho\n/ Team Leader" as p_U
+box "View" #FFFFFF
+  boundary "Tra cứu\nLookupScreen" as p_B
+  boundary "Chi tiết box\nBoxDetailScreen" as p_D
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel tra cứu\nLookupViewModel" as p_C
+end box
+box "Model" #FFFFFF
+  control "Danh mục\nCatalogRepository" as p_CR
+  control "Dữ liệu online\nOnlineRepository" as p_OR
+  control "Room\nCatalogDao, KvDao" as p_DAO
+  entity "Box, vị trí\nBoxEntity, LocationEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Lịch sử box\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn Tra cứu hàng
+activate p_B
+p_B -> p_C : khởi tạo
+activate p_C
+deactivate p_B
+p_C -> p_CR : projection = projection(aid, wid)
+activate p_CR
+deactivate p_C
+p_CR -> p_DAO : boxes(wid), locations(wid), pending(aid, wid)
+activate p_DAO
+p_DAO -->> p_E : đọc dữ liệu đã tải
+deactivate p_DAO
+p_CR -> p_CR : ProjectionEngine.compute(): tách đã đồng bộ / chưa đồng bộ
+deactivate p_CR
+p_U -> p_B : Nhập mã box, mã kệ hoặc sản phẩm
+activate p_B
+p_B -> p_C : searchBoxes() / searchLocations() / searchProducts()
+activate p_C
+deactivate p_B
+alt Mã không tồn tại
+  p_C -->> p_B : kết quả rỗng ("Không tìm thấy, nhập lại")
+end
+p_C -->> p_B : kết quả: vị trí, lô, quy cách, số PCS, mốc cập nhật
+deactivate p_C
+p_U -> p_B : Chọn một box
+activate p_B
+p_B -> p_D : navigate(BOX_DETAIL, boxId)
+activate p_D
+deactivate p_B
+p_D -> p_C : loadDetail()
+activate p_C
+deactivate p_D
+p_C -> p_OR : detail = boxDetail(id)
+activate p_OR
+p_OR -> p_API : box(id)
+activate p_API
+p_API -->> p_SV : GET /api/v1/boxes/{id}
+deactivate p_API
+p_OR -> p_DAO : kv().put(bản sao)
+activate p_DAO
+alt Ngoại tuyến
+  p_OR -> p_DAO : kv().get(key): bản đã lưu
+  deactivate p_DAO
+end
+p_OR -->> p_C : Cached(detail, savedAt, fromCache)
+deactivate p_OR
+p_C -->> p_D : detail: lịch sử box (ghi thời điểm nếu ngoại tuyến)
+deactivate p_C
+@enduml

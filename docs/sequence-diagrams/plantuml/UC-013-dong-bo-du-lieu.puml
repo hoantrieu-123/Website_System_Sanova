@@ -1,0 +1,147 @@
+@startuml UC-013-dong-bo-du-lieu
+' UC-013 · Đồng bộ dữ liệu — app Android SANOVA (MVVM)
+' Boundary = View (màn hình Compose) · Control = ViewModel và lớp xử lý của Model · Entity = dữ liệu
+' Kiểu chung cho sơ đồ tuần tự SANOVA (giống mẫu: nền trắng, ký hiệu xanh, chữ Arial, khung Use Case Times New Roman)
+skinparam style strictuml
+skinparam shadowing false
+skinparam backgroundColor #FFFFFF
+skinparam defaultFontName Arial
+skinparam defaultFontSize 11
+skinparam maxMessageSize 230
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 14
+skinparam BoxPadding 10
+skinparam ArrowColor #1B1B1B
+skinparam ActorBorderColor #1B1B1B
+skinparam ActorBackgroundColor #7DD0F5
+skinparam BoundaryBorderColor #1B1B1B
+skinparam BoundaryBackgroundColor #7DD0F5
+skinparam ControlBorderColor #1B1B1B
+skinparam ControlBackgroundColor #7DD0F5
+skinparam EntityBorderColor #1B1B1B
+skinparam EntityBackgroundColor #7DD0F5
+skinparam SequenceLifeLineBorderColor #333333
+skinparam SequenceLifeLineBackgroundColor #7DD0F5
+skinparam SequenceGroupBorderColor #1B1B1B
+skinparam SequenceGroupBackgroundColor #FFFFFF
+skinparam SequenceGroupHeaderFontStyle bold
+skinparam SequenceBoxBorderColor #9A9A9A
+skinparam SequenceBoxFontColor #555555
+skinparam SequenceBoxFontStyle bold
+skinparam LegendBackgroundColor #7DCDF3
+skinparam LegendBorderColor #1F4F63
+skinparam LegendFontName "Times New Roman"
+skinparam LegendFontSize 13
+hide footbox
+
+legend top left
+**Use Case: Đồng bộ dữ liệu**
+
+**BASIC COURSE**
+Nhân viên chọn Đồng bộ dữ liệu; hệ thống hiển thị danh sách Chờ đồng bộ và Cần
+xử lý. Nhân viên chọn phiếu và ấn Đồng bộ; hệ thống kiểm tra phiếu phụ thuộc,
+đưa phiếu vào hàng gửi và chạy tác vụ nền khi có mạng. Mỗi phiếu được gửi với
+mã thao tác duy nhất; máy chủ kiểm tra và ghi cả phiếu trong một giao dịch. Hệ
+thống nhận kết quả từng phiếu (Đã đồng bộ hoặc Cần xử lý), tải tồn mới và hiển
+thị tổng thành công, còn chờ, cần xử lý.
+
+**ALTERNATE COURSES**
+**Thiếu phiếu gốc phụ thuộc:** Hệ thống yêu cầu chọn kèm phiếu gốc.
+**Mất phản hồi sau khi gửi:** Hệ thống giữ Chờ đồng bộ và hỏi lại kết quả theo
+cùng mã; máy chủ không cộng/trừ tồn lần nữa.
+**Lỗi nghiệp vụ:** Phiếu chuyển Cần xử lý kèm danh sách lỗi.
+endlegend
+
+actor "Nhân viên kho" as p_U
+box "View" #FFFFFF
+  boundary "Đồng bộ\nSyncScreen" as p_B
+  boundary "Tiến độ đồng bộ\nSyncProgressScreen" as p_PG
+end box
+box "ViewModel" #FFFFFF
+  control "ViewModel đồng bộ\nSyncViewModel" as p_C
+  control "ViewModel tiến độ\nSyncProgressViewModel" as p_PV
+end box
+box "Model" #FFFFFF
+  control "Đồng bộ\nSyncRepository" as p_SR
+  control "Tác vụ nền\nSyncWorker" as p_W
+  control "Room\nOutboxDao, ReceiptDao" as p_DAO
+  entity "Phiếu, hàng đợi\nReceiptEntity, OutboxEntity" as p_E
+  control "Retrofit\nSanovaApi" as p_API
+end box
+box "Máy chủ" #FFFFFF
+  entity "Phiếu đã ghi nhận\n(CSDL máy chủ)" as p_SV
+end box
+
+p_U -> p_B : Chọn Đồng bộ dữ liệu
+activate p_B
+p_B -> p_C : khởi tạo
+activate p_C
+deactivate p_B
+p_C -> p_SR : queue(aid, wid)
+activate p_SR
+p_SR -> p_DAO : phiếu PENDING_SYNC, NEEDS_ACTION: Flow
+activate p_DAO
+deactivate p_SR
+p_DAO -->> p_E : đọc
+deactivate p_DAO
+p_C -->> p_B : danh sách Chờ đồng bộ, Cần xử lý
+deactivate p_C
+p_U -> p_B : Chọn phiếu và ấn Đồng bộ
+activate p_B
+p_B -> p_C : start(whenOnline)
+activate p_C
+deactivate p_B
+p_C -> p_SR : missing = missingParents(selected)
+activate p_SR
+deactivate p_SR
+alt Thiếu phiếu gốc phụ thuộc
+  p_C -->> p_B : missing ("Chọn kèm phiếu gốc trước")
+end
+p_C -> p_SR : batchId = startSync(localIds, whenOnline)
+activate p_SR
+p_SR -> p_DAO : Outbox = READY, tạo SyncBatch
+activate p_DAO
+p_DAO -->> p_E : cập nhật
+deactivate p_DAO
+p_SR -> p_W : enqueue(): WorkManager chạy khi có mạng
+activate p_W
+p_C -->> p_PG : navigate(SYNC_PROGRESS, batchId)
+deactivate p_C
+activate p_PG
+p_PG -> p_PV : khởi tạo (batchId)
+activate p_PV
+deactivate p_PG
+p_PV -> p_DAO : batch(id), batchItems(id): Flow
+activate p_DAO
+deactivate p_DAO
+deactivate p_PV
+p_W -> p_SR : processBatch(aid, wid, batchId)
+deactivate p_W
+p_SR -> p_API : result = commit(payload, operationId)
+activate p_API
+p_API -->> p_SV : POST /api/v1/receipt-operations
+alt Mất phản hồi sau khi gửi
+  p_SR -> p_DAO : UNKNOWN_RESULT (giữ Chờ đồng bộ)
+  activate p_DAO
+  p_SR -> p_API : operationResult(operationId)
+  p_API -->> p_SV : GET /api/v1/receipt-operations/{id}
+  deactivate p_API
+end
+alt Lỗi nghiệp vụ (REJECTED)
+  p_SR -> p_DAO : phiếu = NEEDS_ACTION + lỗi
+  p_DAO -->> p_E : Cần xử lý
+  deactivate p_DAO
+end
+p_SR -> p_DAO : phiếu = SYNCED
+activate p_DAO
+p_DAO -->> p_E : Đã đồng bộ
+deactivate p_DAO
+p_SR -> p_SR : catalog.pull(wid): tải tồn và danh mục mới
+deactivate p_SR
+activate p_DAO
+p_DAO -->> p_PV : Flow kết quả batch
+deactivate p_DAO
+activate p_PV
+p_PV -->> p_PG : thành công, còn chờ, cần xử lý
+deactivate p_PV
+@enduml

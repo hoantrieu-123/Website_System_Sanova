@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2260" height="1270" viewBox="0 0 2260 1270" role="img" aria-label="UC-004 Xem báo cáo tồn">
+<title>UC-004 — Xem báo cáo tồn</title>
+<defs><marker id="block" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M 0 0 L 10 5 L 0 10 z" fill="#111"/></marker><marker id="open" viewBox="0 0 12 10" refX="11" refY="5" markerWidth="10" markerHeight="9" orient="auto"><path d="M 1 0 L 11 5 L 1 10" fill="none" stroke="#111" stroke-width="1"/></marker></defs>
+<rect width="2260" height="1270" fill="white"/>
+<path d="M 42 76 H 569 L 586 93 V 780 H 42 Z" fill="#79CEEB" stroke="#293b43"/><path d="M 569 76 V 93 H 586" fill="white" stroke="#293b43"/>
+<text x="59" y="107" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="25" font-weight="700" fill="#111111">Use Case: Xem báo cáo tồn</text>
+<text x="59" y="162" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="24" font-weight="700" fill="#111111">BASIC COURSE</text>
+<text x="59" y="210" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Team Leader mở Báo cáo tồn, chọn kỳ và bộ lọc.</text>
+<text x="59" y="236" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">ReportViewModel kiểm tra kỳ rồi gọi</text>
+<text x="59" y="262" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">OnlineRepository. Repository yêu cầu API tổng hợp</text>
+<text x="59" y="288" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">số liệu từ các biến động đã commit. Khi thành công,</text>
+<text x="59" y="314" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">báo cáo được lưu vào cache Room và trả về cùng mốc</text>
+<text x="59" y="340" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">dữ liệu. ViewModel cập nhật trạng thái, View hiển</text>
+<text x="59" y="366" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">thị tồn đầu kỳ, nhập, xuất, hoàn và tồn cuối kỳ;</text>
+<text x="59" y="392" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">người dùng có thể mở các phiếu nguồn.</text>
+<text x="59" y="445" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="24" font-weight="700" fill="#111111">ALTERNATE COURSES</text>
+<text x="59" y="495" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Kỳ không hợp lệ:</text>
+<text x="59" y="523" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Yêu cầu chọn lại khoảng thời gian.</text>
+<text x="59" y="571" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Không có mạng:</text>
+<text x="59" y="599" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Chỉ mở bản báo cáo đã cache của đúng kỳ, kèm thời</text>
+<text x="59" y="625" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">điểm tải.</text>
+<text x="59" y="673" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="700" fill="#111111">Chưa đủ dữ liệu:</text>
+<text x="59" y="701" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">Hiển thị thiếu dữ liệu; không coi thiếu tồn đầu kỳ</text>
+<text x="59" y="727" text-anchor="start" font-family="Times New Roman, Times, serif" font-size="21" font-weight="400" fill="#111111">là 0.</text>
+<ellipse cx="720" cy="25" rx="6" ry="6" fill="#79CEEB" stroke="#111111" stroke-width="1.2"/>
+<line x1="720" y1="31" x2="720" y2="54" stroke="#111111" stroke-width="1"/>
+<line x1="708" y1="41" x2="732" y2="41" stroke="#111111" stroke-width="1"/>
+<line x1="720" y1="54" x2="709" y2="67" stroke="#111111" stroke-width="1"/>
+<line x1="720" y1="54" x2="731" y2="67" stroke="#111111" stroke-width="1"/>
+<text x="720" y="96" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">Team Leader</text>
+<line x1="720" y1="142" x2="720" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="980" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="912" y1="27" x2="912" y2="67" stroke="#111111" stroke-width="1"/>
+<line x1="912" y1="47" x2="961" y2="47" stroke="#111111" stroke-width="1"/>
+<text x="980" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«View»</text>
+<text x="980" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">ReportScreen</text>
+<line x1="980" y1="142" x2="980" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1240" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1232" y1="29" x2="1246" y2="29" stroke="#111111" stroke-width="1"/>
+<line x1="1232" y1="29" x2="1239" y2="23" stroke="#111111" stroke-width="1"/>
+<line x1="1232" y1="29" x2="1240" y2="34" stroke="#111111" stroke-width="1"/>
+<text x="1240" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«ViewModel»</text>
+<text x="1240" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">ReportViewModel</text>
+<line x1="1240" y1="142" x2="1240" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1500" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1492" y1="29" x2="1506" y2="29" stroke="#111111" stroke-width="1"/>
+<line x1="1492" y1="29" x2="1499" y2="23" stroke="#111111" stroke-width="1"/>
+<line x1="1492" y1="29" x2="1500" y2="34" stroke="#111111" stroke-width="1"/>
+<text x="1500" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«Repository»</text>
+<text x="1500" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">OnlineRepository</text>
+<line x1="1500" y1="142" x2="1500" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="1760" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1721" y1="71" x2="1799" y2="71" stroke="#111111" stroke-width="1"/>
+<text x="1760" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«API»</text>
+<text x="1760" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">Backend API</text>
+<line x1="1760" y1="142" x2="1760" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<ellipse cx="2020" cy="47" rx="19" ry="19" fill="#79CEEB" stroke="#273842" stroke-width="1.2"/>
+<line x1="1981" y1="71" x2="2059" y2="71" stroke="#111111" stroke-width="1"/>
+<text x="2020" y="88" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">«Local data»</text>
+<text x="2020" y="107" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="15" font-weight="400" fill="#111111">Room</text>
+<line x1="2020" y1="142" x2="2020" y2="1185" stroke="#333333" stroke-width="1" stroke-dasharray="7 5"/>
+<rect x="716" y="156" width="8" height="1029" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="976" y="191" width="8" height="39" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1236" y="235" width="8" height="834" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1496" y="503" width="8" height="499" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="1756" y="548" width="8" height="97" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="2016" y="674" width="8" height="39" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="2016" y="880" width="8" height="61" fill="#79CEEB" stroke="#33424a" stroke-width="1"/>
+<rect x="898" y="333" width="1337" height="782" fill="none" stroke="#111111" stroke-width="1"/>
+<path d="M 898 333 H 942 V 351 L 935 358 H 898 Z" fill="white" stroke="#111"/>
+<text x="906" y="351" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">alt</text>
+<text x="952" y="354" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Kỳ không hợp lệ]</text>
+<line x1="898" y1="426" x2="2235" y2="426" stroke="#111111" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="911" y="454" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Kỳ hợp lệ]</text>
+<rect x="902" y="575" width="1329" height="511" fill="none" stroke="#111111" stroke-width="1"/>
+<path d="M 902 575 H 946 V 593 L 939 600 H 902 Z" fill="white" stroke="#111"/>
+<text x="910" y="593" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">alt</text>
+<text x="956" y="596" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Tải máy chủ thành công]</text>
+<line x1="902" y1="819" x2="2231" y2="819" stroke="#111111" stroke-width="1" stroke-dasharray="7 5"/>
+<text x="915" y="847" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="700" fill="#111111">[Không có kết nối]</text>
+<text x="850" y="192" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Chọn kỳ báo cáo và bộ lọc</text>
+<line x1="724" y1="200" x2="976" y2="200" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1110" y="237" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">load()</text>
+<line x1="984" y1="245" x2="1236" y2="245" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1254" y="282" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Kiểm tra ngày bắt đầu và kết</text>
+<text x="1254" y="298" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">thúc</text>
+<line x1="1244" y1="306" x2="1300" y2="306" stroke="#111111" stroke-width="1"/>
+<line x1="1300" y1="306" x2="1300" y2="328" stroke="#111111" stroke-width="1"/>
+<line x1="1300" y1="328" x2="1244" y2="328" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1110" y="388" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Yêu cầu chọn lại kỳ</text>
+<line x1="1236" y1="396" x2="984" y2="396" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1370" y="488" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">report(warehouseId, from, to,</text>
+<text x="1370" y="504" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">productId)</text>
+<line x1="1244" y1="512" x2="1496" y2="512" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1630" y="549" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">GET reports/shelf-stock</text>
+<line x1="1504" y1="557" x2="1756" y2="557" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1630" y="630" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Báo cáo và mức đầy đủ dữ liệu</text>
+<line x1="1756" y1="638" x2="1504" y2="638" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1760" y="675" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Lưu báo cáo vào kv_cache</text>
+<line x1="1504" y1="683" x2="2016" y2="683" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1370" y="720" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Cached(report, thời điểm tải)</text>
+<line x1="1496" y1="728" x2="1244" y2="728" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1110" y="765" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Hiển thị báo cáo / cảnh báo thiếu</text>
+<text x="1110" y="781" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">dữ liệu</text>
+<line x1="1236" y1="789" x2="984" y2="789" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1760" y="881" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Đọc báo cáo cache đúng kỳ và bộ lọc</text>
+<line x1="1504" y1="889" x2="2016" y2="889" stroke="#111111" stroke-width="1" marker-end="url(#block)"/>
+<text x="1760" y="926" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Bản đã lưu hoặc chưa có cache</text>
+<line x1="2016" y1="934" x2="1504" y2="934" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1370" y="971" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Cached với mốc cũ / không có dữ</text>
+<text x="1370" y="987" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">liệu</text>
+<line x1="1496" y1="995" x2="1244" y2="995" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="1110" y="1032" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">Hiển thị bản đã lưu hoặc yêu cầu</text>
+<text x="1110" y="1048" text-anchor="middle" font-family="Arial, Segoe UI, sans-serif" font-size="13" font-weight="400" fill="#111111">tải dữ liệu</text>
+<line x1="1236" y1="1056" x2="984" y2="1056" stroke="#111111" stroke-width="1" stroke-dasharray="7 5" marker-end="url(#open)"/>
+<text x="42" y="1235" text-anchor="start" font-family="Arial, Segoe UI, sans-serif" font-size="14" font-weight="400" fill="#405360">UC-004 · SANOVA Android MVVM · Luồng dữ liệu về View đi qua trạng thái của ViewModel · Chỉ server commit mới đổi tồn chính thức</text>
+</svg>

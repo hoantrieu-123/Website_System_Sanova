@@ -21,7 +21,12 @@ services:
       timeout: 3s
       retries: 30
 
+  # migrate và api dùng chung một image (khác lệnh chạy). Tên image lấy từ .env:
+  #   máy dev: để trống → build tại chỗ thành sanova-api:local;
+  #   máy chủ: SANOVA_IMAGE_PREFIX=ghcr.io/<tài-khoản>/sanova, SANOVA_TAG=live → image GitHub Actions đã build và test
+  #   (deploy/autodeploy.sh tự kéo bản mới, xem docs/runbook-ci-cd.md).
   migrate:
+    image: ${SANOVA_IMAGE_PREFIX:-sanova}-api:${SANOVA_TAG:-local}
     build: ./backend
     command: ["migrate"]
     environment:
@@ -32,6 +37,7 @@ services:
         condition: service_healthy
 
   api:
+    image: ${SANOVA_IMAGE_PREFIX:-sanova}-api:${SANOVA_TAG:-local}
     build: ./backend
     restart: unless-stopped
     environment:

@@ -1,0 +1,83 @@
+@model ReconListViewModel
+@{
+    ViewData["Title"] = "Đối soát";
+    var tz = Web.TimeZone;
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Đối soát</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="/reconciliation/new">@Icons.Svg("plus", 18) Tạo đối soát</a></div>
+</div>
+
+<section class="card">
+    <div class="card-head"><h2 class="t-promo-em">Các lần đối soát</h2></div>
+    @if (Model.Runs.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("clipboard", 28)<div class="t-body-em">Chưa có lần đối soát nào</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Kỳ</th><th>Người tạo</th><th class="r">Khớp</th><th class="r">Chênh lệch</th><th class="r">Chưa đủ dữ liệu</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Runs)
+                    {
+                        <tr data-href="/reconciliation/@r.Id">
+                            <td><a class="strong nowrap" href="/reconciliation/@r.Id">@Fmt.Day(r.From) – @Fmt.Day(r.To)</a><span class="sub">Mốc dữ liệu #@r.Watermark</span></td>
+                            <td>@r.CreatedByName<span class="sub">@Fmt.DateTime(r.CreatedAt, tz)</span></td>
+                            <td class="r">@Fmt.Num(r.MatchedCount)</td>
+                            <td class="r strong">@Fmt.Num(r.MismatchCount)</td>
+                            <td class="r">@Fmt.Num(r.InsufficientCount)</td>
+                            <td>
+                                @if (r.Status == "SAVED") { <span class="badge ok">Đã lưu ghi chú</span> } else { <span class="badge mute">Nháp</span> }
+                                @if (!r.ScopeComplete) { <span class="sub">Thiếu tồn đầu kỳ</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+
+@section Overlay {
+    @if (Model.Form is { } f)
+    {
+        <div class="modal-backdrop">
+            <form class="modal" method="post" asp-antiforgery="true" action="/reconciliation/new" role="dialog" aria-modal="true" aria-labelledby="rt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="rt">Tạo đối soát</h2>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <div class="form-grid">
+                    <div class="field"><label for="cf">Từ ngày</label><input id="cf" type="date" name="From" value="@f.From"></div>
+                    <div class="field"><label for="ct">Đến ngày</label><input id="ct" type="date" name="To" value="@f.To"></div>
+                    <div class="field">
+                        <label for="cp">Sản phẩm</label>
+                        <select id="cp" name="ProductId">
+                            <option value="">Tất cả</option>
+                            @foreach (var p in Model.Products) { <option value="@p.Id" selected="@(p.Id == f.ProductId)">@p.CanonicalCode</option> }
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label for="cl">Vị trí</label>
+                        <select id="cl" name="LocationId">
+                            <option value="">Toàn kho</option>
+                            @foreach (var t in Model.Shelves.SelectMany(s => s.Tiers)) { <option value="@t.Id" selected="@(t.Id == f.LocationId)">@t.Code</option> }
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-foot">
+                    <a class="btn plain" href="/reconciliation" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang tính…">Tạo</button>
+                </div>
+            </form>
+        </div>
+    }
+}

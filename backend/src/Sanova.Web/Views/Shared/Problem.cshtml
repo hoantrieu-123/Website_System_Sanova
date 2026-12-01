@@ -1,0 +1,17 @@
+@model ProblemViewModel
+@{
+    ViewData["Title"] = Model.Title;
+}
+<div class="empty empty-page" role="alert">
+    @Icons.Svg(Model.Offline ? "wifi-off" : Model.Status == 403 ? "lock" : "alert", 32)
+    <div class="t-promo-em">@Model.Title</div>
+    <p class="t-small">@Model.Message</p>
+    @if (Model.CorrelationId is not null)
+    {
+        <p class="t-caption">Mã tra cứu: <span class="mono">@Model.CorrelationId</span></p>
+    }
+    <div class="actions">
+        <a class="btn sm" href="@(Context.Request.Path + Context.Request.QueryString)">Thử lại</a>
+        <a class="btn sm plain" href="/">Về tổng quan</a>
+    </div>
+</div>

@@ -1,0 +1,14 @@
+@model PagerModel
+@if (Model.NextUrl is not null || Model.FirstUrl is not null)
+{
+    <nav class="pager" aria-label="Phân trang">
+        @if (Model.FirstUrl is not null)
+        {
+            <a class="btn sm plain" href="@Model.FirstUrl">« Về trang đầu</a>
+        }
+        @if (Model.NextUrl is not null)
+        {
+            <a class="btn sm" href="@Model.NextUrl">Trang tiếp ›</a>
+        }
+    </nav>
+}

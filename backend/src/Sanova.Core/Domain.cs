@@ -159,6 +159,7 @@ public static class ErrorCodes
     public const string CodeExists = "CODE_EXISTS";
     public const string CapacityBelowOccupancy = "CAPACITY_BELOW_OCCUPANCY";
     public const string LocationOccupied = "LOCATION_OCCUPIED";
+    public const string ShelfInUse = "SHELF_IN_USE";
     public const string BatchMismatch = "BATCH_MISMATCH";
     public const string UnsupportedSchemaVersion = "UNSUPPORTED_SCHEMA_VERSION";
     public const string InvalidBusinessDate = "INVALID_BUSINESS_DATE";
@@ -167,4 +168,8 @@ public static class ErrorCodes
     public const string OperationInProgress = "OPERATION_IN_PROGRESS";
     public const string BoxMismatch = "BOX_MISMATCH";
     public const string InternalError = "INTERNAL_ERROR";
+    /// <summary>Không bỏ/khóa quản trị hệ thống đang hoạt động cuối cùng.</summary>
+    public const string LastAdmin = "LAST_ADMIN";
+    /// <summary>Thao tác không được tự áp dụng lên chính tài khoản đang đăng nhập.</summary>
+    public const string SelfActionNotAllowed = "SELF_ACTION_NOT_ALLOWED";
 }

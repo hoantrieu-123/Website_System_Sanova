@@ -1,0 +1,78 @@
+@model ReceiptsViewModel
+@{
+    ViewData["Title"] = "Phiếu kho";
+    var f = Model.Filter;
+    var tz = Web.TimeZone;
+    var exportUrl = Query.Build("/receipts/export", ("from", f.From), ("to", f.To), ("type", f.Type), ("status", f.Status), ("productId", f.ProductId), ("creatorId", f.CreatorId));
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Phiếu kho</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất danh sách</a></div>
+</div>
+
+<section class="card">
+    <form class="toolbar" method="get" action="/receipts">
+        <div class="field"><label for="rf">Từ ngày</label><input id="rf" type="date" name="from" value="@f.From" max="@f.To" data-autosubmit></div>
+        <div class="field"><label for="rt">Đến ngày</label><input id="rt" type="date" name="to" value="@f.To" min="@f.From" data-autosubmit></div>
+        <div class="field">
+            <label for="rty">Loại phiếu</label>
+            <select id="rty" name="type" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var (value, label) in Fmt.ReceiptTypes) { <option value="@value" selected="@(value == f.Type)">@label</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="rs">Nghiệp vụ</label>
+            <select id="rs" name="status" data-autosubmit>
+                <option value="">Tất cả</option>
+                <option value="SYNCED" selected="@(f.Status == "SYNCED")">Đã ghi nhận</option>
+                <option value="REJECTED" selected="@(f.Status == "REJECTED")">Cần xử lý</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="rp">Sản phẩm</label>
+            <select id="rp" name="productId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var p in Model.Products) { <option value="@p.Id" selected="@(p.Id == f.ProductId)">@p.CanonicalCode</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="rc">Người lập</label>
+            <select id="rc" name="creatorId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var u in Model.People) { <option value="@u.UserId" selected="@(u.UserId == f.CreatorId)">@u.DisplayName</option> }
+            </select>
+        </div>
+        <noscript><button class="btn sm" type="submit">Lọc</button></noscript>
+    </form>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("file", 28)<div class="t-body-em">Không có phiếu phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Mã phiếu</th><th>Loại phiếu</th><th>Ngày nghiệp vụ</th><th>Người lập</th><th class="r">Dòng</th><th class="r">PCS</th><th>Truyền nhận</th><th>Nghiệp vụ</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Items)
+                    {
+                        <tr data-href="/receipts/@r.Id">
+                            <td><a class="strong nowrap" href="/receipts/@r.Id">@r.Number</a>@if (r.ReplacesOperationId is not null) { <span class="sub">Phiếu thay thế</span> }</td>
+                            <td>@Fmt.ReceiptType(r.Type)</td>
+                            <td class="nowrap">@Fmt.Day(r.BusinessDate)</td>
+                            <td>@r.CreatorName<span class="sub">@r.CreatorCode</span></td>
+                            <td class="r">@Fmt.Num(r.LineCount)</td>
+                            <td class="r strong">@Fmt.Num(r.TotalPcs)</td>
+                            <td>Máy chủ đã nhận<span class="sub">@Fmt.DateTime(r.ServerReceivedAt, tz)</span></td>
+                            <td>@if (r.Status == "SYNCED") { <span class="badge ok">Đã ghi nhận</span> } else { <span class="badge warn">Cần xử lý</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

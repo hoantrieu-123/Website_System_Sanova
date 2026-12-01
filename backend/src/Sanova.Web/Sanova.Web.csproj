@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Web quản trị SANOVA: ASP.NET Core MVC (Controller + View Razor), gọi API Sanova.Api qua HTTP. Không truy cập CSDL trực tiếp. -->
+  <PropertyGroup>
+    <RootNamespace>Sanova.Web</RootNamespace>
+    <AssemblyName>Sanova.Web</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Tạo ảnh QR cho nhãn vị trí từ đúng payload máy chủ cấp (PNG thuần .NET, không cần System.Drawing). -->
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Sanova.Web.Tests" />
+  </ItemGroup>
+</Project>

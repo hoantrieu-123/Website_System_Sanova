@@ -1,0 +1,183 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? "";
+    var title = ViewData["Title"] as string ?? "SANOVA";
+    var wh = Web.Warehouse;
+    var tz = Web.TimeZone;
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var attention = Web.Attention ?? 0;
+    var bell = Web.Bell;
+    var unread = bell?.Unread ?? 0;
+    var today = Fmt.TodayIn(tz);
+    string? bellMeta = null;
+    if (bell is not null) { bellMeta = unread > 0 ? $"{Fmt.Num(unread)} chưa đọc" : "Đã đọc hết"; }
+    var groups = new (string Title, (string Href, string Label, string Icon, string Controller, bool Admin, int Count)[] Items)[]
+    {
+        ("Vận hành", [
+            ("/", "Tổng quan", "grid", "Overview", false, 0),
+            ("/stock", "Tồn kho", "layers", "Stock", false, 0),
+            ("/receipts", "Phiếu kho", "file", "Receipts", false, 0),
+            ("/reconciliation", "Đối soát", "clipboard", "Reconciliation", false, 0),
+            ("/reports", "Báo cáo", "chart", "Reports", false, 0),
+        ]),
+        ("Dữ liệu nền", [
+            ("/products", "Sản phẩm", "package", "Products", true, 0),
+            ("/boxes", "Lô hàng và box", "boxes", "Boxes", false, 0),
+            ("/shelves", "Kho và kệ", "shelf", "Shelves", false, 0),
+        ]),
+        ("Quản trị", [
+            ("/intake", "Tiếp nhận thiết bị", "refresh", "Intake", false, attention),
+            ("/users", "Tài khoản và quyền", "users", "Users", true, 0),
+            ("/audit", "Nhật ký hệ thống", "history", "Audit", true, 0),
+        ]),
+    };
+}
+<!doctype html>
+<html lang="vi">
+<head>
+    <partial name="_Head" />
+    <title>@title · SANOVA</title>
+</head>
+<body>
+<input type="checkbox" id="nav" class="nav-toggle" aria-hidden="true" tabindex="-1">
+<div class="shell">
+    <aside class="sidebar" aria-label="Điều hướng chính">
+        <a class="brand" href="/">
+            <span class="brand-mark">@Icons.Svg("package", 20)</span>
+            <span class="brand-name">SANOVA</span>
+        </a>
+        <div class="brand-sub t-caption">Warehouse Management</div>
+        <div class="console">
+            <span class="t-small-em">@(Web.IsAdmin ? "Admin Console" : "Quản lý kho")</span>
+            <span class="t-caption">@(Web.IsAdmin ? "Quản trị toàn hệ thống" : $"Kho {wh?.Code}")</span>
+        </div>
+        @foreach (var g in groups)
+        {
+            var items = g.Items.Where(i => !i.Admin || Web.IsAdmin).ToList();
+            if (items.Count == 0) { continue; }
+            <nav aria-label="@g.Title">
+                <div class="nav-group t-caption-em">@g.Title</div>
+                @foreach (var i in items)
+                {
+                    <a class="nav-link t-small" href="@i.Href" aria-current="@(i.Controller == controller ? "page" : null)">
+                        @Icons.Svg(i.Icon, 18)<span>@i.Label</span>
+                        @if (i.Count > 0)
+                        {
+                            <span class="count" aria-label="@i.Count phiếu cần xử lý">@i.Count</span>
+                        }
+                    </a>
+                }
+            </nav>
+        }
+    </aside>
+    <label for="nav" class="scrim" aria-hidden="true"></label>
+
+    <div class="main">
+        <header class="topbar">
+            <label for="nav" class="icon-btn menu-toggle" aria-label="Mở menu">@Icons.Svg("menu", 20)</label>
+            <div class="crumbs t-caption">@(Web.IsAdmin ? "Hệ thống" : "Kho") / <b>@title</b></div>
+            <form class="search t-small" method="get" action="/boxes" role="search">
+                @Icons.Svg("search", 16)
+                <input name="q" placeholder="Tìm mã box hoặc sản phẩm…" aria-label="Tìm box theo mã box hoặc mã sản phẩm" autocomplete="off">
+            </form>
+            @if (Web.Warehouses.Count > 0)
+            {
+                <form class="wh-form" method="post" asp-antiforgery="true" action="/warehouse">
+                    <input type="hidden" name="returnUrl" value="@here">
+                    <label class="wh t-small">
+                        @Icons.Svg("warehouse", 16)
+                        <span class="sr-only">Kho đang xem</span>
+                        <select name="id" data-autosubmit>
+                            @foreach (var w in Web.Warehouses)
+                            {
+                                <option value="@w.Id" selected="@(w.Id == wh?.Id)">Kho @w.Code</option>
+                            }
+                        </select>
+                    </label>
+                    <noscript><button class="btn sm plain" type="submit">Đổi</button></noscript>
+                </form>
+            }
+            <details class="pop notif-menu">
+                <summary class="icon-btn" title="Thông báo" aria-label="@(unread > 0 ? $"Thông báo, {unread} chưa đọc" : "Thông báo")">
+                    @Icons.Svg("bell", 20)
+                    @if (unread > 0)
+                    {
+                        <span class="dot" aria-hidden="true">@Fmt.Badge(unread)</span>
+                    }
+                </summary>
+                <div class="notif-panel">
+                    <div class="np-head">
+                        <div>
+                            <h2 class="t-body-em">Thông báo</h2>
+                            <span class="t-caption">Kho @wh?.Code@(bellMeta is null ? "" : $" · {bellMeta}")</span>
+                        </div>
+                        @if (bell is not null && unread > 0)
+                        {
+                            <form method="post" asp-antiforgery="true" action="/notifications/read-all">
+                                <input type="hidden" name="upTo" value="@bell.Watermark">
+                                <input type="hidden" name="returnUrl" value="@here">
+                                <button class="link-btn t-small" type="submit">Đọc tất cả</button>
+                            </form>
+                        }
+                    </div>
+                    @if (attention > 0)
+                    {
+                        <a class="np-attn t-small" href="/intake?result=REJECTED">
+                            @Icons.Svg("alert", 16)<span><b>@attention phiếu cần xử lý</b> · bị từ chối, chưa có phiếu thay thế</span>@Icons.Svg("chevron-right", 16)
+                        </a>
+                    }
+                    @if (bell is null)
+                    {
+                        <div class="np-empty t-small">Chưa tải được thông báo.</div>
+                    }
+                    else if (bell.Latest.Count == 0)
+                    {
+                        <div class="np-empty">@Icons.Svg("bell", 24)<span class="t-small">Chưa có thông báo</span></div>
+                    }
+                    else
+                    {
+                        <form class="np-body" method="post" asp-antiforgery="true" action="/notifications">
+                            <ul class="notif-list">
+                                @foreach (var n in bell.Latest)
+                                {
+                                    <partial name="_Notification" model="new NotificationItemModel(n, tz, today, true)" />
+                                }
+                            </ul>
+                        </form>
+                    }
+                    <a class="np-foot t-small" href="/notifications">Xem tất cả thông báo</a>
+                </div>
+            </details>
+            <details class="pop user-menu">
+                <summary class="user-chip" aria-label="Tài khoản">
+                    <span class="avatar">@Web.Initials</span>
+                    <span class="who"><b class="t-small-em">@Web.DisplayName</b><span>@Web.RoleText</span></span>
+                    @Icons.Svg("chevron-down", 16)
+                </summary>
+                <div class="menu" role="menu">
+                    <div class="menu-meta t-caption">@Web.Username · @Web.EmployeeCode</div>
+                    <form method="post" asp-antiforgery="true" action="/logout">
+                        <button type="submit" role="menuitem" class="t-small">@Icons.Svg("logout", 16) Đăng xuất</button>
+                    </form>
+                </div>
+            </details>
+        </header>
+
+        <main class="content" id="main">
+            @RenderBody()
+        </main>
+
+        <footer class="footer t-caption">
+            <span data-tz="@tz">Ngày giờ theo kho @(wh?.Code): @tz (@Fmt.UtcOffset(tz))</span>
+        </footer>
+    </div>
+</div>
+
+@await RenderSectionAsync("Overlay", required: false)
+
+@if (TempData["toast"] is string toast)
+{
+    <div class="toast t-small" role="status" data-toast>@toast</div>
+}
+<script src="~/js/site.js" asp-append-version="true"></script>
+</body>
+</html>

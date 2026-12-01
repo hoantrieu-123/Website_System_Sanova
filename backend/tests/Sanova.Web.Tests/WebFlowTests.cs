@@ -1,0 +1,271 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Sanova.Web.Api;
+
+namespace Sanova.Web.Tests;
+
+/// <summary>Chạy website thật (WebApplicationFactory) với API giả: đăng nhập, phân quyền, làm mới token, CSV, header bảo mật.</summary>
+public partial class WebFlowTests
+{
+    private sealed class App(FakeApi api) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(Microsoft.AspNetCore.Hosting.IWebHostBuilder builder) =>
+            builder.ConfigureTestServices(s => s.AddHttpClient<SanovaApiClient>().ConfigurePrimaryHttpMessageHandler(() => api));
+    }
+
+    private static (App App, HttpClient Client, FakeApi Api) Start()
+    {
+        var api = new FakeApi();
+        var app = new App(api);
+        var client = app.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = true });
+        return (app, client, api);
+    }
+
+    [GeneratedRegex("name=\"__af\" type=\"hidden\" value=\"([^\"]+)\"")]
+    private static partial Regex AntiforgeryRx();
+
+    private static async Task<string> TokenAsync(HttpClient client, string path)
+    {
+        var html = await client.GetStringAsync(path);
+        var m = AntiforgeryRx().Match(html);
+        Assert.True(m.Success, "Trang phải có token chống giả mạo (antiforgery).");
+        return WebUtility.HtmlDecode(m.Groups[1].Value);
+    }
+
+    private static async Task<HttpResponseMessage> LoginAsync(HttpClient client, string user, string password = "dung-mat-khau")
+    {
+        var token = await TokenAsync(client, "/login");
+        return await client.PostAsync("/login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["Username"] = user, ["Password"] = password, ["ReturnUrl"] = "/", ["__af"] = token,
+        }));
+    }
+
+    [Fact]
+    public async Task Anonymous_user_is_sent_to_login_page()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        var res = await client.GetAsync("/stock");
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.StartsWith("http://localhost/login?returnUrl=%2Fstock", res.Headers.Location!.ToString());
+        var login = await client.GetAsync("/login");
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var loginHtml = await login.Content.ReadAsStringAsync();
+        Assert.Contains("<h1 class=\"t-hero\">SANOVA</h1>", loginHtml);
+        Assert.Contains("Tên đăng nhập", loginHtml);
+        Assert.Contains("default-src 'self'", login.Headers.GetValues("Content-Security-Policy").Single());
+        Assert.Equal("DENY", login.Headers.GetValues("X-Frame-Options").Single());
+    }
+
+    [Fact]
+    public async Task Team_leader_signs_in_and_sees_overview_without_admin_menu()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        var res = await LoginAsync(client, "tl.kho01");
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("/", res.Headers.Location!.ToString());
+
+        var html = await client.GetStringAsync("/");
+        Assert.Contains("Tổng quan kho", html);
+        Assert.Contains("780", html);
+        Assert.DoesNotContain("href=\"/products\"", html);
+        Assert.DoesNotContain("href=\"/users\"", html);
+        Assert.Contains(api.Calls, c => c.StartsWith("GET warehouses/" + FakeApi.Sanova + "/insights/overview?days=7"));
+
+        var denied = await client.GetAsync("/products");
+        Assert.Equal(HttpStatusCode.Redirect, denied.StatusCode);
+        Assert.StartsWith("http://localhost/denied", denied.Headers.Location!.ToString());
+    }
+
+    [Fact]
+    public async Task Employee_cannot_use_web_and_its_api_session_is_revoked()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        var res = await LoginAsync(client, "nv.kho01");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("chưa được cấp quyền dùng web quản trị", await res.Content.ReadAsStringAsync());
+        Assert.Contains("POST auth/logout", api.Calls);
+        var home = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, home.StatusCode);
+    }
+
+    [Fact]
+    public async Task Wrong_password_shows_server_message()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        var res = await LoginAsync(client, "tl.kho01", "sai");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("Sai tên đăng nhập hoặc mật khẩu.", await res.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Expired_access_token_is_refreshed_once_and_page_still_loads()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        api.ExpireAccessOnce = true;
+
+        var res = await client.GetAsync("/stock");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Contains("Tồn kho", await res.Content.ReadAsStringAsync());
+        Assert.Equal(1, api.RefreshCount);
+
+        // Cookie đã chứa token mới: trang kế tiếp không cần làm mới nữa.
+        var again = await client.GetAsync("/stock");
+        Assert.Equal(HttpStatusCode.OK, again.StatusCode);
+        Assert.Equal(1, api.RefreshCount);
+    }
+
+    [Fact]
+    public async Task Failed_refresh_signs_out_and_returns_to_login()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        api.ExpireAccessOnce = true;
+        api.RefreshFails = true;
+
+        var res = await client.GetAsync("/stock?q=PE");
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("/login?reason=expired&returnUrl=%2Fstock%3Fq%3DPE", res.Headers.Location!.ToString());
+        var after = await client.GetAsync("/stock");
+        Assert.Equal(HttpStatusCode.Redirect, after.StatusCode);
+    }
+
+    [Fact]
+    public async Task Admin_form_errors_from_api_are_shown_on_the_field()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "admin");
+        var token = await TokenAsync(client, "/products/new");
+        var res = await client.PostAsync("/products/new", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["CanonicalCode"] = "rose", ["Name"] = "Rose", ["BoxPrefix"] = "la", ["ShortCode"] = "R", ["DefaultPackSize"] = "48", ["SortOrder"] = "", ["__af"] = token,
+        }));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.Contains("Tiền tố box đã dùng cho sản phẩm khác.", html);
+        Assert.Contains("aria-label=\"Thông báo, 1 chưa đọc\"", html); // trang dựng lại sau POST vẫn có chuông
+        Assert.Equal(0, api.CreatedProducts);
+    }
+
+    [Fact]
+    public async Task Post_without_antiforgery_token_is_rejected()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "admin");
+        var res = await client.PostAsync("/products/new", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["CanonicalCode"] = "ROSE", ["Name"] = "Rose", ["BoxPrefix"] = "RO", ["ShortCode"] = "R", ["DefaultPackSize"] = "48",
+        }));
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        Assert.Equal(0, api.CreatedProducts);
+    }
+
+    [Fact]
+    public async Task Stock_export_is_csv_with_bom()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var res = await client.GetAsync("/stock/export");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        Assert.Equal("text/csv", res.Content.Headers.ContentType!.MediaType);
+        var bytes = await res.Content.ReadAsByteArrayAsync();
+        Assert.Equal(new byte[] { 0xEF, 0xBB, 0xBF }, bytes[..3]);
+        Assert.Contains("LAVENDER", System.Text.Encoding.UTF8.GetString(bytes));
+    }
+
+    private static FormUrlEncodedContent Form(string token, params (string Key, string Value)[] fields)
+    {
+        var values = fields.ToDictionary(f => f.Key, f => f.Value);
+        values["__af"] = token;
+        return new FormUrlEncodedContent(values);
+    }
+
+    private static int BellLoads(FakeApi api) =>
+        api.Calls.Count(c => c == $"GET warehouses/{FakeApi.Sanova}/notifications?outcomesOnly=true&limit=6");
+
+    [Fact]
+    public async Task Bell_panel_shows_unread_count_latest_notifications_and_receipts_needing_action()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var html = await client.GetStringAsync("/stock");
+
+        Assert.Contains("aria-label=\"Thông báo, 1 chưa đọc\"", html);
+        Assert.Contains("<span class=\"dot\" aria-hidden=\"true\">1</span>", html);
+        Assert.Contains("Nhập kho NK-0012", html);
+        Assert.Contains("Đã ghi nhận · 120 PCS", html);
+        Assert.Contains("Cần xử lý · Box LA001 không ở vị trí T001-L1.", html);
+        // Chưa đọc: nút gửi biểu mẫu (đánh dấu đã đọc rồi mở phiếu). Đã đọc: liên kết thường tới phiếu.
+        Assert.Contains($"formaction=\"/notifications/{FakeApi.EventSynced}/open?receipt={FakeApi.ReceiptId}\"", html);
+        Assert.Contains($"href=\"/receipts/{FakeApi.RejectedReceiptId}\"", html);
+        Assert.Contains("2 phiếu cần xử lý", html);
+        Assert.Contains("name=\"upTo\" value=\"42\"", html);
+        Assert.Equal(1, BellLoads(api));
+
+        await client.GetStringAsync("/stock");
+        Assert.Equal(1, BellLoads(api)); // giữ trong bộ nhớ đệm giữa các trang
+    }
+
+    [Fact]
+    public async Task Notifications_page_filters_and_opening_marks_the_whole_receipt_read()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var res = await client.GetAsync("/notifications?view=unread&result=SYNCED");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.Contains("<h1 class=\"t-tile\">Thông báo</h1>", html);
+        Assert.Contains("Chưa đọc (1)", html);
+        Assert.Contains("Đánh dấu đã đọc", html);
+        Assert.Contains("Người lập Nguyễn Văn A", html);
+        Assert.Contains(api.Calls, c => c == $"GET warehouses/{FakeApi.Sanova}/notifications?outcomesOnly=true&unreadOnly=true&eventType=SYNCED&limit=50");
+
+        var token = WebUtility.HtmlDecode(AntiforgeryRx().Match(html).Groups[1].Value);
+        var loadsBefore = BellLoads(api);
+        var open = await client.PostAsync($"/notifications/{FakeApi.EventSynced}/open?receipt={FakeApi.ReceiptId}", Form(token));
+        Assert.Equal(HttpStatusCode.Redirect, open.StatusCode);
+        Assert.Equal($"/receipts/{FakeApi.ReceiptId}", open.Headers.Location!.ToString());
+        var read = api.Bodies["notifications/read"];
+        Assert.Contains(FakeApi.EventSynced.ToString(), read);
+        Assert.Contains(FakeApi.EventSaved.ToString(), read); // mốc "Lưu trên điện thoại" của cùng phiếu, để app Android cũng thấy đã đọc
+        Assert.DoesNotContain(FakeApi.EventRejected.ToString(), read);
+
+        await client.GetStringAsync("/stock");
+        Assert.Equal(loadsBefore + 1, BellLoads(api)); // đánh dấu đã đọc thì chuông tải lại, không dùng số cũ
+    }
+
+    [Fact]
+    public async Task Read_all_stops_at_the_watermark_and_only_returns_to_local_pages()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var token = await TokenAsync(client, "/notifications");
+
+        var res = await client.PostAsync("/notifications/read-all", Form(token, ("upTo", "42"), ("returnUrl", "https://evil.example/")));
+        Assert.Equal(HttpStatusCode.Redirect, res.StatusCode);
+        Assert.Equal("/notifications", res.Headers.Location!.ToString());
+        Assert.Contains("\"upToSeq\":42", api.Bodies[$"warehouses/{FakeApi.Sanova}/notifications/read-all"]);
+
+        var back = await client.PostAsync("/notifications/read-all", Form(token, ("upTo", "42"), ("returnUrl", "/stock?groupBy=shelf")));
+        Assert.Equal("/stock?groupBy=shelf", back.Headers.Location!.ToString());
+
+        var mark = await client.PostAsync($"/notifications/{FakeApi.EventSynced}/read?receipt={FakeApi.ReceiptId}", Form(token, ("returnUrl", "//evil.example")));
+        Assert.Equal("/notifications", mark.Headers.Location!.ToString());
+    }
+}

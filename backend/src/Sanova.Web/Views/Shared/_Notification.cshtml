@@ -1,0 +1,55 @@
+@model NotificationItemModel
+@{
+    // Thông báo chưa đọc là nút gửi biểu mẫu (đánh dấu đã đọc rồi mở phiếu); đã đọc thì chỉ là liên kết tới phiếu.
+    // Nút dùng formaction nên cần nằm trong một biểu mẫu POST có token chống giả mạo (bảng chuông, trang /notifications).
+    var e = Model.Event;
+    var (label, tone, icon) = Fmt.EventStatus(e.EventType);
+    var detail = Fmt.EventDetail(e.EventType, e.Summary, e.TotalPcs);
+    var title = $"{Fmt.ReceiptType(e.ReceiptType)} {e.ReceiptNumber}";
+    // Bảng chuông không nhóm theo ngày nên ghi cả ngày ("Hôm qua 14:05"); trang /notifications đã có tiêu đề ngày nên chỉ ghi giờ.
+    var when = Model.Compact ? Fmt.When(e.ServerAt, Model.TimeZone, Model.Today) : Fmt.Time(e.ServerAt, Model.TimeZone);
+    var stamp = e.ServerAt.ToString("O");
+    var kind = Model.Compact ? "compact" : "full";
+
+    void Body()
+    {
+        <i class="unread-dot" aria-hidden="true"></i>
+        <span class="notif-ico @tone" aria-hidden="true">@Icons.Svg(icon, Model.Compact ? 16 : 18)</span>
+        <span class="notif-text">
+            @if (e.Unread) { <span class="sr-only">Chưa đọc. </span> }
+            <span class="notif-title">
+                <span class="@(e.Unread ? "t-small-em" : "t-small")">@title</span>
+                @if (!Model.Compact) { <span class="badge @tone">@label</span> }
+            </span>
+            <span class="notif-msg t-small">@(Model.Compact ? $"{label} · {detail}" : detail)</span>
+            @if (Model.Compact)
+            {
+                <span class="notif-meta t-caption">@e.CreatorName · <time datetime="@stamp">@when</time></span>
+            }
+            else
+            {
+                <span class="notif-meta t-caption">Người lập @e.CreatorName</span>
+            }
+        </span>
+    }
+}
+<li class="notif @kind @(e.Unread ? "unread" : "read")">
+    @if (e.Unread)
+    {
+        <button class="notif-open" type="submit" formaction="/notifications/@e.Id/open?receipt=@e.ReceiptId">@{ Body(); }</button>
+    }
+    else
+    {
+        <a class="notif-open" href="/receipts/@e.ReceiptId">@{ Body(); }</a>
+    }
+    @if (!Model.Compact)
+    {
+        <div class="notif-side">
+            <time class="t-caption" datetime="@stamp">@when</time>
+            @if (e.Unread)
+            {
+                <button class="btn sm plain" type="submit" formaction="/notifications/@e.Id/read?receipt=@e.ReceiptId">Đánh dấu đã đọc</button>
+            }
+        </div>
+    }
+</li>

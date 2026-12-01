@@ -1,0 +1,19 @@
+# Reverse proxy HTTPS cho SANOVA. Tên miền lấy từ SANOVA_DOMAIN trong .env.
+# Caddy tự xin và gia hạn chứng chỉ Let's Encrypt: DNS của tên miền phải trỏ về máy chủ
+# và cổng 80, 443 phải mở trước khi chạy.
+#
+# Một tên miền phục vụ cả hai:
+#   /api/*, /health/*, /openapi/*  → API (app Android và web dùng chung, đường dẫn không đổi)
+#   mọi đường dẫn khác             → web quản trị (container "web", ASP.NET Core MVC, cổng 8080)
+{$SANOVA_DOMAIN} {
+	header Strict-Transport-Security "max-age=31536000"
+
+	@api path /api/* /health/* /openapi/*
+	handle @api {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:8080
+	}
+}

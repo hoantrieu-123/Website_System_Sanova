@@ -1,0 +1,31 @@
+@model LabelsViewModel
+@{
+    ViewData["Title"] = "Nhãn QR vị trí";
+    var s = Model.Shelf;
+}
+<a class="back-link t-small no-print" href="/shelves/@s.Id">@Icons.Svg("arrow-left", 16) Kệ @s.Code</a>
+<div class="page-head no-print">
+    <div>
+        <h1 class="t-tile">Nhãn QR vị trí</h1>
+        <div class="meta t-small"><span>Kệ @s.Code · @Model.Labels.Count nhãn</span></div>
+    </div>
+    <div class="actions"><button class="btn primary" type="button" data-print>@Icons.Svg("printer", 18) In nhãn</button></div>
+</div>
+@if (Model.Labels.Count == 0)
+{
+    <div class="empty empty-page">@Icons.Svg("qr", 32)<div class="t-body-em">Kệ chưa có tầng đang dùng</div></div>
+}
+else
+{
+    <div class="label-sheet">
+        @foreach (var l in Model.Labels)
+        {
+            <div class="qr-label">
+                <img src="@l.ImageDataUri" alt="QR @l.Label.Code" width="168" height="168">
+                <b class="t-promo-em">@l.Label.Code</b>
+                <span class="t-small">Kho @l.Label.WarehouseCode · Kệ @l.Label.ShelfCode · @l.Label.TierName</span>
+                <span class="mono">@l.Label.QrPayload</span>
+            </div>
+        }
+    </div>
+}

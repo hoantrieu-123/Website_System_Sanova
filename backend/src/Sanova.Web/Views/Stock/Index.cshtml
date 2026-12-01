@@ -1,0 +1,139 @@
+@model StockViewModel
+@{
+    ViewData["Title"] = "Tồn kho";
+    var s = Model.Data;
+    var t = s.Totals;
+    var tz = Web.TimeZone;
+    var exportUrl = Query.Build("/stock/export", ("groupBy", Model.GroupBy), ("q", Model.Q), ("productId", Model.ProductId), ("shelfId", Model.ShelfId));
+    (string Key, string Label)[] tabs = [("product", "Theo sản phẩm"), ("location", "Theo vị trí"), ("batch", "Theo lô")];
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Tồn kho</h1>
+        <div class="meta t-small"><span>Cập nhật lúc @Fmt.DateTime(s.AsOf, tz)</span></div>
+    </div>
+    <div class="actions"><a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất dữ liệu</a></div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <div class="label t-small">Tồn thực tế</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.Pcs)</span><span class="unit t-promo">PCS</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Box còn hàng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.Boxes)</span><span class="unit t-promo">box</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Vị trí có hàng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.LocationsWithStock)</span><span class="unit t-promo">tầng</span></div>
+        <div class="hint t-caption">Thuộc @t.ShelvesWithStock kệ trong kho @Web.Warehouse?.Code</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Mức sử dụng chỗ</div>
+        <div class="value"><span class="t-tile num">@Fmt.Pct(t.OccupiedSlots, t.CapacitySlots)</span></div>
+        <div class="hint t-caption">@Fmt.Num(t.OccupiedSlots) / @Fmt.Num(t.CapacitySlots) chỗ chứa box</div>
+    </div>
+</div>
+
+<section class="card">
+    <form class="toolbar" method="get" action="/stock">
+        <input type="hidden" name="groupBy" value="@Model.GroupBy">
+        <div class="field grow"><label for="sq">Tìm kiếm</label><input id="sq" name="q" value="@Model.Q" placeholder="Sản phẩm, mã box, lô hoặc vị trí…"></div>
+        <div class="field">
+            <label for="sp">Sản phẩm</label>
+            <select id="sp" name="productId" data-autosubmit>
+                <option value="">Tất cả sản phẩm</option>
+                @foreach (var p in Model.Products)
+                {
+                    <option value="@p.Id" selected="@(p.Id == Model.ProductId)">@p.CanonicalCode@(p.Active ? "" : " (ngưng)")</option>
+                }
+            </select>
+        </div>
+        <div class="field">
+            <label for="sk">Kệ</label>
+            <select id="sk" name="shelfId" data-autosubmit>
+                <option value="">Tất cả kệ</option>
+                @foreach (var sh in Model.Shelves)
+                {
+                    <option value="@sh.Id" selected="@(sh.Id == Model.ShelfId)">@sh.Code</option>
+                }
+            </select>
+        </div>
+        <button class="btn sm" type="submit">Lọc</button>
+    </form>
+    <nav class="tabs t-small" aria-label="Nhóm tồn kho">
+        @foreach (var tab in tabs)
+        {
+            <a class="tab" href="@Links.With(Context.Request, ("groupBy", tab.Key))" aria-current="@(Model.GroupBy == tab.Key ? "page" : null)">@tab.Label</a>
+        }
+    </nav>
+    @if (s.Rows.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("layers", 28)<div class="t-body-em">Không có dữ liệu phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                @if (Model.GroupBy == "product")
+                {
+                    <thead><tr><th>Sản phẩm</th><th class="r">Box còn hàng</th><th class="r">Box lẻ</th><th class="r">PCS thực tế</th><th>Quy cách mặc định</th><th>Kệ đang chứa</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var r in s.Rows)
+                        {
+                            var url = StockController.DrillUrl(r, Model.GroupBy, Model.ShelfId);
+                            <tr data-href="@url">
+                                <td><partial name="_ProductCell" model="new ProductCellModel(r.ProductCode, r.ProductName)" /></td>
+                                <td class="r strong">@Fmt.Num(r.Boxes)</td>
+                                <td class="r">@Fmt.Num(r.LooseBoxes)</td>
+                                <td class="r strong">@Fmt.Num(r.Pcs)</td>
+                                <td class="muted">@r.DefaultPackSize PCS / box</td>
+                                <td>
+                                    @if (r.Places.Count == 0) { <span class="sub">Không có trên kệ</span> }
+                                    @foreach (var p in r.Places.Take(4)) { <span class="chip">@p</span> }
+                                    @if (r.Places.Count > 4) { <span class="sub">+@(r.Places.Count - 4) kệ khác</span> }
+                                </td>
+                                <td><a class="chev nowrap" href="@url">Box</a></td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+                else if (Model.GroupBy == "location")
+                {
+                    <thead><tr><th>Vị trí</th><th>Tầng</th><th class="r">Box</th><th class="r">PCS thực tế</th><th class="r">Chỗ dùng / sức chứa</th><th>Sản phẩm</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in s.Rows)
+                        {
+                            <tr data-href="@StockController.DrillUrl(r, Model.GroupBy, Model.ShelfId)">
+                                <td><a class="strong" href="@StockController.DrillUrl(r, Model.GroupBy, Model.ShelfId)">@(r.LocationCode ?? "Không rõ vị trí")</a><span class="sub">Kệ @r.ShelfCode</span></td>
+                                <td>@r.TierName</td>
+                                <td class="r strong">@Fmt.Num(r.Boxes)@if (r.LooseBoxes > 0) { <span class="sub">@r.LooseBoxes box lẻ</span> }</td>
+                                <td class="r strong">@Fmt.Num(r.Pcs)</td>
+                                <td class="r">@Fmt.Num(r.OccupiedSlots, "—") / @Fmt.Num(r.CapacitySlots, "—")</td>
+                                <td>@foreach (var p in r.Products) { <span class="chip">@p</span> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+                else
+                {
+                    <thead><tr><th>Sản phẩm</th><th>Ngày nhập lô</th><th>Mã lô ngoài</th><th class="r">Box</th><th class="r">PCS thực tế</th><th>Vị trí</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in s.Rows)
+                        {
+                            <tr data-href="@StockController.DrillUrl(r, Model.GroupBy, Model.ShelfId)">
+                                <td><partial name="_ProductCell" model="new ProductCellModel(r.ProductCode, r.ProductName)" /></td>
+                                <td>@Fmt.Day(r.ReceivedDate)</td>
+                                <td>@(r.ExternalBatchCode ?? "—")</td>
+                                <td class="r strong">@Fmt.Num(r.Boxes)@if (r.LooseBoxes > 0) { <span class="sub">@r.LooseBoxes box lẻ</span> }</td>
+                                <td class="r strong">@Fmt.Num(r.Pcs)</td>
+                                <td>@foreach (var p in r.Places.Take(5)) { <span class="chip">@p</span> }@if (r.Places.Count > 5) { <span class="sub">+@(r.Places.Count - 5)</span> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                }
+            </table>
+        </div>
+    }
+</section>

@@ -225,7 +225,9 @@ public sealed class ReceiptCommitService(
         if (req.Lines.Count == 0) errors.Add(Err(ErrorCodes.LinesRequired, "Phiếu chưa có dòng hàng."));
         if (req.Lines.Count > _o.MaxLinesPerReceipt)
             errors.Add(Err(ErrorCodes.TooManyLines, $"Phiếu vượt giới hạn {_o.MaxLinesPerReceipt} dòng.", null, "lines", ("max", _o.MaxLinesPerReceipt)));
-        if (string.IsNullOrWhiteSpace(req.Reason) || req.Reason.Length > 500)
+        // Phiếu nhập: lý do không bắt buộc (yêu cầu 19/11/2026); các phiếu khác vẫn phải có lý do.
+        var reasonRequired = req.Type != ReceiptTypes.Inbound;
+        if ((reasonRequired && string.IsNullOrWhiteSpace(req.Reason)) || req.Reason is { Length: > 500 })
             errors.Add(Err(ErrorCodes.ReasonRequired, "Nhập lý do (tối đa 500 ký tự).", null, "reason"));
         if (req.Note is { Length: > 1000 }) errors.Add(Err(ErrorCodes.ValidationFailed, "Ghi chú quá dài.", null, "note"));
         if (req.BusinessDate == default || req.BusinessDate > today)

@@ -1,0 +1,22 @@
+# SANOVA Web quản trị (ASP.NET Core MVC) — image build đa tầng, tag .NET được pin chính xác như API.
+# Build từ thư mục backend/:  docker build -f Dockerfile.web .
+FROM mcr.microsoft.com/dotnet/sdk:10.0.404 AS build
+WORKDIR /src
+COPY nuget.config global.json Directory.Build.props ./
+COPY src/Sanova.Web/Sanova.Web.csproj src/Sanova.Web/
+RUN dotnet restore src/Sanova.Web/Sanova.Web.csproj
+COPY src/Sanova.Web/ src/Sanova.Web/
+RUN dotnet publish src/Sanova.Web/Sanova.Web.csproj -c Release -o /app --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.15 AS runtime
+WORKDIR /app
+COPY --from=build /app .
+# Khóa Data Protection (mã hóa cookie đăng nhập và token chống giả mạo) để trong /keys, gắn volume để
+# khởi động lại container không đăng xuất mọi người. Thư mục thuộc người dùng không phải root của image.
+RUN mkdir -p /keys && chown "$APP_UID" /keys
+# Image aspnet mặc định nghe cổng 8080 (ASPNETCORE_HTTP_PORTS), không cần đặt thêm URL.
+ENV DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+    DataProtection__KeysPath=/keys
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Sanova.Web.dll"]

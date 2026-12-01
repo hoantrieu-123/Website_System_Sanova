@@ -44,7 +44,9 @@ public sealed record ChangesResponse(
     List<BoxDto> Boxes,
     List<IssueLineDto> IssueLines,
     List<ReceiptDto> Receipts,
-    List<EventDto> Events);
+    List<EventDto> Events,
+    List<Guid> DeletedShelfIds,
+    List<Guid> DeletedLocationIds);
 
 public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IOptions<SanovaOptions> options, ReceiptQueries receipts)
 {
@@ -73,6 +75,7 @@ public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IO
               UNION ALL SELECT change_seq FROM box_states WHERE warehouse_id = {wid} AND change_seq > {since}
               UNION ALL SELECT change_seq FROM issue_line_balances WHERE warehouse_id = {wid} AND change_seq > {since}
               UNION ALL SELECT change_seq FROM receipts WHERE warehouse_id = {wid} AND change_seq > {since}
+              UNION ALL SELECT change_seq FROM catalog_tombstones WHERE warehouse_id = {wid} AND change_seq > {since}
             ) x ORDER BY 1 LIMIT {limit + 1}
             """).ToListAsync(ct);
         seqs.Sort();
@@ -87,6 +90,9 @@ public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IO
         var shelves = await db.Shelves.AsNoTracking().Where(s => s.WarehouseId == wid && s.ChangeSeq > since && s.ChangeSeq <= upper)
             .OrderBy(s => s.Code).Select(s => new ShelfDto(s.Id, s.Code, s.Name, s.Active, s.Version, s.ChangeSeq)).ToListAsync(ct);
         var locations = await LoadLocationsAsync(wid, since, upper, ct);
+        // Kệ/vị trí đã xóa: thiết bị gỡ khỏi cache. Gửi cả khi tải đầu (since = 0) vì máy có thể còn cache cũ của kho.
+        var tombstones = await db.CatalogTombstones.AsNoTracking()
+            .Where(t => t.WarehouseId == wid && t.ChangeSeq > since && t.ChangeSeq <= upper).ToListAsync(ct);
 
         var boxQuery =
             from s in db.BoxStates.AsNoTracking()
@@ -121,7 +127,9 @@ public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IO
 
         await tx.CommitAsync(ct);
         return new ChangesResponse(wid, since, upper, hasMore, reset, now, today, products, departments, shelves, locations, boxes,
-            issueLines, receiptDtos, events);
+            issueLines, receiptDtos, events,
+            tombstones.Where(t => t.EntityType == TombstoneTypes.Shelf).Select(t => t.EntityId).ToList(),
+            tombstones.Where(t => t.EntityType == TombstoneTypes.Location).Select(t => t.EntityId).ToList());
     }
 
     public async Task<List<ProductDto>> LoadProductsAsync(CancellationToken ct)

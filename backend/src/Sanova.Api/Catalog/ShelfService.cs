@@ -19,7 +19,7 @@ public sealed record LocationLabelDto(Guid LocationId, string WarehouseCode, str
 
 /// <summary>
 /// Quản lý kệ/tầng (UC-006, chỉ TL, chỉ khi online). Mã vị trí ổn định không đổi sau khi tạo (QR cũ không trỏ nhầm).
-/// Không xóa cứng; ngưng sử dụng bị chặn khi còn hàng. Sửa có kiểm tra version (chống ghi đè người khác).
+/// Ngưng sử dụng bị chặn khi còn hàng; chỉ xóa cứng kệ chưa từng có lịch sử (DeleteShelfAsync). Sửa có kiểm tra version (chống ghi đè người khác).
 /// </summary>
 public sealed partial class ShelfService(SanovaDbContext db, TimeProvider clock, ChangeFeedService feed)
 {
@@ -106,6 +106,51 @@ public sealed partial class ShelfService(SanovaDbContext db, TimeProvider clock,
         await tx.CommitAsync(ct);
         return ToDto(shelf);
     }
+
+    /// <summary>
+    /// Xóa kệ cùng các tầng (TL, online). Chỉ xóa được khi kệ không còn hàng và các vị trí của kệ chưa từng xuất hiện trong phiếu,
+    /// biến động tồn hay kiểm kê; kệ đã có lịch sử thì chỉ ngưng sử dụng để tra cứu lịch sử vẫn đúng. Thiết bị nhận dấu xóa
+    /// (catalog_tombstones) qua luồng thay đổi và gỡ kệ/vị trí khỏi cache. Mã kệ được dùng lại được sau khi xóa.
+    /// </summary>
+    public async Task DeleteShelfAsync(UserContext user, Guid shelfId, int version, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        var shelf = await db.Shelves.FromSqlInterpolated($"SELECT * FROM shelves WHERE id = {shelfId} FOR UPDATE").FirstOrDefaultAsync(ct)
+                    ?? throw ApiException.NotFound("Không tìm thấy kệ.");
+        RequireTl(user, shelf.WarehouseId);
+        if (shelf.Version != version)
+            throw ApiException.Conflict(ErrorCodes.VersionConflict, "Kệ vừa được người khác sửa. Tải bản mới để đối chiếu.", new { current = ToDto(shelf) });
+        var locations = await db.Locations.Where(l => l.ShelfId == shelf.Id).ToListAsync(ct);
+        var ids = locations.Select(l => l.Id).ToArray();
+        var occupancy = await LockOccupancyAsync(ids, ct);
+        var busy = occupancy.Where(o => o.OccupiedSlots > 0).Select(o => locations.First(l => l.Id == o.LocationId).Code).ToList();
+        if (busy.Count > 0)
+            throw ApiException.Conflict(ErrorCodes.LocationOccupied, "Kệ còn hàng ở các vị trí; xử lý hàng trước khi xóa kệ.", new { locations = busy });
+        if (ids.Length > 0 && await HasHistoryAsync(ids, ct))
+            throw ApiException.Conflict(ErrorCodes.ShelfInUse,
+                "Kệ đã có phiếu hoặc lịch sử tồn kho nên không xóa được. Hãy chuyển kệ sang Ngừng sử dụng.", new { shelf = shelf.Code });
+
+        var now = clock.GetUtcNow();
+        var seq = await NextSeqAsync(shelf.WarehouseId, ct);
+        foreach (var l in locations)
+            db.CatalogTombstones.Add(new CatalogTombstone { WarehouseId = shelf.WarehouseId, EntityType = TombstoneTypes.Location, EntityId = l.Id, ChangeSeq = seq, DeletedAt = now });
+        db.CatalogTombstones.Add(new CatalogTombstone { WarehouseId = shelf.WarehouseId, EntityType = TombstoneTypes.Shelf, EntityId = shelf.Id, ChangeSeq = seq, DeletedAt = now });
+        db.LocationProductRules.RemoveRange(await db.LocationProductRules.Where(r => ids.Contains(r.LocationId)).ToListAsync(ct));
+        db.LocationOccupancies.RemoveRange(occupancy);
+        db.Locations.RemoveRange(locations);
+        db.Shelves.Remove(shelf);
+        Audit(shelf.WarehouseId, "SHELF", shelf.Id, "DELETE", user, now, new { shelf.Code, shelf.Name, locations = locations.Select(l => l.Code).ToList() });
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+    }
+
+    private async Task<bool> HasHistoryAsync(Guid[] ids, CancellationToken ct) =>
+        await db.BoxStates.AnyAsync(x => x.CurrentLocationId != null && ids.Contains(x.CurrentLocationId.Value), ct) ||
+        await db.ReceiptLines.AnyAsync(x => (x.SourceLocationId != null && ids.Contains(x.SourceLocationId.Value)) ||
+                                            (x.DestinationLocationId != null && ids.Contains(x.DestinationLocationId.Value)), ct) ||
+        await db.StockMovements.AnyAsync(x => x.LocationId != null && ids.Contains(x.LocationId.Value), ct) ||
+        await db.ReconciliationRuns.AnyAsync(x => x.LocationId != null && ids.Contains(x.LocationId.Value), ct) ||
+        await db.ReconciliationItems.AnyAsync(x => x.LocationId != null && ids.Contains(x.LocationId.Value), ct);
 
     public async Task<LocationDto> CreateLocationAsync(UserContext user, Guid shelfId, CreateLocationRequest req, CancellationToken ct)
     {

@@ -18,8 +18,12 @@ public sealed record UserContext(
     string Username,
     string DisplayName,
     string EmployeeCode,
-    IReadOnlyDictionary<Guid, string> Roles)
+    IReadOnlyDictionary<Guid, string> Roles,
+    bool IsAdmin = false)
 {
+    /// <summary>Xem/quản lý dữ liệu kho trên web: TEAM_LEADER của kho (quản trị hệ thống được coi là TEAM_LEADER mọi kho).</summary>
+    public bool CanManage(Guid warehouseId) => IsTeamLeader(warehouseId);
+
     public bool IsTeamLeader(Guid warehouseId) => Roles.TryGetValue(warehouseId, out var r) && r == Sanova.Core.Roles.TeamLeader;
     public bool IsEmployee(Guid warehouseId) => Roles.TryGetValue(warehouseId, out var r) && r == Sanova.Core.Roles.Employee;
     public bool HasAccess(Guid warehouseId) => Roles.ContainsKey(warehouseId);
@@ -40,11 +44,15 @@ public sealed class CurrentUser(IHttpContextAccessor http, SanovaDbContext db)
 
         var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId, ct)
                    ?? throw new ApiException(StatusCodes.Status401Unauthorized, ErrorCodes.Unauthenticated, "Cần đăng nhập.");
-        var roles = await db.UserWarehouseRoles.AsNoTracking()
-            .Where(r => r.UserId == userId)
-            .Join(db.Warehouses.Where(w => w.Active), r => r.WarehouseId, w => w.Id, (r, w) => r)
-            .ToDictionaryAsync(r => r.WarehouseId, r => r.Role, ct);
-        _cached = new UserContext(userId, sessionId, user.Username, user.DisplayName, user.EmployeeCode, roles);
+        // Quản trị hệ thống: quyền TEAM_LEADER ở mọi kho đang hoạt động (xem phiếu, báo cáo, đối soát, quản lý kệ).
+        // Không có quyền EMPLOYEE nên không tạo được phiếu kho (tách tài khoản quản trị khỏi tác nghiệp).
+        var roles = user.IsAdmin
+            ? await db.Warehouses.AsNoTracking().Where(w => w.Active).ToDictionaryAsync(w => w.Id, _ => Sanova.Core.Roles.TeamLeader, ct)
+            : await db.UserWarehouseRoles.AsNoTracking()
+                .Where(r => r.UserId == userId)
+                .Join(db.Warehouses.Where(w => w.Active), r => r.WarehouseId, w => w.Id, (r, w) => r)
+                .ToDictionaryAsync(r => r.WarehouseId, r => r.Role, ct);
+        _cached = new UserContext(userId, sessionId, user.Username, user.DisplayName, user.EmployeeCode, roles, user.IsAdmin);
         return _cached;
     }
 
@@ -54,6 +62,22 @@ public sealed class CurrentUser(IHttpContextAccessor http, SanovaDbContext db)
         var u = await GetAsync(ct);
         if (!u.Roles.TryGetValue(warehouseId, out var r) || (role is not null && r != role))
             throw ApiException.Forbidden();
+        return u;
+    }
+
+    /// <summary>Chỉ quản trị hệ thống (web quản trị: sản phẩm, tài khoản, nhật ký).</summary>
+    public async Task<UserContext> RequireAdminAsync(CancellationToken ct)
+    {
+        var u = await GetAsync(ct);
+        if (!u.IsAdmin) throw ApiException.Forbidden("Chức năng chỉ dành cho quản trị hệ thống.");
+        return u;
+    }
+
+    /// <summary>TEAM_LEADER của kho hoặc quản trị hệ thống.</summary>
+    public async Task<UserContext> RequireManagerAsync(Guid warehouseId, CancellationToken ct)
+    {
+        var u = await GetAsync(ct);
+        if (!u.CanManage(warehouseId)) throw ApiException.Forbidden();
         return u;
     }
 }
@@ -90,7 +114,7 @@ public sealed class TokenService(IOptions<AuthOptions> options, TimeProvider clo
 
 public sealed record LoginRequest(string Username, string Password, string DeviceId, string? DeviceName);
 public sealed record RefreshRequest(string RefreshToken, string DeviceId);
-public sealed record UserDto(Guid Id, string Username, string EmployeeCode, string DisplayName);
+public sealed record UserDto(Guid Id, string Username, string EmployeeCode, string DisplayName, bool IsAdmin = false);
 public sealed record WarehouseAccessDto(Guid Id, string Code, string Name, string Role, string BusinessTimeZone, DateOnly? LedgerStartDate);
 public sealed record SessionResponse(
     string AccessToken,
@@ -130,10 +154,14 @@ public sealed class AuthService(
         if (user is null)
         {
             // Không tiết lộ tài khoản có tồn tại hay không.
+            await AuditAsync(null, username, "LOGIN_FAILED", "UNKNOWN_USER", req.DeviceName, ct);
             throw new ApiException(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials, "Tên đăng nhập hoặc mật khẩu không đúng.");
         }
         if (!user.Active || user.Locked)
+        {
+            await AuditAsync(user, user.Username, "LOGIN_FAILED", "ACCOUNT_LOCKED", req.DeviceName, ct);
             throw new ApiException(StatusCodes.Status403Forbidden, ErrorCodes.AccountLocked, "Tài khoản đã bị khóa. Liên hệ quản lý kho.");
+        }
         if (user.LockoutUntil is { } until && until > now)
             throw new ApiException(StatusCodes.Status403Forbidden, ErrorCodes.AccountTemporarilyLocked,
                 "Đăng nhập sai quá nhiều lần. Thử lại sau.", new { retryAfter = until });
@@ -147,6 +175,7 @@ public sealed class AuthService(
                 user.LockoutUntil = now.AddMinutes(_o.LockoutMinutes);
                 user.FailedLoginCount = 0;
             }
+            AddAudit(user, user.Username, "LOGIN_FAILED", "INVALID_PASSWORD", req.DeviceName);
             await db.SaveChangesAsync(ct);
             log.LogWarning("Failed login for user {UserId}", user.Id);
             throw new ApiException(StatusCodes.Status401Unauthorized, ErrorCodes.InvalidCredentials, "Tên đăng nhập hoặc mật khẩu không đúng.");
@@ -172,6 +201,7 @@ public sealed class AuthService(
             RefreshExpiresAt = now.AddDays(_o.RefreshTokenDays),
         };
         db.UserSessions.Add(session);
+        AddAudit(user, user.Username, "LOGIN", "OK", session.DeviceName);
         await db.SaveChangesAsync(ct);
         log.LogInformation("User {UserId} logged in on session {SessionId}", user.Id, session.Id);
         return Build(user, session, refresh, warehouses, now);
@@ -217,13 +247,38 @@ public sealed class AuthService(
         return new MeResponse(ToDto(user), await LoadWarehousesAsync(userId, ct), now.AddHours(_o.OfflineGrantHours), now);
     }
 
-    private async Task<List<WarehouseAccessDto>> LoadWarehousesAsync(Guid userId, CancellationToken ct) =>
-        await (from r in db.UserWarehouseRoles.AsNoTracking()
-               join w in db.Warehouses.AsNoTracking() on r.WarehouseId equals w.Id
-               where r.UserId == userId && w.Active
-               orderby w.Code
-               select new WarehouseAccessDto(w.Id, w.Code, w.Name, r.Role, w.BusinessTimeZone, w.LedgerStartDate))
+    private async Task<List<WarehouseAccessDto>> LoadWarehousesAsync(Guid userId, CancellationToken ct)
+    {
+        // Quản trị hệ thống thấy mọi kho với vai trò TEAM_LEADER (Android chỉ biết hai vai trò EMPLOYEE/TEAM_LEADER).
+        if (await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsAdmin, ct))
+            return await db.Warehouses.AsNoTracking().Where(w => w.Active).OrderBy(w => w.Code)
+                .Select(w => new WarehouseAccessDto(w.Id, w.Code, w.Name, Sanova.Core.Roles.TeamLeader, w.BusinessTimeZone, w.LedgerStartDate))
+                .ToListAsync(ct);
+        return await (from r in db.UserWarehouseRoles.AsNoTracking()
+                      join w in db.Warehouses.AsNoTracking() on r.WarehouseId equals w.Id
+                      where r.UserId == userId && w.Active
+                      orderby w.Code
+                      select new WarehouseAccessDto(w.Id, w.Code, w.Name, r.Role, w.BusinessTimeZone, w.LedgerStartDate))
             .ToListAsync(ct);
+    }
+
+    /// <summary>Nhật ký đăng nhập: chỉ tên đăng nhập, thiết bị và kết quả; không ghi mật khẩu/token.</summary>
+    private void AddAudit(AppUser? user, string username, string action, string result, string? device)
+    {
+        var name = username.Length > 64 ? username[..64] : username;
+        db.AdminAuditLogs.Add(new AdminAuditLog
+        {
+            At = clock.GetUtcNow(), ActorId = user?.Id, ActorName = user?.DisplayName ?? name, Action = action, EntityType = "SESSION",
+            EntityId = user?.Id.ToString(), EntityLabel = name, Result = result == "OK" ? "OK" : "FAILED",
+            DetailJson = Json.Serialize(new { reason = result == "OK" ? null : result, device = device is { Length: > 128 } d ? d[..128] : device }),
+        });
+    }
+
+    private async Task AuditAsync(AppUser? user, string username, string action, string result, string? device, CancellationToken ct)
+    {
+        AddAudit(user, username, action, result, device);
+        await db.SaveChangesAsync(ct);
+    }
 
     private SessionResponse Build(AppUser user, UserSession session, string refresh, List<WarehouseAccessDto> warehouses, DateTimeOffset now)
     {
@@ -232,7 +287,7 @@ public sealed class AuthService(
             now.AddHours(_o.OfflineGrantHours), ToDto(user), warehouses, now);
     }
 
-    private static UserDto ToDto(AppUser u) => new(u.Id, u.Username, u.EmployeeCode, u.DisplayName);
+    private static UserDto ToDto(AppUser u) => new(u.Id, u.Username, u.EmployeeCode, u.DisplayName, u.IsAdmin);
 }
 
 public static class AuthEndpoints

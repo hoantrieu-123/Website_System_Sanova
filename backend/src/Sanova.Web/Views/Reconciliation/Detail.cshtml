@@ -1,0 +1,105 @@
+@model ReconDetailViewModel
+@{
+    var r = Model.Run;
+    var tz = Web.TimeZone;
+    ViewData["Title"] = "Đối soát";
+    var filter = Model.ResultFilter;
+    var open = r.Items.Where(i => i.Result != "MATCHED").ToList();
+    var visible = r.Items.Where(i => filter is null || i.Result == filter).ToList();
+    var visibleIds = visible.Select(i => i.Id).ToHashSet();
+    (string? Value, string Label)[] filters = [(null, "Tất cả kết quả"), ("MISMATCH", "Chênh lệch"), ("INSUFFICIENT_DATA", "Chưa đủ dữ liệu"), ("MATCHED", "Khớp")];
+    var index = 0;
+}
+<a class="back-link t-small" href="/reconciliation">@Icons.Svg("arrow-left", 16) Đối soát</a>
+<form method="post" asp-antiforgery="true" action="@Query.Build($"/reconciliation/{r.Id}", ("result", filter))" class="page-stack" data-dirty-guard>
+    <input type="hidden" name="Version" value="@r.Version">
+    <div class="page-head">
+        <div>
+            <h1 class="t-tile">Đối soát @Fmt.Day(r.From) – @Fmt.Day(r.To)</h1>
+            <div class="meta t-small"><span>Tạo bởi @r.CreatedByName lúc @Fmt.DateTime(r.CreatedAt, tz) · mốc dữ liệu #@r.Watermark@(r.SavedAt is null ? "" : $" · lưu ghi chú {Fmt.DateTime(r.SavedAt, tz)} ({r.SavedByName})")</span></div>
+        </div>
+        <div class="actions">
+            <a class="btn" href="/reconciliation/@r.Id/export">@Icons.Svg("download", 18) Xuất file</a>
+            @if (open.Count > 0) { <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Lưu ghi chú</button> }
+        </div>
+    </div>
+
+    @if (Model.Error is not null)
+    {
+        <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.Error</div></div>
+    }
+    @if (!r.ScopeComplete)
+    {
+        <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">Phạm vi chưa đủ dữ liệu (thiếu tồn đầu kỳ hoặc trước mốc sổ). Các số không có căn cứ được để trống, không phải 0.</div></div>
+    }
+
+    <div class="stats">
+        <div class="card stat"><div class="label t-small">Khớp</div><div class="value"><span class="t-tile num">@Fmt.Num(r.MatchedCount)</span></div></div>
+        <div class="card stat"><div class="label t-small">Chênh lệch</div><div class="value"><span class="t-tile num">@Fmt.Num(r.MismatchCount)</span></div></div>
+        <div class="card stat"><div class="label t-small">Chưa đủ dữ liệu</div><div class="value"><span class="t-tile num">@Fmt.Num(r.InsufficientCount)</span></div></div>
+        <div class="card stat"><div class="label t-small">Trạng thái</div><div class="value t-promo-em">@(r.Status == "SAVED" ? "Đã lưu" : "Nháp")</div><div class="hint t-caption">Phiên bản @r.Version</div></div>
+    </div>
+
+    <section class="card">
+        <div class="card-head"><h2 class="t-promo-em">Kết quả</h2></div>
+        <nav class="tabs t-small" aria-label="Lọc kết quả">
+            @foreach (var (value, label) in filters)
+            {
+                <a class="tab" href="@Query.Build($"/reconciliation/{r.Id}", ("result", value))" aria-current="@(filter == value ? "page" : null)">@label</a>
+            }
+        </nav>
+        @if (visible.Count == 0)
+        {
+            <div class="empty"><div class="t-body-em">Không có dòng phù hợp</div></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data t-small">
+                    <thead><tr><th>Đối tượng</th><th class="r">Số sổ</th><th class="r">Số tính</th><th class="r">Chênh lệch</th><th>Kết quả</th><th>Ghi chú đối soát</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in visible)
+                        {
+                            var (label, tone) = Fmt.ReconResult(i.Result);
+                            <tr>
+                                <td>
+                                    <b>@Fmt.ReconKind(i.Kind)</b>
+                                    <span class="sub">
+                                        @if (i.BoxId is { } bid) { <a href="/boxes/@bid">@i.BoxCode</a> } else { @i.BoxCode }
+                                        @if (i.LocationCode is not null) { <text> · @i.LocationCode</text> }
+                                        @if (i.ReceiptId is { } rid) { <text> · </text><a href="/receipts/@rid">@i.ReceiptNumber</a> }
+                                    </span>
+                                    <span class="sub">@i.Detail</span>
+                                </td>
+                                <td class="r">@Fmt.Num(i.ReferencePcs, "—")</td>
+                                <td class="r">@Fmt.Num(i.ComputedPcs, "—")</td>
+                                <td class="r strong">@(i.DeltaPcs is null ? "—" : Fmt.Signed(i.DeltaPcs.Value))</td>
+                                <td><span class="badge @tone">@label</span></td>
+                                <td class="notes-cell">
+                                    @if (i.Result == "MATCHED") { <span class="sub">—</span> }
+                                    else
+                                    {
+                                        <input type="hidden" name="Notes[@index].ItemId" value="@i.Id">
+                                        <input class="input sm" name="Notes[@index].Cause" value="@i.Cause" placeholder="Nguyên nhân" aria-label="Nguyên nhân" maxlength="500">
+                                        <input class="input sm" name="Notes[@index].Note" value="@i.Note" placeholder="Ghi chú" aria-label="Ghi chú" maxlength="1000">
+                                        <input class="input sm" name="Notes[@index].Resolution" value="@i.Resolution" placeholder="Hướng xử lý (bằng phiếu trên app)" aria-label="Hướng xử lý" maxlength="500">
+                                        index++;
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @* Dòng đang bị lọc ẩn vẫn gửi ghi chú hiện có để không bị xóa khi lưu. *@
+        @foreach (var i in open.Where(i => !visibleIds.Contains(i.Id)))
+        {
+            <input type="hidden" name="Notes[@index].ItemId" value="@i.Id">
+            <input type="hidden" name="Notes[@index].Cause" value="@i.Cause">
+            <input type="hidden" name="Notes[@index].Note" value="@i.Note">
+            <input type="hidden" name="Notes[@index].Resolution" value="@i.Resolution">
+            index++;
+        }
+    </section>
+</form>

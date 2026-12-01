@@ -1,0 +1,215 @@
+@model ShelfDetailViewModel
+@{
+    var s = Model.Shelf;
+    var w = Web.Warehouse!;
+    ViewData["Title"] = "Chi tiết kệ";
+    var activeTiers = s.Tiers.Count(t => t.Active);
+    string Invalid(string field) => Model.Errors.Of(field) is null ? "" : "invalid";
+}
+<a class="back-link t-small no-print" href="/shelves">@Icons.Svg("arrow-left", 16) Kho và kệ</a>
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Kệ @s.Code</h1>
+        <div class="meta t-small">
+            <span>@s.Name · Kho @w.Code · cập nhật @Fmt.DateTime(s.UpdatedAt, w.BusinessTimeZone)</span>
+            @if (s.Active) { <span class="badge ok">Đang sử dụng</span> } else { <span class="badge mute">Ngưng sử dụng</span> }
+        </div>
+    </div>
+    <div class="actions">
+        @if (activeTiers > 0)
+        {
+            <a class="btn sm" href="/shelves/@s.Id/labels">@Icons.Svg("printer", 16) In nhãn QR</a>
+        }
+        <a class="btn sm" href="/shelves/@s.Id/edit">@Icons.Svg("pencil", 16) Sửa kệ</a>
+        <a class="btn sm danger" href="/shelves/@s.Id/delete">@Icons.Svg("trash", 16) Xóa kệ</a>
+        <a class="btn sm primary" href="/shelves/@s.Id/tiers/new">@Icons.Svg("plus", 16) Thêm tầng</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <div class="label t-small">Tầng đang dùng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(activeTiers)</span><span class="unit t-promo">tầng</span></div>
+        <div class="hint t-caption">@s.Tiers.Count tầng đã tạo</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Chỗ đã dùng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(s.OccupiedSlots)</span><span class="unit t-promo">/ @Fmt.Num(s.CapacitySlots)</span></div>
+        <div class="hint t-caption">@Fmt.Pct(s.OccupiedSlots, s.CapacitySlots) sức chứa box</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Box trên kệ</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(s.Boxes)</span><span class="unit t-promo">box</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">PCS thực tế</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(s.Pcs)</span><span class="unit t-promo">PCS</span></div>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Các tầng</h2>
+        </div>
+    </div>
+    @if (s.Tiers.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("shelf", 28)<div class="t-body-em">Kệ chưa có tầng</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Vị trí</th><th>Tầng</th><th>Chỗ dùng / sức chứa</th><th class="r">Box</th><th class="r">PCS</th><th>Sản phẩm cho phép</th><th>Đang lưu</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var t in s.Tiers)
+                    {
+                        <tr>
+                            <td class="mono strong">@t.Code</td>
+                            <td>@t.TierName<span class="sub">Mã tầng @t.TierCode</span></td>
+                            <td>
+                                <div class="usage-top t-caption"><span>@Fmt.Num(t.OccupiedSlots) / @Fmt.Num(t.CapacitySlots) chỗ</span></div>
+                                <partial name="_UsageBar" model="new UsageModel(t.OccupiedSlots, t.CapacitySlots)" />
+                            </td>
+                            <td class="r">@Fmt.Num(t.Boxes)</td>
+                            <td class="r">@Fmt.Num(t.Pcs)</td>
+                            <td>
+                                @if (t.AllowedProductIds.Count == 0) { <span class="sub">Mọi sản phẩm</span> }
+                                @foreach (var p in t.AllowedProductIds) { <span class="chip">@Model.ProductCode(p)</span> }
+                            </td>
+                            <td>
+                                @if (t.ProductCodes.Count == 0) { <span class="sub">Trống</span> }
+                                @foreach (var p in t.ProductCodes) { <span class="chip">@p</span> }
+                            </td>
+                            <td>@if (t.Active) { <span class="badge ok">Đang dùng</span> } else { <span class="badge mute">Ngưng</span> }</td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn sm" href="/shelves/@s.Id/tiers/@t.Id/edit">Sửa</a>
+                                    <a class="btn sm icon-only" href="/shelves/@s.Id/labels?tier=@t.Id" aria-label="Nhãn QR @t.Code" title="Nhãn QR">@Icons.Svg("qr", 16)</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Overlay {
+    @if (Model.EditForm is { } ef)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/shelves/@s.Id/edit" data-dirty-guard role="dialog" aria-modal="true" aria-labelledby="et">
+                <div class="modal-head"><h2 class="t-subhead" id="et">Sửa kệ @s.Code</h2></div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <input type="hidden" name="Version" value="@ef.Version">
+                <div class="field"><label for="ec">Mã kệ</label><input id="ec" value="@s.Code" disabled><span class="help">Cố định sau khi tạo.</span></div>
+                <div class="field @Invalid("name")">
+                    <label for="en">Tên kệ</label>
+                    <input id="en" name="Name" value="@ef.Name" maxlength="64" autocomplete="off">
+                    @if (Model.Errors.Of("name") is { } e1) { <span class="err-text">@e1</span> }
+                </div>
+                <label class="check t-small">
+                    <input type="checkbox" name="Active" value="true" checked="@ef.Active">
+                    <input type="hidden" name="Active" value="false">
+                    <span>Đang sử dụng</span>
+                </label>
+                @if (s.Active && s.OccupiedSlots > 0)
+                {
+                    <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">Kệ còn @Fmt.Num(s.OccupiedSlots) chỗ đang chứa box; máy chủ sẽ từ chối ngưng sử dụng cho tới khi chuyển hết hàng.</div></div>
+                }
+                <div class="modal-foot">
+                    <a class="btn plain" href="/shelves/@s.Id" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Lưu</button>
+                </div>
+            </form>
+        </div>
+    }
+    else if (Model.TierForm is { } tf)
+    {
+        var editing = Model.EditingTier;
+        var action = editing is null ? $"/shelves/{s.Id}/tiers/new" : $"/shelves/{s.Id}/tiers/{editing.Id}/edit";
+        <div class="modal-backdrop">
+            <form class="modal wide" method="post" asp-antiforgery="true" action="@action" data-dirty-guard role="dialog" aria-modal="true" aria-labelledby="tt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="tt">@(editing is null ? $"Thêm tầng cho kệ {s.Code}" : $"Sửa {editing.Code}")</h2>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <input type="hidden" name="Version" value="@tf.Version">
+                <div class="form-grid">
+                    <div class="field @Invalid("tierCode")">
+                        <label for="tc">Mã tầng</label>
+                        <input id="tc" name="TierCode" value="@tf.TierCode" disabled="@(editing is not null)" maxlength="16" autocomplete="off">
+                        @if (Model.Errors.Of("tierCode") is { } e2) { <span class="err-text">@e2</span> }
+                        else { <span class="help">@(editing is null ? $"Mã vị trí sẽ là {s.Code}-L{tf.TierCode}." : $"Vị trí {editing.Code} — cố định.")</span> }
+                    </div>
+                    <div class="field @Invalid("tierName")">
+                        <label for="tn">Tên tầng</label>
+                        <input id="tn" name="TierName" value="@tf.TierName" maxlength="64" autocomplete="off">
+                        @if (Model.Errors.Of("tierName") is { } e3) { <span class="err-text">@e3</span> }
+                    </div>
+                    <div class="field @Invalid("capacitySlots")">
+                        <label for="tcap">Sức chứa (chỗ box)</label>
+                        <input id="tcap" name="Capacity" value="@tf.Capacity" inputmode="numeric" class="num">
+                        @if (Model.Errors.Of("capacitySlots") is { } e4) { <span class="err-text">@e4</span> }
+                        else if (editing is not null) { <span class="help">Đang dùng @editing.OccupiedSlots chỗ.</span> }
+                    </div>
+                    @if (editing is not null)
+                    {
+                        <div class="field @Invalid("active")">
+                            <span class="label">Trạng thái</span>
+                            <label class="check t-small">
+                                <input type="checkbox" name="Active" value="true" checked="@tf.Active">
+                                <input type="hidden" name="Active" value="false">
+                                <span>Đang sử dụng</span>
+                            </label>
+                            @if (Model.Errors.Of("active") is { } e5) { <span class="err-text">@e5</span> }
+                        </div>
+                    }
+                    <fieldset class="field full">
+                        <legend class="label">Sản phẩm được phép</legend>
+                        <div class="checks t-small">
+                            @foreach (var p in Model.Products.Where(p => p.Active || tf.Allowed.Contains(p.Id)))
+                            {
+                                <label class="check"><input type="checkbox" name="Allowed" value="@p.Id" checked="@tf.Allowed.Contains(p.Id)"> @p.CanonicalCode</label>
+                            }
+                        </div>
+                        <span class="help">Không chọn sản phẩm nào = tầng nhận mọi sản phẩm.</span>
+                    </fieldset>
+                </div>
+                <div class="modal-foot">
+                    <a class="btn plain" href="/shelves/@s.Id" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Lưu</button>
+                </div>
+            </form>
+        </div>
+    }
+    else if (Model.ConfirmDelete)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/shelves/@s.Id/delete" role="dialog" aria-modal="true" aria-labelledby="dt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="dt">Xóa kệ @s.Code?</h2>
+                    <p class="t-small">Chỉ xóa được kệ chưa từng có hàng hay phiếu. Kệ đã phát sinh dữ liệu: máy chủ sẽ từ chối để giữ lịch sử — khi đó hãy chọn "Sửa kệ" và ngưng sử dụng.</p>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <input type="hidden" name="version" value="@s.Version">
+                <div class="modal-foot">
+                    <a class="btn plain" href="/shelves/@s.Id" data-cancel>Hủy</a>
+                    <button class="btn primary danger" type="submit" data-busy-text="Đang xóa…">Xóa kệ</button>
+                </div>
+            </form>
+        </div>
+    }
+}

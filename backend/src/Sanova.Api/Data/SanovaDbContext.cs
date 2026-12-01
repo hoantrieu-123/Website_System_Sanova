@@ -30,6 +30,8 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
     public DbSet<WarehouseChangeCounter> WarehouseChangeCounters => Set<WarehouseChangeCounter>();
     public DbSet<ReceiptNumberCounter> ReceiptNumberCounters => Set<ReceiptNumberCounter>();
     public DbSet<CatalogAuditLog> CatalogAuditLogs => Set<CatalogAuditLog>();
+    public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
+    public DbSet<CatalogTombstone> CatalogTombstones => Set<CatalogTombstone>();
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
     public DbSet<ReconciliationItem> ReconciliationItems => Set<ReconciliationItem>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
@@ -55,6 +57,7 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
             e.Property(x => x.DisplayName).HasMaxLength(128);
             e.HasIndex(x => x.Username).IsUnique();
             e.HasIndex(x => x.EmployeeCode).IsUnique();
+            e.Property(x => x.Version).HasDefaultValue(1).IsConcurrencyToken();
         });
 
         b.Entity<UserWarehouseRole>(e =>
@@ -84,7 +87,24 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
             e.HasIndex(x => x.CanonicalCode).IsUnique();
             e.HasIndex(x => x.BoxPrefix).IsUnique();
             e.HasIndex(x => x.ShortCode).IsUnique();
+            e.Property(x => x.Version).HasDefaultValue(1).IsConcurrencyToken();
             e.ToTable(t => t.HasCheckConstraint("ck_products_default_pack_size", "default_pack_size > 0"));
+        });
+
+        b.Entity<AdminAuditLog>(e =>
+        {
+            e.ToTable("admin_audit_log");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityAlwaysColumn();
+            e.Property(x => x.ActorName).HasMaxLength(128);
+            e.Property(x => x.Action).HasMaxLength(48);
+            e.Property(x => x.EntityType).HasMaxLength(32);
+            e.Property(x => x.EntityId).HasMaxLength(64);
+            e.Property(x => x.EntityLabel).HasMaxLength(128);
+            e.Property(x => x.Result).HasMaxLength(16);
+            e.Property(x => x.DetailJson).HasColumnType("jsonb");
+            e.HasIndex(x => x.At);
+            e.HasIndex(x => new { x.EntityType, x.At });
         });
 
         b.Entity<ProductAlias>(e =>
@@ -295,6 +315,15 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
         {
             e.HasKey(x => new { x.WarehouseId, x.Type, x.Year });
             e.Property(x => x.Type).HasMaxLength(16);
+        });
+
+        b.Entity<CatalogTombstone>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).UseIdentityAlwaysColumn();
+            e.Property(x => x.EntityType).HasMaxLength(16);
+            e.HasIndex(x => new { x.WarehouseId, x.ChangeSeq });
+            e.HasOne<Warehouse>().WithMany().HasForeignKey(x => x.WarehouseId);
         });
 
         b.Entity<CatalogAuditLog>(e =>

@@ -1,0 +1,139 @@
+@model ProductsViewModel
+@{
+    ViewData["Title"] = "Sản phẩm";
+    var tz = Web.TimeZone;
+    var rows = Model.Products.Where(p => Model.Status == "all" || (Model.Status == "active") == p.Active).ToList();
+    var statusQs = Model.Status == "all" ? "" : "?status=" + Model.Status;
+    var f = Model.Form;
+    var editing = Model.Editing;
+    string Invalid(string field) => Model.Errors.Of(field) is null ? "" : "invalid";
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Danh mục sản phẩm</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="/products/new@(statusQs)">@Icons.Svg("plus", 18) Thêm sản phẩm</a></div>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Sản phẩm</h2>
+        </div>
+        <form method="get" action="/products">
+            <label class="sr-only" for="ps">Lọc trạng thái</label>
+            <select id="ps" class="input sm" name="status" data-autosubmit>
+                <option value="all" selected="@(Model.Status == "all")">Tất cả trạng thái</option>
+                <option value="active" selected="@(Model.Status == "active")">Đang sử dụng</option>
+                <option value="inactive" selected="@(Model.Status == "inactive")">Ngưng sử dụng</option>
+            </select>
+            <noscript><button class="btn sm" type="submit">Lọc</button></noscript>
+        </form>
+    </div>
+    @if (rows.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("package", 28)<div class="t-body-em">Chưa có sản phẩm nào</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Sản phẩm</th><th>Tiền tố box</th><th>Mã ngắn</th><th class="r">Quy cách mặc định</th><th class="r">Box trên kệ (mọi kho)</th><th>Trạng thái</th><th>Cập nhật</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var p in rows)
+                    {
+                        <tr>
+                            <td><partial name="_ProductCell" model="new ProductCellModel(p.CanonicalCode, p.Name)" /></td>
+                            <td class="mono">@p.BoxPrefix</td>
+                            <td class="mono">@p.ShortCode</td>
+                            <td class="r">@Fmt.Num(p.DefaultPackSize) PCS / box</td>
+                            <td class="r">@Fmt.Num(p.BoxesInStock)<span class="sub">@Fmt.Num(p.PcsInStock) PCS</span></td>
+                            <td>@if (p.Active) { <span class="badge ok">Đang sử dụng</span> } else { <span class="badge mute">Ngưng sử dụng</span> }</td>
+                            <td>@(p.UpdatedAt is null ? "Từ dữ liệu gốc" : Fmt.DateTime(p.UpdatedAt, tz))<span class="sub">Phiên bản @p.Version</span></td>
+                            <td><div class="row-actions"><a class="btn sm" href="/products/@p.Id/edit@(statusQs)">Sửa</a></div></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Overlay {
+    @if (f is not null)
+    {
+        var action = editing is null ? $"/products/new{statusQs}" : $"/products/{editing.Id}/edit{statusQs}";
+        var packChanged = editing is not null && int.TryParse(f.DefaultPackSize, out var pk) && pk != editing.DefaultPackSize;
+        <div class="modal-backdrop">
+            <form class="modal" method="post" asp-antiforgery="true" action="@action" data-dirty-guard aria-labelledby="mt" role="dialog" aria-modal="true">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="mt">@(editing is null ? "Thêm sản phẩm" : $"Sửa sản phẩm {editing.CanonicalCode}")</h2>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                @if (Model.AskDeactivate && editing is not null)
+                {
+                    <div class="callout warn t-small" role="alert">
+                        @Icons.Svg("alert", 18)
+                        <div class="grow">
+                            <b>Ngưng sử dụng @editing.CanonicalCode?</b> App Android sẽ không nhập mới được sản phẩm này. @Fmt.Num(editing.BoxesInStock) box
+                            (@Fmt.Num(editing.PcsInStock) PCS) đang tồn vẫn xuất, điều chuyển, hoàn bình thường; lịch sử giữ nguyên. Có thể dùng lại bất cứ lúc nào.
+                        </div>
+                    </div>
+                    <input type="hidden" name="Confirmed" value="true">
+                }
+                <input type="hidden" name="Version" value="@f.Version">
+                <div class="form-grid">
+                    <div class="field @Invalid("canonicalCode")">
+                        <label for="pc">Mã sản phẩm</label>
+                        <input id="pc" name="CanonicalCode" value="@f.CanonicalCode" disabled="@(editing is not null)" maxlength="32" autocomplete="off">
+                        @if (Model.Errors.Of("canonicalCode") is { } e1) { <span class="err-text">@e1</span> } else { <span class="help">@(editing is null ? "Ví dụ ROSE" : "Không sửa sau khi tạo.")</span> }
+                    </div>
+                    <div class="field @Invalid("name")">
+                        <label for="pn">Tên sản phẩm</label>
+                        <input id="pn" name="Name" value="@f.Name" maxlength="128" autocomplete="off">
+                        @if (Model.Errors.Of("name") is { } e2) { <span class="err-text">@e2</span> }
+                    </div>
+                    <div class="field @Invalid("boxPrefix")">
+                        <label for="pb">Tiền tố box</label>
+                        <input id="pb" name="BoxPrefix" value="@f.BoxPrefix" disabled="@(editing is not null)" maxlength="4" autocomplete="off">
+                        @if (Model.Errors.Of("boxPrefix") is { } e3) { <span class="err-text">@e3</span> } else { <span class="help">@(editing is null ? "1–4 chữ cái, không trùng sản phẩm khác." : "Đã in trên QR/box; không sửa.")</span> }
+                    </div>
+                    <div class="field @Invalid("shortCode")">
+                        <label for="psc">Mã ngắn</label>
+                        <input id="psc" name="ShortCode" value="@f.ShortCode" disabled="@(editing is not null)" maxlength="4" autocomplete="off">
+                        @if (Model.Errors.Of("shortCode") is { } e4) { <span class="err-text">@e4</span> } else { <span class="help">1–4 ký tự, dùng khi gõ tắt trên app.</span> }
+                    </div>
+                    <div class="field @Invalid("defaultPackSize")">
+                        <label for="pk">Quy cách mặc định (PCS / box)</label>
+                        <input id="pk" name="DefaultPackSize" value="@f.DefaultPackSize" inputmode="numeric" class="num">
+                        @if (Model.Errors.Of("defaultPackSize") is { } e5) { <span class="err-text">@e5</span> }
+                    </div>
+                    <div class="field @Invalid("sortOrder")">
+                        <label for="po">Thứ tự hiển thị</label>
+                        <input id="po" name="SortOrder" value="@f.SortOrder" inputmode="numeric" class="num">
+                        @if (Model.Errors.Of("sortOrder") is { } e6) { <span class="err-text">@e6</span> } else { <span class="help">Để trống: xếp cuối danh sách.</span> }
+                    </div>
+                    @if (editing is not null)
+                    {
+                        <label class="check full t-small">
+                            <input type="checkbox" name="Active" value="true" checked="@f.Active">
+                            <input type="hidden" name="Active" value="false">
+                            <span>Đang sử dụng</span>
+                        </label>
+                    }
+                </div>
+                @if (packChanged)
+                {
+                    <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">Quy cách mới chỉ áp dụng cho box nhập sau khi lưu. @Fmt.Num(editing!.BoxesInStock) box đang tồn và các phiếu cũ giữ nguyên quy cách đã ghi.</div></div>
+                }
+                <div class="modal-foot">
+                    <a class="btn plain" href="/products@(statusQs)" data-cancel>Hủy</a>
+                    <button class="btn primary @(Model.AskDeactivate ? "danger" : "")" type="submit" data-busy-text="Đang lưu…">@(Model.AskDeactivate ? "Ngưng sử dụng và lưu" : "Lưu")</button>
+                </div>
+            </form>
+        </div>
+    }
+}

@@ -29,6 +29,10 @@ public sealed class AppUser
     public int FailedLoginCount { get; set; }
     public DateTimeOffset? LockoutUntil { get; set; }
     public bool IsSystem { get; set; }
+    /// <summary>Quản trị hệ thống (web): quản lý danh mục, tài khoản; xem mọi kho như TEAM_LEADER. Không tạo phiếu kho.</summary>
+    public bool IsAdmin { get; set; }
+    /// <summary>Phiên bản bản ghi cho sửa tài khoản trên web (chống ghi đè người khác).</summary>
+    public int Version { get; set; } = 1;
     public DateTimeOffset CreatedAt { get; set; }
 }
 
@@ -62,6 +66,8 @@ public sealed class Product
     public int DefaultPackSize { get; set; }
     public bool Active { get; set; } = true;
     public int SortOrder { get; set; }
+    public int Version { get; set; } = 1;
+    public DateTimeOffset? UpdatedAt { get; set; }
 }
 
 public sealed class ProductAlias
@@ -339,6 +345,25 @@ public sealed class ReceiptNumberCounter
     public int LastValue { get; set; }
 }
 
+/// <summary>
+/// Dấu xóa danh mục (kệ/vị trí đã xóa cứng). Luồng thay đổi gửi kèm để thiết bị gỡ khỏi cache; ChangeSeq theo bộ đếm của kho.
+/// </summary>
+public sealed class CatalogTombstone
+{
+    public long Id { get; set; }
+    public Guid WarehouseId { get; set; }
+    public string EntityType { get; set; } = "";
+    public Guid EntityId { get; set; }
+    public long ChangeSeq { get; set; }
+    public DateTimeOffset DeletedAt { get; set; }
+}
+
+public static class TombstoneTypes
+{
+    public const string Shelf = "SHELF";
+    public const string Location = "LOCATION";
+}
+
 public sealed class CatalogAuditLog
 {
     public long Id { get; set; }
@@ -421,4 +446,23 @@ public sealed class ImportRow
     public string? MappedJson { get; set; }
     public string? ErrorsJson { get; set; }
     public string Status { get; set; } = "";
+}
+
+/// <summary>
+/// Nhật ký quản trị toàn hệ thống (đăng nhập, sản phẩm, tài khoản). Thay đổi kệ/tầng vẫn ghi ở <see cref="CatalogAuditLog"/>.
+/// DetailJson chỉ chứa dữ liệu đã làm sạch: không bao giờ ghi mật khẩu, hash, token hay khóa ký.
+/// </summary>
+public sealed class AdminAuditLog
+{
+    public long Id { get; set; }
+    public DateTimeOffset At { get; set; }
+    public Guid? ActorId { get; set; }
+    public string ActorName { get; set; } = "";
+    public string Action { get; set; } = "";
+    public string EntityType { get; set; } = "";
+    public string? EntityId { get; set; }
+    public string? EntityLabel { get; set; }
+    public Guid? WarehouseId { get; set; }
+    public string Result { get; set; } = "";
+    public string DetailJson { get; set; } = "{}";
 }

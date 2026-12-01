@@ -1,0 +1,37 @@
+@model LoginViewModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Đăng nhập";
+}
+<main class="login">
+    <div class="login-box">
+        <div class="login-mark">@Icons.Svg("package", 28)</div>
+        <h1 class="t-hero">SANOVA</h1>
+
+        <form class="login-form" method="post" asp-antiforgery="true" action="/login" novalidate>
+            <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl">
+            @if (Model.Error is not null)
+            {
+                <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.Error</div></div>
+            }
+            else if (Model.Notice is not null)
+            {
+                <div class="callout warn t-small" role="status">@Icons.Svg("info", 18)<div class="grow">@Model.Notice</div></div>
+            }
+            <div class="field @(Model.Errors.Of("username") is null ? "" : "invalid")">
+                <label for="u">Tên đăng nhập</label>
+                <input id="u" name="Username" value="@Model.Username" autocomplete="username" autofocus>
+                @if (Model.Errors.Of("username") is { } eu) { <span class="err-text">@eu</span> }
+            </div>
+            <div class="field @(Model.Errors.Of("password") is null ? "" : "invalid")">
+                <label for="p">Mật khẩu</label>
+                <div class="pw">
+                    <input id="p" name="Password" type="password" autocomplete="current-password">
+                    <button type="button" data-toggle-password="p" aria-label="Hiện mật khẩu">@Icons.Svg("eye", 18)</button>
+                </div>
+                @if (Model.Errors.Of("password") is { } ep) { <span class="err-text">@ep</span> }
+            </div>
+            <button class="btn primary" type="submit" data-busy-text="Đang đăng nhập…">Đăng nhập</button>
+        </form>
+    </div>
+</main>

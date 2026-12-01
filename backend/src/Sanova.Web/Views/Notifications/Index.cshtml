@@ -1,0 +1,93 @@
+@model NotificationsViewModel
+@{
+    ViewData["Title"] = "Thông báo";
+    var f = Model.Filter;
+    var data = Model.Page;
+    var tz = Web.TimeZone;
+    var today = Fmt.TodayIn(tz);
+    var here = Context.Request.Path + Context.Request.QueryString;
+    var filtered = f.Type is not null || f.Result is not null || f.CreatorId is not null;
+    var groups = data.Items.GroupBy(e => Fmt.LocalDay(e.ServerAt, tz)).ToList();
+    var clearUrl = f.UnreadOnly ? "/notifications?view=unread" : "/notifications";
+    string emptyTitle;
+    if (filtered) { emptyTitle = "Không có thông báo phù hợp"; }
+    else if (f.UnreadOnly) { emptyTitle = "Không có thông báo chưa đọc"; }
+    else { emptyTitle = "Chưa có thông báo"; }
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Thông báo</h1>
+        <div class="meta t-small">
+            <span>Kho @Web.Warehouse?.Code</span>
+            @if (data.UnreadCount > 0) { <span class="badge info">@Fmt.Num(data.UnreadCount) chưa đọc</span> }
+            else { <span class="badge mute">Đã đọc hết</span> }
+        </div>
+    </div>
+    @if (data.UnreadCount > 0)
+    {
+        <form class="actions" method="post" asp-antiforgery="true" action="/notifications/read-all">
+            <input type="hidden" name="upTo" value="@data.Watermark">
+            <input type="hidden" name="returnUrl" value="@here">
+            <button class="btn" type="submit">@Icons.Svg("check", 18) Đọc tất cả</button>
+        </form>
+    }
+</div>
+
+<section class="card">
+    <nav class="tabs t-small" aria-label="Trạng thái đọc">
+        <a class="tab" href="@Links.With(Context.Request, ("view", null), ("cursor", null))" aria-current="@(f.UnreadOnly ? null : "page")">Tất cả</a>
+        <a class="tab" href="@Links.With(Context.Request, ("view", "unread"), ("cursor", null))" aria-current="@(f.UnreadOnly ? "page" : null)">Chưa đọc (@Fmt.Num(data.UnreadCount))</a>
+    </nav>
+    <form class="toolbar" method="get" action="/notifications">
+        @if (f.UnreadOnly) { <input type="hidden" name="view" value="unread"> }
+        <div class="field">
+            <label for="nt">Loại phiếu</label>
+            <select id="nt" name="type" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var (value, label) in Fmt.ReceiptTypes) { <option value="@value" selected="@(value == f.Type)">@label</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="nr">Kết quả</label>
+            <select id="nr" name="result" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var (value, label) in Fmt.EventResults) { <option value="@value" selected="@(value == f.Result)">@label</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="nc">Người lập</label>
+            <select id="nc" name="creatorId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var u in Model.People) { <option value="@u.UserId" selected="@(u.UserId == f.CreatorId)">@u.DisplayName</option> }
+            </select>
+        </div>
+        <noscript><button class="btn sm" type="submit">Lọc</button></noscript>
+        @if (filtered) { <a class="btn sm plain" href="@clearUrl">Bỏ lọc</a> }
+    </form>
+
+    @if (data.Items.Count == 0)
+    {
+        <div class="empty">
+            @Icons.Svg("bell", 28)
+            <div class="t-body-em">@emptyTitle</div>
+            @if (f.UnreadOnly && !filtered) { <a class="btn sm plain" href="/notifications">Xem tất cả</a> }
+        </div>
+    }
+    else
+    {
+        <form class="notif-feed" method="post" asp-antiforgery="true" action="/notifications">
+            <input type="hidden" name="returnUrl" value="@here">
+            @foreach (var g in groups)
+            {
+                <h2 class="day-head t-caption-em">@Fmt.DayHeading(g.Key, today)</h2>
+                <ul class="notif-list">
+                    @foreach (var e in g)
+                    {
+                        <partial name="_Notification" model="new NotificationItemModel(e, tz, today, false)" />
+                    }
+                </ul>
+            }
+        </form>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

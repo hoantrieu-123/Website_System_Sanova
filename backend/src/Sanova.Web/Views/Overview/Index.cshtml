@@ -1,0 +1,151 @@
+@model OverviewViewModel
+@{
+    ViewData["Title"] = "Tổng quan kho";
+    var o = Model.Data;
+    var t = o.Totals;
+    // Chỉ nêu kệ khi đã dùng từ 70% sức chứa trở lên (cần chú ý thật sự).
+    var hot = o.Shelves.FirstOrDefault(s => s.CapacitySlots > 0 && s.OccupiedSlots * 10 >= s.CapacitySlots * 7);
+    var first = o.Daily.FirstOrDefault()?.Date;
+    var last = o.Daily.LastOrDefault()?.Date;
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Tổng quan kho</h1>
+    </div>
+    <div class="actions">
+        <a class="btn" href="/stock">Xem tồn kho</a>
+        <a class="btn primary" href="/export/overview">@Icons.Svg("download", 18) Xuất báo cáo</a>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <div class="label t-small">PCS thực tế</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.Pcs)</span><span class="unit t-promo">PCS</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Box còn hàng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.Boxes)</span><span class="unit t-promo">box</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Sản phẩm có hàng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(t.ProductsInStock)</span><span class="unit t-promo">sản phẩm</span></div>
+        <div class="hint t-caption">@t.ActiveProducts sản phẩm đang dùng</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Phiếu cần xử lý</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(o.RejectedOpen)</span><span class="unit t-promo">phiếu</span></div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="t-promo-em">Nhập - xuất trong 7 ngày</h2>
+                <p class="t-small">@Fmt.Day(first) – @Fmt.Day(last)</p>
+            </div>
+            <div class="legend t-caption"><span><i class="a"></i>Nhập</span><span><i class="b"></i>Xuất</span></div>
+        </div>
+        <div class="card-body">@Charts.InOut(o.Daily)</div>
+    </section>
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="t-promo-em">Cần chú ý</h2>
+            </div>
+        </div>
+        <div class="card-body">
+            <a class="attn" href="/intake?result=REJECTED">
+                @Icons.Svg("alert", 20, "warn")
+                <div><div class="t-body-em">@o.RejectedOpen phiếu cần xử lý</div></div>
+                @Icons.Svg("chevron-right", 16, "chev-icon")
+            </a>
+            <a class="attn" href="/intake?result=PROCESSING">
+                @Icons.Svg("refresh", 20, "info")
+                <div><div class="t-body-em">@o.Processing phiếu đang xử lý</div></div>
+                @Icons.Svg("chevron-right", 16, "chev-icon")
+            </a>
+            @if (hot is null)
+            {
+                <a class="attn" href="/shelves">
+                    @Icons.Svg("shelf", 20, "mute")
+                    <div><div class="t-body-em">Không có kệ nào từ 70% sức chứa</div><span class="t-small">Toàn kho dùng @Fmt.Pct(t.OccupiedSlots, t.CapacitySlots) chỗ chứa box.</span></div>
+                    @Icons.Svg("chevron-right", 16, "chev-icon")
+                </a>
+            }
+            else
+            {
+                <a class="attn" href="/shelves/@hot.ShelfId">
+                    @Icons.Svg("shelf", 20, "warn")
+                    <div><div class="t-body-em">Kệ @hot.Code dùng @Fmt.Pct(hot.OccupiedSlots, hot.CapacitySlots) chỗ</div><span class="t-small">@Fmt.Num(hot.OccupiedSlots) / @Fmt.Num(hot.CapacitySlots) chỗ đang chứa box.</span></div>
+                    @Icons.Svg("chevron-right", 16, "chev-icon")
+                </a>
+            }
+        </div>
+    </section>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="t-promo-em">Phiếu gần đây</h2>
+            </div>
+            <a class="btn sm" href="/receipts">Xem tất cả</a>
+        </div>
+        @if (Model.RecentError is not null)
+        {
+            <div class="card-body"><div class="callout err t-small">@Icons.Svg("alert", 18)<div class="grow">@Model.RecentError</div></div></div>
+        }
+        else if (Model.Recent is not { Count: > 0 })
+        {
+            <div class="empty">@Icons.Svg("file", 28)<div class="t-body-em">Kho chưa có phiếu nào máy chủ đã nhận</div></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data t-small">
+                    <thead><tr><th>Mã phiếu</th><th>Loại phiếu</th><th class="r">PCS</th><th>Người lập</th><th>Nghiệp vụ</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model.Recent)
+                        {
+                            <tr data-href="/receipts/@r.Id">
+                                <td><a class="strong nowrap" href="/receipts/@r.Id">@r.Number</a></td>
+                                <td>@Fmt.ReceiptType(r.Type)</td>
+                                <td class="r strong">@Fmt.Num(r.TotalPcs)</td>
+                                <td>@r.CreatorName</td>
+                                <td>@if (r.Status == "SYNCED") { <span class="badge ok">Đã ghi nhận</span> } else { <span class="badge warn">Cần xử lý</span> }</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="t-promo-em">Mức sử dụng kệ</h2>
+            </div>
+            <a class="t-small chev" href="/shelves">Kho và kệ</a>
+        </div>
+        <div class="card-body">
+            @if (o.Shelves.Count == 0)
+            {
+                <div class="empty">@Icons.Svg("shelf", 28)<div class="t-body-em">Kho chưa có kệ đang dùng</div></div>
+            }
+            @foreach (var s in o.Shelves.Take(6))
+            {
+                <a class="usage-row" href="/shelves/@s.ShelfId">
+                    <div class="usage-top"><b class="t-small-em">@s.Code</b><span class="t-caption num">@Fmt.Num(s.OccupiedSlots) / @Fmt.Num(s.CapacitySlots) chỗ</span></div>
+                    <partial name="_UsageBar" model="new UsageModel(s.OccupiedSlots, s.CapacitySlots)" />
+                </a>
+            }
+            <p class="t-caption muted">
+                Toàn kho: @Fmt.Num(t.OccupiedSlots) / @Fmt.Num(t.CapacitySlots) chỗ (@Fmt.Pct(t.OccupiedSlots, t.CapacitySlots)).
+                Cập nhật lúc @Fmt.DateTime(o.AsOf, o.TimeZone) <span class="badge mute">mốc #@o.Cursor</span>
+            </p>
+        </div>
+    </section>
+</div>

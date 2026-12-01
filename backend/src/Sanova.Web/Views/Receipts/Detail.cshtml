@@ -1,0 +1,130 @@
+@model ReceiptDetailViewModel
+@{
+    var r = Model.Receipt;
+    var tz = Web.TimeZone;
+    ViewData["Title"] = "Chi tiết phiếu";
+    var lines = r.Lines ?? [];
+    var byClient = lines.GroupBy(l => l.ClientLineId).ToDictionary(g => g.Key, g => g.First());
+}
+<a class="back-link t-small" href="/receipts">@Icons.Svg("arrow-left", 16) Phiếu kho</a>
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">@Fmt.ReceiptType(r.Type) @r.Number</h1>
+        <div class="meta t-small">
+            <span>Ngày nghiệp vụ @Fmt.Day(r.BusinessDate) · @r.CreatorName (@r.CreatorCode)</span>
+            @if (r.Status == "SYNCED") { <span class="badge ok">Đã ghi nhận</span> } else { <span class="badge warn">Cần xử lý</span> }
+            @if (r.Status == "REJECTED" && Model.Replaced) { <span class="badge info">Đã có phiếu thay thế</span> }
+        </div>
+    </div>
+</div>
+
+@if (r.Status == "REJECTED")
+{
+    <div class="callout warn t-small">
+        @Icons.Svg("alert", 18)
+        <div class="grow">
+            Máy chủ đã nhận phiếu nhưng trả về lỗi nghiệp vụ nên <b>tồn không thay đổi</b>. Người lập sửa và gửi phiếu thay thế trên điện thoại.
+            Web không ép ghi nhận bỏ qua kiểm tra và không sửa đè phiếu. Nếu nghi phiếu bị gửi lặp, tra mã operation ở màn
+            <a href="/intake?operationId=@r.OperationId">Tiếp nhận thiết bị</a>.
+        </div>
+    </div>
+}
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-head"><h2 class="t-promo-em">Thông tin phiếu</h2></div>
+        <div class="card-body">
+            <dl class="kv t-small">
+                <dt>Loại / lý do</dt><dd>@Fmt.ReceiptType(r.Type) · @(string.IsNullOrEmpty(r.Reason) ? "—" : r.Reason)</dd>
+                @if (r.DepartmentName is not null) { <dt>Bộ phận nhận</dt><dd>@r.DepartmentName</dd> }
+                <dt>Người lập</dt><dd>@r.CreatorName · @r.CreatorCode</dd>
+                <dt>Tạo trên điện thoại</dt><dd>@Fmt.DateTime(r.ClientCreatedAt, tz)</dd>
+                <dt>Máy chủ nhận</dt><dd>@Fmt.DateTime(r.ServerReceivedAt, tz)</dd>
+                <dt>Ghi nhận tồn</dt><dd>@(r.CommittedAt is null ? "Chưa ghi nhận (không cộng/trừ tồn)" : Fmt.DateTime(r.CommittedAt, tz))</dd>
+                <dt>Tổng</dt><dd><b>@Fmt.Num(r.LineCount) dòng · @Fmt.Num(r.TotalPcs) PCS</b></dd>
+                <dt>Mã operation</dt><dd class="mono">@r.OperationId</dd>
+                @if (r.ReplacesOperationId is not null) { <dt>Thay thế operation</dt><dd class="mono">@r.ReplacesOperationId</dd> }
+                @if (!string.IsNullOrEmpty(r.Note)) { <dt>Ghi chú</dt><dd>@r.Note</dd> }
+            </dl>
+        </div>
+    </section>
+    <section class="card">
+        <div class="card-head"><h2 class="t-promo-em">Dòng thời gian</h2></div>
+        <div class="card-body">
+            @if (Model.Events is null)
+            {
+                <p class="t-small muted">Không tải được dòng thời gian.</p>
+            }
+            else if (Model.Events.Count == 0)
+            {
+                <p class="t-small muted">Chưa có sự kiện.</p>
+            }
+            else
+            {
+                <ul class="timeline t-small">
+                    @foreach (var e in Model.Events)
+                    {
+                        <li>
+                            <i class="pin @(e.EventType == "REJECTED" ? "err" : e.EventType == "CANCELLED" ? "warn" : "")" aria-hidden="true"></i>
+                            <div><b>@Fmt.ReceiptEvent(e.EventType)</b><span>@Fmt.DateTime(e.ServerAt, tz) · @e.Summary</span></div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </section>
+</div>
+
+@if (r.Errors.Count > 0)
+{
+    <section class="card">
+        <div class="card-head"><h2 class="t-promo-em">Lỗi nghiệp vụ</h2></div>
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Mã lỗi</th><th>Nội dung</th><th>Dòng / box liên quan</th></tr></thead>
+                <tbody>
+                    @foreach (var e in r.Errors)
+                    {
+                        var l = e.LineId is not null && byClient.TryGetValue(e.LineId, out var line) ? line : null;
+                        <tr>
+                            <td class="mono">@e.Code</td>
+                            <td>@e.Message</td>
+                            <td>
+                                @if (l is null) { <text>Toàn phiếu</text> }
+                                else if (l.BoxId is { } bid) { <a href="/boxes/@bid">Dòng @l.LineNo · box @l.BoxCode</a> }
+                                else { <text>Dòng @l.LineNo · @l.BoxCode</text> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+<section class="card">
+    <div class="card-head"><h2 class="t-promo-em">Các dòng box</h2></div>
+    <div class="table-wrap">
+        <table class="data t-small">
+            <thead><tr><th>#</th><th>Box</th><th>Sản phẩm</th><th>Từ</th><th>Đến</th><th class="r">Quy cách</th><th class="r">PCS</th><th>Ghi chú</th></tr></thead>
+            <tbody>
+                @foreach (var l in lines)
+                {
+                    <tr>
+                        <td>@l.LineNo</td>
+                        <td>
+                            @if (l.BoxId is { } bid) { <a class="mono strong" href="/boxes/@bid">@l.BoxCode</a> } else { <span class="mono">@l.BoxCode</span> }
+                            @if (l.ContainerKind is not null) { <span class="sub">Nhận vào: @Fmt.ContainerKind(l.ContainerKind)</span> }
+                        </td>
+                        <td><partial name="_ProductCell" model="new ProductCellModel(l.ProductCode, null, 28)" /></td>
+                        <td>@(l.SourceLocationCode ?? "—")</td>
+                        <td>@(l.DestinationLocationCode ?? (r.Type == "ISSUE" ? r.DepartmentName ?? "Bộ phận" : "—"))</td>
+                        <td class="r">@l.PackSize</td>
+                        <td class="r strong">@Fmt.Num(l.ActualPcs)@if (l.ReturnMode is not null) { <span class="sub">@(l.ReturnMode == "LOOSE" ? "Hoàn lẻ" : "Hoàn nguyên box")</span> }</td>
+                        <td>@l.Note</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</section>

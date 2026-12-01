@@ -1,0 +1,213 @@
+@model UsersViewModel
+@{
+    ViewData["Title"] = "Tài khoản và quyền";
+    var tz = Web.TimeZone;
+    var qs = Model.Q is null ? "" : "?q=" + Uri.EscapeDataString(Model.Q);
+    var list = Model.Users.Where(u => Model.Q is null ||
+        $"{u.Username} {u.DisplayName} {u.EmployeeCode}".Contains(Model.Q, StringComparison.OrdinalIgnoreCase)).ToList();
+    var now = DateTimeOffset.UtcNow;
+    string Invalid(string field) => Model.Errors.Of(field) is null ? "" : "invalid";
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Tài khoản và quyền</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="/users/new@(qs)">@Icons.Svg("plus", 18) Cấp tài khoản</a></div>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <h2 class="t-promo-em">Tài khoản</h2>
+        <form method="get" action="/users" role="search">
+            <label class="sr-only" for="uq">Tìm tài khoản</label>
+            <input id="uq" class="input sm" name="q" value="@Model.Q" placeholder="Tìm tên, mã nhân viên…">
+        </form>
+    </div>
+    @if (list.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("users", 28)<div class="t-body-em">Không có tài khoản phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Tài khoản</th><th>Mã NV</th><th>Vai trò theo kho</th><th>Trạng thái</th><th>Hoạt động gần nhất</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in list)
+                    {
+                        var self = u.Id == Model.Me;
+                        <tr>
+                            <td><b>@u.DisplayName</b>@if (self) { <text> </text><span class="badge info">Bạn</span> }<span class="sub">@u.Username</span></td>
+                            <td class="mono">@u.EmployeeCode</td>
+                            <td>
+                                @if (u.IsAdmin) { <div><span class="badge info">Quản trị hệ thống</span></div> }
+                                @foreach (var r in u.Roles) { <span class="chip">@r.WarehouseCode: @Fmt.Role(r.Role)</span> }
+                                @if (!u.IsAdmin && u.Roles.Count == 0) { <span class="sub">Chưa được cấp kho</span> }
+                            </td>
+                            <td>
+                                @if (u.Locked) { <span class="badge err">Tạm khóa</span> }
+                                else if (!u.Active) { <span class="badge mute">Ngừng hoạt động</span> }
+                                else if (u.LockoutUntil > now) { <span class="badge warn">Khóa tạm do sai mật khẩu</span> }
+                                else { <span class="badge ok">Hoạt động</span> }
+                            </td>
+                            <td>@(u.LastSeenAt is null ? "Chưa đăng nhập" : Fmt.DateTime(u.LastSeenAt, tz))<span class="sub">@u.OpenSessions phiên còn hiệu lực</span></td>
+                            <td>
+                                <div class="row-actions">
+                                    <a class="btn sm" href="/users/@u.Id/edit@(qs)">Sửa</a>
+                                    @if (!self)
+                                    {
+                                        <a class="btn sm icon-only" href="/users/@u.Id/password@(qs)" title="Đặt mật khẩu tạm" aria-label="Đặt mật khẩu tạm cho @u.Username">@Icons.Svg("key", 16)</a>
+                                        <a class="btn sm icon-only @(u.Locked ? "" : "danger")" href="/users/@u.Id/lock@(qs)" title="@(u.Locked ? "Mở khóa" : "Tạm khóa")"
+                                           aria-label="@(u.Locked ? "Mở khóa" : "Tạm khóa") @u.Username">@Icons.Svg(u.Locked ? "unlock" : "lock", 16)</a>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Overlay {
+    @if (Model.Form is { } f)
+    {
+        var editing = Model.Editing;
+        var isSelf = editing is not null && editing.Id == Model.Me;
+        var action = editing is null ? $"/users/new{qs}" : $"/users/{editing.Id}/edit{qs}";
+        <div class="modal-backdrop">
+            <form class="modal wide" method="post" asp-antiforgery="true" action="@action" data-dirty-guard role="dialog" aria-modal="true" aria-labelledby="ut">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="ut">@(editing is null ? "Cấp tài khoản" : $"Sửa tài khoản {editing.Username}")</h2>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                @if (Model.AskAdminChange)
+                {
+                    <div class="callout warn t-small" role="alert">
+                        @Icons.Svg("alert", 18)
+                        <div class="grow">
+                            <b>@(f.IsAdmin ? "Cấp quyền quản trị hệ thống?" : "Thu hồi quyền quản trị hệ thống?")</b>
+                            @(f.IsAdmin
+                                ? "Người này sẽ quản lý được danh mục, tài khoản và xem dữ liệu mọi kho. Thao tác được ghi vào nhật ký."
+                                : "Người này mất quyền quản trị ngay ở lần gọi máy chủ kế tiếp và chỉ còn vai trò theo kho đã chọn.")
+                        </div>
+                    </div>
+                    <input type="hidden" name="Confirmed" value="true">
+                }
+                <input type="hidden" name="Version" value="@f.Version">
+                <div class="form-grid">
+                    <div class="field @Invalid("username")">
+                        <label for="uu">Tên đăng nhập</label>
+                        <input id="uu" name="Username" value="@f.Username" disabled="@(editing is not null)" maxlength="64" autocomplete="off">
+                        @if (Model.Errors.Of("username") is { } e1) { <span class="err-text">@e1</span> } else if (editing is not null) { <span class="help">Không đổi sau khi tạo.</span> }
+                    </div>
+                    <div class="field @Invalid("displayName")">
+                        <label for="ud">Tên hiển thị</label>
+                        <input id="ud" name="DisplayName" value="@f.DisplayName" maxlength="128" autocomplete="off">
+                        @if (Model.Errors.Of("displayName") is { } e2) { <span class="err-text">@e2</span> }
+                    </div>
+                    <div class="field @Invalid("employeeCode")">
+                        <label for="ue">Mã nhân viên</label>
+                        <input id="ue" name="EmployeeCode" value="@f.EmployeeCode" maxlength="32" autocomplete="off">
+                        @if (Model.Errors.Of("employeeCode") is { } e3) { <span class="err-text">@e3</span> }
+                    </div>
+                    @if (editing is null)
+                    {
+                        <div class="field @Invalid("password")">
+                            <label for="up">Mật khẩu tạm</label>
+                            <input id="up" name="Password" type="password" autocomplete="new-password" maxlength="128">
+                            @if (Model.Errors.Of("password") is { } e4) { <span class="err-text">@e4</span> } else { <span class="help">8–128 ký tự. Người dùng nên đổi sau khi nhận.</span> }
+                        </div>
+                    }
+                    <div class="field full @Invalid("roles")">
+                        <span class="label">Vai trò theo kho</span>
+                        <div class="table-wrap inner-table">
+                            <table class="data t-small">
+                                <thead><tr><th>Kho</th><th>Vai trò</th></tr></thead>
+                                <tbody>
+                                    @for (var i = 0; i < Model.Warehouses.Count; i++)
+                                    {
+                                        var w = Model.Warehouses[i];
+                                        var role = f.Roles.FirstOrDefault(r => r.WarehouseId == w.Id)?.Role;
+                                        <tr>
+                                            <td><b>@w.Code</b><span class="sub">@w.Name</span></td>
+                                            <td>
+                                                <input type="hidden" name="Roles[@i].WarehouseId" value="@w.Id">
+                                                <select class="input sm" name="Roles[@i].Role" aria-label="Vai trò ở kho @w.Code">
+                                                    <option value="">Không có quyền</option>
+                                                    <option value="EMPLOYEE" selected="@(role == "EMPLOYEE")">Nhân viên kho</option>
+                                                    <option value="TEAM_LEADER" selected="@(role == "TEAM_LEADER")">Team Leader</option>
+                                                </select>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                        @if (Model.Errors.Of("roles") is { } e5) { <span class="err-text">@e5</span> }
+                    </div>
+                    <label class="check full t-small">
+                        <input type="checkbox" name="IsAdmin" value="true" checked="@f.IsAdmin" disabled="@isSelf">
+                        <input type="hidden" name="IsAdmin" value="@(isSelf ? (f.IsAdmin ? "true" : "false") : "false")">
+                        <span>Quản trị hệ thống (web)@if (isSelf) { <span class="sub">Không tự bỏ quyền của chính mình.</span> }</span>
+                    </label>
+                </div>
+                <div class="modal-foot">
+                    <a class="btn plain" href="/users@(qs)" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">@(Model.AskAdminChange ? "Xác nhận và lưu" : "Lưu")</button>
+                </div>
+            </form>
+        </div>
+    }
+    else if (Model.Locking is { } lk)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/users/@lk.Id/lock@(qs)" role="dialog" aria-modal="true" aria-labelledby="lt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="lt">@(lk.Locked ? $"Mở khóa {lk.Username}?" : $"Tạm khóa {lk.Username}?")</h2>
+                    <p class="t-small">
+                        @(lk.Locked
+                            ? "Tài khoản đăng nhập lại được bằng mật khẩu hiện có; bộ đếm sai mật khẩu được xóa."
+                            : $"Mọi phiên trên Android và web bị thu hồi ngay ({lk.OpenSessions} phiên còn hiệu lực). Phiếu đang chờ gửi trên điện thoại vẫn được giữ trên máy, gửi được sau khi mở khóa. Lịch sử phiếu không thay đổi.")
+                    </p>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <input type="hidden" name="locked" value="@(lk.Locked ? "false" : "true")">
+                <input type="hidden" name="version" value="@lk.Version">
+                <div class="modal-foot">
+                    <a class="btn plain" href="/users@(qs)" data-cancel>Hủy</a>
+                    <button class="btn primary @(lk.Locked ? "" : "danger")" type="submit" data-busy-text="Đang lưu…">@(lk.Locked ? "Mở khóa" : "Tạm khóa")</button>
+                </div>
+            </form>
+        </div>
+    }
+    else if (Model.Resetting is { } rs)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/users/@rs.Id/password@(qs)" role="dialog" aria-modal="true" aria-labelledby="pt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="pt">Đặt mật khẩu tạm cho @rs.Username</h2>
+                    <p class="t-small">Mọi phiên đang mở của tài khoản (Android và web) bị thu hồi; người dùng đăng nhập lại bằng mật khẩu mới. Phiếu chờ gửi trên điện thoại vẫn giữ nguyên.</p>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <input type="hidden" name="Version" value="@rs.Version">
+                <div class="field"><label for="rp1">Mật khẩu tạm</label><input id="rp1" name="Password" type="password" autocomplete="new-password" maxlength="128"></div>
+                <div class="field"><label for="rp2">Nhập lại</label><input id="rp2" name="Confirm" type="password" autocomplete="new-password" maxlength="128"></div>
+                <div class="modal-foot">
+                    <a class="btn plain" href="/users@(qs)" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Đặt mật khẩu</button>
+                </div>
+            </form>
+        </div>
+    }
+}

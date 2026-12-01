@@ -1,0 +1,23 @@
+@model ProductCellModel
+@{
+    // Ảnh box SANOVA đã duyệt (8 mùi); sản phẩm khác dùng ký hiệu chung.
+    var known = Model.Code is "GENTLEMAN" or "LAVENDER" or "LEMONGRASS" or "MELON" or "MOTION" or "OCEAN" or "PEACH" or "VANI";
+    var size = Model.Size <= 28 ? "thumb s28" : "thumb";
+}
+<div class="prod">
+    @if (known)
+    {
+        <img class="@size" src="~/img/products/@(Model.Code).webp" alt="" width="@Model.Size" height="@Model.Size" loading="lazy">
+    }
+    else
+    {
+        <span class="@size ph" aria-hidden="true">@Icons.Svg("package", Model.Size / 2)</span>
+    }
+    <div>
+        <div class="t-small-em">@(Model.Code ?? "—")</div>
+        @if (!string.IsNullOrEmpty(Model.Sub))
+        {
+            <span class="sub">@Model.Sub</span>
+        }
+    </div>
+</div>

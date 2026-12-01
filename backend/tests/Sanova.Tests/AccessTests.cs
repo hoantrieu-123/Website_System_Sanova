@@ -152,6 +152,13 @@ public sealed class AccessTests(ApiFixture fx) : ApiTestBase(fx)
         var tlPage = (await tl.GetFromJsonAsync<NotificationPage>($"/api/v1/warehouses/{W.Wid}/notifications", JsonOpts))!;
         Assert.Equal(4, tlPage.UnreadCount);
 
+        // Web quản trị: chỉ sự kiện kết quả, bỏ mốc "Lưu trên điện thoại" đi kèm mỗi phiếu (cả danh sách lẫn số chưa đọc).
+        var outcomes = (await tl.GetFromJsonAsync<NotificationPage>($"/api/v1/warehouses/{W.Wid}/notifications?outcomesOnly=true", JsonOpts))!;
+        Assert.Equal(2, outcomes.Items.Count);
+        Assert.All(outcomes.Items, e => Assert.Equal(EventTypes.Synced, e.EventType));
+        Assert.Equal(2, outcomes.UnreadCount);
+        Assert.Equal(tlPage.Watermark, outcomes.Watermark);
+
         await nv1.PostAsJsonAsync("/api/v1/notifications/read", new MarkReadRequest([nvPage.Items[0].Id]), JsonOpts);
         Assert.Equal(3, (await nv1.GetFromJsonAsync<NotificationPage>($"/api/v1/warehouses/{W.Wid}/notifications", JsonOpts))!.UnreadCount);
         Assert.Equal(4, (await tl.GetFromJsonAsync<NotificationPage>($"/api/v1/warehouses/{W.Wid}/notifications", JsonOpts))!.UnreadCount);

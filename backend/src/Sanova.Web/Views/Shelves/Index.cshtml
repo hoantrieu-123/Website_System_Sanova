@@ -1,0 +1,134 @@
+@model ShelvesViewModel
+@{
+    ViewData["Title"] = "Kho và kệ";
+    var w = Web.Warehouse!;
+    var active = Model.Shelves.Where(s => s.Active).ToList();
+    var cap = active.Sum(s => s.CapacitySlots);
+    var used = active.Sum(s => s.OccupiedSlots);
+    var rows = Model.Shelves.Where(s => Model.Filter == "all" || (Model.Filter == "active") == s.Active).ToList();
+    var filterQs = Model.Filter == "active" ? "" : "?filter=" + Model.Filter;
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Kho và kệ</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="/shelves/new@(filterQs)">@Icons.Svg("plus", 18) Thêm kệ</a></div>
+</div>
+
+@if (Model.Warehouses.Count > 1)
+{
+    <div class="stats">
+        @foreach (var x in Model.Warehouses)
+        {
+            <div class="card stat @(x.Id == w.Id ? "current" : "")">
+                <div class="label t-small">Kho @x.Code</div>
+                <div class="value t-promo-em">@x.Name</div>
+                <div class="hint t-caption">@(x.Id == w.Id ? "Đang xem · " : "")@x.BusinessTimeZone</div>
+            </div>
+        }
+    </div>
+}
+
+<div class="stats">
+    <div class="card stat">
+        <div class="label t-small">Kệ đang dùng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(active.Count)</span><span class="unit t-promo">kệ</span></div>
+        <div class="hint t-caption">@(Model.Shelves.Count - active.Count) kệ ngưng sử dụng</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Tầng / vị trí</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(active.Sum(s => s.Tiers.Count(t => t.Active)))</span><span class="unit t-promo">tầng</span></div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Chỗ đã dùng</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(used)</span><span class="unit t-promo">/ @Fmt.Num(cap)</span></div>
+        <div class="hint t-caption">@Fmt.Pct(used, cap) sức chứa box</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Box trên kệ</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(active.Sum(s => s.Boxes))</span><span class="unit t-promo">box</span></div>
+        <div class="hint t-caption">@Fmt.Num(active.Sum(s => s.Pcs)) PCS thực tế</div>
+    </div>
+</div>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Danh sách kệ</h2>
+        </div>
+        <form method="get" action="/shelves">
+            <label class="sr-only" for="sf">Lọc trạng thái kệ</label>
+            <select id="sf" class="input sm" name="filter" data-autosubmit>
+                <option value="active" selected="@(Model.Filter == "active")">Đang sử dụng</option>
+                <option value="inactive" selected="@(Model.Filter == "inactive")">Ngưng sử dụng</option>
+                <option value="all" selected="@(Model.Filter == "all")">Tất cả</option>
+            </select>
+            <noscript><button class="btn sm" type="submit">Lọc</button></noscript>
+        </form>
+    </div>
+    @if (rows.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("shelf", 28)<div class="t-body-em">Không có kệ phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Kệ</th><th class="r">Số tầng</th><th>Chỗ đã dùng / tối đa</th><th class="r">Box</th><th class="r">PCS</th><th>Sản phẩm đang lưu</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var s in rows)
+                    {
+                        <tr data-href="/shelves/@s.Id">
+                            <td><a class="strong" href="/shelves/@s.Id">@s.Code</a><span class="sub">@s.Name</span></td>
+                            <td class="r">@s.Tiers.Count(t => t.Active)@if (s.Tiers.Any(t => !t.Active)) { <span class="sub">+@s.Tiers.Count(t => !t.Active) ngưng</span> }</td>
+                            <td>
+                                <div class="usage-top t-caption"><span>@Fmt.Num(s.OccupiedSlots) / @Fmt.Num(s.CapacitySlots) chỗ</span><span>@Fmt.Pct(s.OccupiedSlots, s.CapacitySlots)</span></div>
+                                <partial name="_UsageBar" model="new UsageModel(s.OccupiedSlots, s.CapacitySlots)" />
+                            </td>
+                            <td class="r strong">@Fmt.Num(s.Boxes)</td>
+                            <td class="r">@Fmt.Num(s.Pcs)</td>
+                            <td>
+                                @if (s.ProductCodes.Count == 0) { <span class="sub">Trống</span> }
+                                @foreach (var p in s.ProductCodes.Take(4)) { <span class="chip">@p</span> }
+                                @if (s.ProductCodes.Count > 4) { <span class="sub">+@(s.ProductCodes.Count - 4)</span> }
+                            </td>
+                            <td>@if (s.Active) { <span class="badge ok">Đang sử dụng</span> } else { <span class="badge mute">Ngưng sử dụng</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+
+@section Overlay {
+    @if (Model.AddForm is { } f)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/shelves/new@(filterQs)" data-dirty-guard role="dialog" aria-modal="true" aria-labelledby="st">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="st">Thêm kệ</h2>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <div class="field @(Model.Errors.Of("code") is null ? "" : "invalid")">
+                    <label for="sc">Mã kệ</label>
+                    <input id="sc" name="Code" value="@f.Code" maxlength="32" autocomplete="off">
+                    @if (Model.Errors.Of("code") is { } ec) { <span class="err-text">@ec</span> } else { <span class="help">Mã cố định sau khi tạo (in trên nhãn QR vị trí).</span> }
+                </div>
+                <div class="field @(Model.Errors.Of("name") is null ? "" : "invalid")">
+                    <label for="sn">Tên kệ</label>
+                    <input id="sn" name="Name" value="@f.Name" maxlength="64" placeholder="Kệ T034" autocomplete="off">
+                    @if (Model.Errors.Of("name") is { } en) { <span class="err-text">@en</span> }
+                </div>
+                <div class="modal-foot">
+                    <a class="btn plain" href="/shelves@(filterQs)" data-cancel>Hủy</a>
+                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Thêm kệ</button>
+                </div>
+            </form>
+        </div>
+    }
+}

@@ -1,0 +1,10 @@
+@model UsageModel
+@{
+    var ratio = Model.Total > 0 ? Math.Min(1.0, (double)Model.Used / Model.Total) : 0;
+    var width = (ratio * 100).ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+}
+<svg class="bar @(ratio >= 0.9 ? "high" : "")" viewBox="0 0 100 6" preserveAspectRatio="none" role="meter"
+     aria-valuemin="0" aria-valuemax="@Model.Total" aria-valuenow="@Model.Used" aria-label="@Model.Used / @Model.Total chỗ">
+    <rect class="track" width="100" height="6" rx="3" />
+    <rect class="fill" width="@width" height="6" rx="3" />
+</svg>

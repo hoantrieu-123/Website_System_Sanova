@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/Sanova.Api/Sanova.Api.csproj" />
     <Project Path="src/Sanova.Core/Sanova.Core.csproj" />
+    <Project Path="src/Sanova.Web/Sanova.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Sanova.Tests/Sanova.Tests.csproj" />
+    <Project Path="tests/Sanova.Web.Tests/Sanova.Web.Tests.csproj" />
   </Folder>
 </Solution>

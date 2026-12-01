@@ -1,0 +1,125 @@
+@model AuditViewModel
+@using System.Text.Json
+@{
+    ViewData["Title"] = "Nhật ký hệ thống";
+    var f = Model.Filter;
+    var tz = Web.TimeZone;
+    var exportUrl = Query.Build("/audit/export", ("from", f.From), ("to", f.To), ("entityType", f.EntityType), ("action", f.Action), ("result", f.Result),
+        ("warehouseId", f.WarehouseId), ("q", f.Q));
+
+    // Chi tiết trước/sau (đã làm sạch ở máy chủ): trả về danh sách (trường, trước, sau) hoặc null nếu không có dạng before/after.
+    static List<(string Key, string Before, string After)>? Diff(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object) return null;
+            var hasBefore = root.TryGetProperty("before", out var before) && before.ValueKind == JsonValueKind.Object;
+            var hasAfter = root.TryGetProperty("after", out var after) && after.ValueKind == JsonValueKind.Object;
+            if (!hasBefore && !hasAfter) return null;
+            var keys = new List<string>();
+            if (hasBefore) keys.AddRange(before.EnumerateObject().Select(p => p.Name));
+            if (hasAfter) keys.AddRange(after.EnumerateObject().Select(p => p.Name).Where(k => !keys.Contains(k)));
+            return keys.Select(k => (k,
+                hasBefore && before.TryGetProperty(k, out var b) ? b.GetRawText() : "—",
+                hasAfter && after.TryGetProperty(k, out var a) ? a.GetRawText() : "—")).ToList();
+        }
+        catch (JsonException) { return null; }
+    }
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Nhật ký hệ thống</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất nhật ký</a></div>
+</div>
+
+<section class="card">
+    <form class="toolbar" method="get" action="/audit">
+        <div class="field"><label for="af">Từ ngày</label><input id="af" type="date" name="from" value="@f.From" max="@f.To" data-autosubmit></div>
+        <div class="field"><label for="at">Đến ngày</label><input id="at" type="date" name="to" value="@f.To" min="@f.From" data-autosubmit></div>
+        <div class="field">
+            <label for="ae">Đối tượng</label>
+            <select id="ae" name="entityType" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var (value, label) in Fmt.AuditEntities) { <option value="@value" selected="@(value == f.EntityType)">@label</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="aa">Hành động</label>
+            <select id="aa" name="action" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var (value, label) in Fmt.AuditActions) { <option value="@value" selected="@(value == f.Action)">@label</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="ar">Kết quả</label>
+            <select id="ar" name="result" data-autosubmit>
+                <option value="">Tất cả</option>
+                <option value="OK" selected="@(f.Result == "OK")">Thành công</option>
+                <option value="FAILED" selected="@(f.Result == "FAILED")">Thất bại</option>
+            </select>
+        </div>
+        <div class="field">
+            <label for="aw">Kho</label>
+            <select id="aw" name="warehouseId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var w in Model.Warehouses) { <option value="@w.Id" selected="@(w.Id == f.WarehouseId)">@w.Code</option> }
+            </select>
+        </div>
+        <div class="field grow"><label for="aq">Người / đối tượng</label><input id="aq" name="q" value="@f.Q"></div>
+        <button class="btn sm" type="submit">Lọc</button>
+    </form>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("history", 28)<div class="t-body-em">Không có sự kiện phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Thời điểm</th><th>Người thực hiện</th><th>Hành động</th><th>Đối tượng</th><th>Phạm vi</th><th>Kết quả</th><th>Chi tiết</th></tr></thead>
+                <tbody>
+                    @foreach (var a in Model.Items)
+                    {
+                        var diff = Diff(a.DetailJson);
+                        <tr>
+                            <td class="nowrap">@Fmt.DateTime(a.At, tz)</td>
+                            <td>@a.ActorName</td>
+                            <td>@Fmt.AuditAction(a.Action)</td>
+                            <td>@Fmt.AuditEntity(a.EntityType)<span class="sub">@a.EntityLabel</span></td>
+                            <td>@(a.WarehouseCode is null ? "Toàn hệ thống" : $"Kho {a.WarehouseCode}")</td>
+                            <td>@if (a.Result == "OK") { <span class="badge ok">Thành công</span> } else { <span class="badge err">Thất bại</span> }</td>
+                            <td class="detail-cell">
+                                <details>
+                                    <summary class="t-small">Xem</summary>
+                                    <div class="detail-body">
+                                        <p class="t-caption muted">@(a.Source == "CATALOG" ? "Nhật ký kệ / tầng" : "Nhật ký quản trị") · <span class="mono">@a.EntityId</span></p>
+                                        @if (diff is null)
+                                        {
+                                            <pre class="mono json">@a.DetailJson</pre>
+                                        }
+                                        else
+                                        {
+                                            <table class="data t-caption diff">
+                                                <thead><tr><th>Trường</th><th>Trước</th><th>Sau</th></tr></thead>
+                                                <tbody>
+                                                    @foreach (var (key, before, after) in diff)
+                                                    {
+                                                        <tr class="@(before != after ? "changed" : "")"><td>@key</td><td class="mono">@before</td><td class="mono">@after</td></tr>
+                                                    }
+                                                </tbody>
+                                            </table>
+                                        }
+                                    </div>
+                                </details>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

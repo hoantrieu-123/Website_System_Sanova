@@ -1,0 +1,102 @@
+@model BoxDetailViewModel
+@{
+    var d = Model.Data;
+    var b = d.Box;
+    var tz = Web.TimeZone;
+    ViewData["Title"] = "Chi tiết box";
+}
+<a class="back-link t-small" href="/boxes">@Icons.Svg("arrow-left", 16) Lô hàng và box</a>
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Box @b.BoxCode</h1>
+        <div class="meta t-small">
+            <span>@b.ProductCode · lô nhập @Fmt.Day(b.ReceivedDate)</span>
+            @if (b.State == "ISSUED") { <span class="badge info">Đã xuất cho bộ phận</span> }
+            else if (b.OnShelfPcs < b.PackSize) { <span class="badge warn">Box lẻ trên kệ</span> }
+            else { <span class="badge ok">Trên kệ</span> }
+        </div>
+    </div>
+</div>
+
+<div class="stats">
+    <div class="card stat">
+        <div class="label t-small">PCS còn lại</div>
+        <div class="value"><span class="t-tile num">@Fmt.Num(b.OnShelfPcs)</span><span class="unit t-promo">PCS</span></div>
+        <div class="hint t-caption">Quy cách lúc nhập: @b.PackSize PCS / box</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Vị trí hiện tại</div>
+        <div class="value t-promo-em">@(d.LocationCode ?? "—")</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Ngày lên kệ</div>
+        <div class="value t-promo-em">@Fmt.Day(b.ShelvedDate)</div>
+        <div class="hint t-caption">Cập nhật @Fmt.DateTime(b.UpdatedAt, tz)</div>
+    </div>
+    <div class="card stat">
+        <div class="label t-small">Phiên bản box</div>
+        <div class="value t-promo-em">#@b.Version</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <section class="card">
+        <div class="card-head">
+            <div>
+                <h2 class="t-promo-em">Lịch sử theo phiếu</h2>
+            </div>
+        </div>
+        @if (d.History.Count == 0)
+        {
+            <div class="empty"><div class="t-body-em">Chưa có giao dịch</div></div>
+        }
+        else
+        {
+            <div class="table-wrap">
+                <table class="data t-small">
+                    <thead><tr><th>Ngày</th><th>Nghiệp vụ</th><th>Phiếu</th><th>Vị trí lúc đó</th><th class="r">PCS</th><th>Người lập</th></tr></thead>
+                    <tbody>
+                        @foreach (var h in d.History)
+                        {
+                            <tr>
+                                <td class="nowrap">@Fmt.Day(h.BusinessDate)<span class="sub">@Fmt.DateTime(h.CommittedAt, tz)</span></td>
+                                <td>@Fmt.MovementKind(h.Kind)</td>
+                                <td>
+                                    @if (h.Restricted) { <span class="sub">Phiếu của người khác</span> }
+                                    else if (h.ReceiptId is { } rid) { <a href="/receipts/@rid">@h.ReceiptNumber</a> }
+                                    else { <text>—</text> }
+                                </td>
+                                <td>@if (h.LocationCode is not null) { <span class="chip">@h.LocationCode</span> } else { <text>—</text> }</td>
+                                <td class="r strong">@Fmt.Signed(h.DeltaPcs)</td>
+                                <td>@(h.CreatorName ?? "—")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <section class="card">
+        <div class="card-head"><h2 class="t-promo-em">Thông tin box</h2></div>
+        <div class="card-body">
+            <dl class="kv t-small">
+                <dt>Sản phẩm</dt><dd><partial name="_ProductCell" model="new ProductCellModel(b.ProductCode, null, 28)" /></dd>
+                <dt>Lô</dt><dd>Nhập @Fmt.Day(b.ReceivedDate)@(b.ExternalBatchCode is null ? "" : $" · mã {b.ExternalBatchCode}")@(b.ExpiryDate is null ? "" : $" · HSD {Fmt.Day(b.ExpiryDate)}")</dd>
+                <dt>Box nguồn</dt><dd>@(d.SourceBoxCode ?? "—")</dd>
+                <dt>Phiếu gần nhất</dt><dd class="mono">@(b.LastOperationId?.ToString() ?? "—")</dd>
+            </dl>
+            @if (d.IssueLines.Count > 0)
+            {
+                <h3 class="t-body-em section-title">Dòng xuất còn được hoàn</h3>
+                @foreach (var i in d.IssueLines)
+                {
+                    <div class="t-small issue-line">
+                        <a href="/receipts/@i.ReceiptId">@i.ReceiptNumber</a> · @Fmt.Day(i.IssueDate)
+                        <span class="sub">Xuất @Fmt.Num(i.IssuedPcs) · đã hoàn @Fmt.Num(i.ReturnedPcs) · còn hoàn được @Fmt.Num(i.RemainingPcs) PCS</span>
+                    </div>
+                }
+            }
+        </div>
+    </section>
+</div>
+

@@ -1,0 +1,58 @@
+# Môi trường thật trên cloud: thêm Caddy (HTTPS tự động bằng Let's Encrypt) đứng trước API và web quản trị.
+# Dùng chung với docker-compose.yml. Trên máy chủ, đặt trong .env:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+# để mọi lệnh "docker compose ..." (kể cả scripts/backup.sh) tự dùng cả hai file.
+# Xem docs/runbook-deploy-cloud.md và docs/runbook-deploy-web.md.
+# Cập nhật tự động từ GitHub (push lên main → test → image trên GHCR → máy chủ tự kéo về): docs/runbook-ci-cd.md.
+name: sanova
+
+services:
+  api:
+    environment:
+      # Lấy IP thật của máy khách từ header X-Forwarded-For do Caddy đặt
+      # (giới hạn số lần đăng nhập tính theo IP; nếu không bật, mọi máy dùng chung IP của Caddy).
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    # Chỉ mở API cho chính máy chủ. Docker bỏ qua ufw với cổng publish ra 0.0.0.0,
+    # nên không được để API HTTP lộ ra Internet; bên ngoài chỉ vào qua Caddy (443).
+    ports: !override
+      - "127.0.0.1:${API_PORT:-8080}:8080"
+
+  # Web quản trị (ASP.NET Core MVC, backend/src/Sanova.Web). Không mở cổng ra ngoài: chỉ Caddy gọi tới qua mạng nội bộ Docker.
+  # Web không có CSDL riêng: mọi dữ liệu lấy qua API (http://api:8080) với quyền kiểm tra ở API cho từng request.
+  # Khóa mã hóa cookie đăng nhập giữ trong volume web-keys: tạo lại container không đăng xuất mọi người.
+  web:
+    image: ${SANOVA_IMAGE_PREFIX:-sanova}-web:${SANOVA_TAG:-local}
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      SanovaApi__BaseUrl: http://api:8080/
+      # Đọc X-Forwarded-Proto/For do Caddy đặt: biết request là HTTPS (cookie Secure) và IP thật của người dùng.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    volumes:
+      - web-keys:/keys
+    depends_on:
+      - api
+
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    environment:
+      SANOVA_DOMAIN: ${SANOVA_DOMAIN:?Set SANOVA_DOMAIN in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data # chứng chỉ TLS; mất volume này thì Caddy xin lại chứng chỉ
+      - caddy-config:/config
+    depends_on:
+      - api
+      - web
+
+volumes:
+  caddy-data:
+  caddy-config:
+  web-keys:

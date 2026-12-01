@@ -1,0 +1,81 @@
+@model BoxesViewModel
+@{
+    ViewData["Title"] = "Lô hàng và box";
+    var f = Model.Filter;
+    var exportUrl = Query.Build("/boxes/export", ("q", f.Q), ("productId", f.ProductId), ("shelfId", f.ShelfId), ("locationId", f.LocationId),
+        ("state", f.State == "ON_SHELF" ? null : f.State));
+    var tiers = Model.Shelves.Where(s => f.ShelfId is null || s.Id == f.ShelfId).SelectMany(s => s.Tiers).ToList();
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Lô hàng và box</h1>
+    </div>
+    <div class="actions"><a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất danh sách</a></div>
+</div>
+
+<section class="card">
+    <form class="toolbar" method="get" action="/boxes">
+        <div class="field grow"><label for="bq">Mã box hoặc sản phẩm</label><input id="bq" name="q" value="@f.Q" placeholder="Ví dụ PE015 hoặc PEACH"></div>
+        <div class="field">
+            <label for="bp">Sản phẩm</label>
+            <select id="bp" name="productId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var p in Model.Products) { <option value="@p.Id" selected="@(p.Id == f.ProductId)">@p.CanonicalCode</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="bs">Kệ</label>
+            <select id="bs" name="shelfId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var s in Model.Shelves) { <option value="@s.Id" selected="@(s.Id == f.ShelfId)">@s.Code</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="bl">Vị trí</label>
+            <select id="bl" name="locationId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var t in tiers) { <option value="@t.Id" selected="@(t.Id == f.LocationId)">@t.Code</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="bst">Trạng thái</label>
+            <select id="bst" name="state" data-autosubmit>
+                <option value="ON_SHELF" selected="@(f.State == "ON_SHELF")">Trên kệ</option>
+                <option value="ISSUED" selected="@(f.State == "ISSUED")">Đã xuất cho bộ phận</option>
+            </select>
+        </div>
+        <button class="btn sm" type="submit">Tìm</button>
+    </form>
+    @if (Model.Items.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("boxes", 28)<div class="t-body-em">Không có box phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Mã box</th><th>Sản phẩm</th><th>Lô (ngày nhập)</th><th>Ngày lên kệ</th><th>Vị trí hiện tại</th><th class="r">PCS còn lại</th><th>Trạng thái</th></tr></thead>
+                <tbody>
+                    @foreach (var b in Model.Items)
+                    {
+                        var cell = new ProductCellModel(b.ProductCode, $"{b.PackSize} PCS / box", 28);
+                        <tr data-href="/boxes/@b.Id">
+                            <td><a class="mono strong" href="/boxes/@b.Id">@b.BoxCode</a></td>
+                            <td><partial name="_ProductCell" model="cell" /></td>
+                            <td>@Fmt.Day(b.ReceivedDate)@if (b.ExternalBatchCode is not null) { <span class="sub">Lô @b.ExternalBatchCode</span> }</td>
+                            <td>@Fmt.Day(b.ShelvedDate)</td>
+                            <td>@if (b.LocationId is { } l) { <span class="chip">@(Model.LocationCodes.TryGetValue(l, out var code) ? code : "…")</span> } else { <span class="sub">Không ở trên kệ</span> }</td>
+                            <td class="r strong">@Fmt.Num(b.OnShelfPcs)<span class="sub">/ @b.PackSize</span></td>
+                            <td>
+                                @if (b.State == "ISSUED") { <span class="badge info">Đã xuất cho bộ phận</span> }
+                                else if (b.OnShelfPcs < b.PackSize) { <span class="badge warn">Box lẻ trên kệ</span> }
+                                else { <span class="badge ok">Trên kệ</span> }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>

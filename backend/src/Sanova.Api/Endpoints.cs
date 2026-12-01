@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sanova.Api.Admin;
 using Sanova.Api.Catalog;
 using Sanova.Api.Common;
 using Sanova.Api.Data;
@@ -37,6 +38,12 @@ public static class Endpoints
             Results.Ok(await s.CreateShelfAsync(await cu.GetAsync(ct), wid, req, ct))).WithTags("Shelves");
         api.MapPut("/shelves/{id:guid}", async (Guid id, UpdateShelfRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateShelfAsync(await cu.GetAsync(ct), id, req, ct))).WithTags("Shelves");
+        api.MapDelete("/shelves/{id:guid}", async (Guid id, int version, CurrentUser cu, ShelfService s, CancellationToken ct) =>
+            {
+                await s.DeleteShelfAsync(await cu.GetAsync(ct), id, version, ct);
+                return Results.NoContent();
+            })
+            .WithTags("Shelves").WithSummary("Xóa kệ chưa từng có lịch sử (kèm các tầng); kệ còn hàng hoặc đã có phiếu trả 409.");
         api.MapPost("/shelves/{id:guid}/locations", async (Guid id, CreateLocationRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
             Results.Ok(await s.CreateLocationAsync(await cu.GetAsync(ct), id, req, ct))).WithTags("Shelves");
         api.MapPut("/locations/{id:guid}", async (Guid id, UpdateLocationRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
@@ -87,8 +94,10 @@ public static class Endpoints
 
         // ---- Notifications
         api.MapGet("/warehouses/{wid:guid}/notifications", async (Guid wid, bool? unreadOnly, DateOnly? from, DateOnly? to, string? type,
-                string? eventType, Guid? creatorId, string? cursor, int? limit, CurrentUser cu, NotificationService n, CancellationToken ct) =>
-            Results.Ok(await n.ListAsync(await cu.GetAsync(ct), wid, unreadOnly ?? false, from, to, type, eventType, creatorId, cursor, limit, ct)))
+                string? eventType, Guid? creatorId, string? cursor, int? limit, bool? outcomesOnly, CurrentUser cu, NotificationService n,
+                CancellationToken ct) =>
+            Results.Ok(await n.ListAsync(await cu.GetAsync(ct), wid, unreadOnly ?? false, from, to, type, eventType, creatorId, cursor, limit, ct,
+                outcomesOnly ?? false)))
             .WithTags("Notifications");
         api.MapPost("/notifications/read", async (MarkReadRequest req, CurrentUser cu, NotificationService n, CancellationToken ct) =>
             {
@@ -119,5 +128,7 @@ public static class Endpoints
         api.MapGet("/warehouses/{wid:guid}/reconciliations/server-pending", async (Guid wid, DateOnly from, DateOnly to, CurrentUser cu,
                 ReconciliationService s, CancellationToken ct) => Results.Ok(await s.ServerPendingAsync(await cu.GetAsync(ct), wid, from, to, ct)))
             .WithTags("Reconciliation");
+
+        api.MapAdminEndpoints();
     }
 }

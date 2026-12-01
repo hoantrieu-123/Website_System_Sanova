@@ -1,0 +1,118 @@
+@model ReportsViewModel
+@{
+    ViewData["Title"] = "Báo cáo";
+    var tz = Web.TimeZone;
+    var exportUrl = Query.Build("/reports/export", ("tab", Model.Tab), ("from", Model.From), ("to", Model.To), ("productId", Model.ProductId));
+    (string Key, string Label)[] tabs = [("stock", "Tồn trên kệ theo kỳ"), ("daily", "Nhập – xuất – hoàn theo ngày")];
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Báo cáo kho</h1>
+    </div>
+    <div class="actions">
+        <a class="btn" href="/stock">Tồn hiện tại</a>
+        <a class="btn" href="/receipts">Phiếu</a>
+        <a class="btn" href="/reconciliation">Đối soát</a>
+    </div>
+</div>
+
+<section class="card">
+    <form class="toolbar" method="get" action="/reports">
+        <input type="hidden" name="tab" value="@Model.Tab">
+        <div class="field"><label for="pf">Từ ngày</label><input id="pf" type="date" name="from" value="@Model.From" max="@Model.To" data-autosubmit></div>
+        <div class="field"><label for="pt">Đến ngày</label><input id="pt" type="date" name="to" value="@Model.To" min="@Model.From" max="@Model.Today" data-autosubmit></div>
+        <div class="field">
+            <label for="pp">Sản phẩm</label>
+            <select id="pp" name="productId" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var p in Model.Products) { <option value="@p.Id" selected="@(p.Id == Model.ProductId)">@p.CanonicalCode</option> }
+            </select>
+        </div>
+        <noscript><button class="btn sm" type="submit">Xem</button></noscript>
+        @if (!Model.ValidRange) { <span class="err-text">Ngày bắt đầu phải trước ngày kết thúc.</span> }
+    </form>
+    <nav class="tabs t-small" aria-label="Loại báo cáo">
+        @foreach (var t in tabs)
+        {
+            <a class="tab" href="@Links.With(Context.Request, ("tab", t.Key))" aria-current="@(Model.Tab == t.Key ? "page" : null)">@t.Label</a>
+        }
+    </nav>
+
+    @if (Model.Stock is { } r)
+    {
+        var (label, tone) = Fmt.Completeness(r.Completeness);
+        <div class="card-body pad-top report">
+            <div class="report-head">
+                <div class="meta t-small"><span class="badge @tone">@label</span><span class="muted">Mốc sổ @Fmt.Day(r.LedgerStartDate) · @Fmt.Num(r.SourceReceiptCount) phiếu nguồn · dữ liệu lúc @Fmt.DateTime(r.AsOf, tz)</span></div>
+                <a class="btn sm" href="@exportUrl">@Icons.Svg("download", 16) Xuất file</a>
+            </div>
+            @if (r.MissingReason is not null)
+            {
+                <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">@r.MissingReason</div></div>
+            }
+            <div class="table-wrap inner-table">
+                <table class="data t-small">
+                    <thead><tr><th>Sản phẩm</th><th class="r">Tồn đầu kỳ</th><th class="r">Nhập</th><th class="r">Hoàn</th><th class="r">Xuất</th><th class="r">Điều chuyển</th><th class="r">Tồn cuối (PCS)</th><th class="r">Box cuối</th></tr></thead>
+                    <tbody>
+                        @foreach (var p in r.Products)
+                        {
+                            <tr>
+                                <td><partial name="_ProductCell" model="new ProductCellModel(p.ProductCode, null, 28)" /></td>
+                                <td class="r">@Fmt.Num(p.OpeningPcs)</td>
+                                <td class="r">@Fmt.Num(p.InboundPcs)</td>
+                                <td class="r">@Fmt.Num(p.ReturnPcs)</td>
+                                <td class="r">@Fmt.Num(p.IssuedPcs)</td>
+                                <td class="r">@Fmt.Num(p.TransferredPcs)</td>
+                                <td class="r strong">@Fmt.Num(p.ClosingPcs)</td>
+                                <td class="r">@Fmt.Num(p.ClosingBoxes)</td>
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td>Tổng</td>
+                            <td class="r">@Fmt.Num(r.Totals.OpeningPcs)</td><td class="r">@Fmt.Num(r.Totals.InboundPcs)</td>
+                            <td class="r">@Fmt.Num(r.Totals.ReturnPcs)</td><td class="r">@Fmt.Num(r.Totals.IssuedPcs)</td>
+                            <td class="r">@Fmt.Num(r.Totals.TransferredPcs)</td><td class="r">@Fmt.Num(r.Totals.ClosingPcs)</td>
+                            <td class="r">@Fmt.Num(r.Totals.ClosingBoxes)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+    else if (Model.Daily is { } d)
+    {
+        var (label, tone) = Fmt.Completeness(d.Completeness);
+        <div class="card-body pad-top report">
+            <div class="report-head">
+                <div class="meta t-small"><span class="badge @tone">@label</span><span class="muted">Dữ liệu lúc @Fmt.DateTime(d.AsOf, tz)</span></div>
+                <a class="btn sm" href="@exportUrl">@Icons.Svg("download", 16) Xuất file</a>
+            </div>
+            @if (d.MissingReason is not null)
+            {
+                <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">@d.MissingReason</div></div>
+            }
+            <div class="table-wrap inner-table">
+                <table class="data t-small">
+                    <thead><tr><th>Ngày</th><th class="r">Nhập</th><th class="r">Xuất</th><th class="r">Hoàn</th><th class="r">Điều chuyển</th><th class="r">Số phiếu</th></tr></thead>
+                    <tbody>
+                        @foreach (var x in d.Days)
+                        {
+                            <tr>
+                                <td class="nowrap">@Fmt.Day(x.Date)@if (!x.Complete) { <span class="sub">Trước mốc sổ</span> }</td>
+                                <td class="r">@Fmt.Num(x.InboundPcs)</td><td class="r">@Fmt.Num(x.IssuedPcs)</td>
+                                <td class="r">@Fmt.Num(x.ReturnPcs)</td><td class="r">@Fmt.Num(x.TransferPcs)</td>
+                                <td class="r">@Fmt.Num(x.Receipts)</td>
+                            </tr>
+                        }
+                        <tr class="total">
+                            <td>Tổng kỳ</td>
+                            <td class="r">@Fmt.Num(d.Totals.InboundPcs)</td><td class="r">@Fmt.Num(d.Totals.IssuedPcs)</td>
+                            <td class="r">@Fmt.Num(d.Totals.ReturnPcs)</td><td class="r">@Fmt.Num(d.Totals.TransferPcs)</td>
+                            <td class="r">@Fmt.Num(d.Totals.Receipts)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</section>

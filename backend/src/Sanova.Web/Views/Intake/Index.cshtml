@@ -1,0 +1,152 @@
+@model IntakeViewModel
+@{
+    ViewData["Title"] = "Tiếp nhận thiết bị";
+    var f = Model.Filter;
+    var tz = Web.TimeZone;
+    var s = Model.Data?.Summary;
+    var items = Model.Data?.Items ?? [];
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Tiếp nhận từ thiết bị</h1>
+    </div>
+</div>
+
+@if (s is not null)
+{
+    <div class="stats">
+        <div class="card stat"><div class="label t-small">Đã ghi nhận</div><div class="value"><span class="t-tile num">@Fmt.Num(s.Committed)</span><span class="unit t-promo">phiếu</span></div></div>
+        <div class="card stat"><div class="label t-small">Bị từ chối</div><div class="value"><span class="t-tile num">@Fmt.Num(s.Rejected)</span><span class="unit t-promo">phiếu</span></div></div>
+        <div class="card stat"><div class="label t-small">Đang xử lý</div><div class="value"><span class="t-tile num">@Fmt.Num(s.Processing)</span><span class="unit t-promo">phiếu</span></div></div>
+        <div class="card stat"><div class="label t-small">Cần xử lý (toàn kho)</div><div class="value"><span class="t-tile num">@Fmt.Num(s.RejectedOpen)</span><span class="unit t-promo">phiếu</span></div></div>
+    </div>
+}
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Xác minh theo mã operation</h2>
+        </div>
+    </div>
+    <div class="card-body">
+        <form class="toolbar-inline" method="get" action="/intake">
+            <div class="field grow @(Model.OperationError is null ? "" : "invalid")">
+                <label for="op">Mã operation</label>
+                <input id="op" name="operationId" value="@Model.OperationInput" class="mono" placeholder="ví dụ 3f2b9c1e-…" autocomplete="off">
+                @if (Model.OperationError is not null) { <span class="err-text">@Model.OperationError</span> }
+            </div>
+            <button class="btn primary" type="submit">@Icons.Svg("search", 18) Tra cứu</button>
+            @if (Model.OperationInput is not null) { <a class="btn plain" href="/intake">Bỏ tra cứu</a> }
+        </form>
+        @if (f.OperationId is not null && Model.Data is { Items.Count: 0 })
+        {
+            <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">Máy chủ chưa nhận operation này trong kho @Web.Warehouse?.Code. Điện thoại có thể gửi lại đúng nội dung cũ (cùng mã) — máy chủ xử lý idempotent, không ghi trùng.</div></div>
+        }
+    </div>
+</section>
+
+<section class="card">
+    @if (f.OperationId is null)
+    {
+        <form class="toolbar" method="get" action="/intake">
+            <div class="field"><label for="if">Từ ngày (máy chủ nhận)</label><input id="if" type="date" name="from" value="@f.From" max="@f.To" data-autosubmit></div>
+            <div class="field"><label for="it">Đến ngày</label><input id="it" type="date" name="to" value="@f.To" min="@f.From" data-autosubmit></div>
+            <div class="field">
+                <label for="ir">Kết quả</label>
+                <select id="ir" name="result" data-autosubmit>
+                    <option value="">Tất cả</option>
+                    <option value="COMMITTED" selected="@(f.Result == "COMMITTED")">Đã ghi nhận</option>
+                    <option value="REJECTED" selected="@(f.Result == "REJECTED")">Bị từ chối</option>
+                    <option value="PROCESSING" selected="@(f.Result == "PROCESSING")">Đang xử lý</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="iu">Người gửi</label>
+                <select id="iu" name="userId" data-autosubmit>
+                    <option value="">Tất cả</option>
+                    @foreach (var u in Model.Devices) { <option value="@u.UserId" selected="@(u.UserId == f.UserId)">@u.DisplayName</option> }
+                </select>
+            </div>
+            <noscript><button class="btn sm" type="submit">Lọc</button></noscript>
+        </form>
+    }
+    @if (items.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("refresh", 28)<div class="t-body-em">Không có operation phù hợp</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Máy chủ nhận lúc</th><th>Người gửi</th><th>Phiếu</th><th class="r">PCS</th><th>Kết quả nghiệp vụ</th><th>Lỗi</th><th>Mã operation</th></tr></thead>
+                <tbody>
+                    @foreach (var i in items)
+                    {
+                        <tr>
+                            <td class="nowrap">@Fmt.DateTime(i.ReceivedAt, tz)@if (i.CompletedAt is not null) { <span class="sub">Xử lý xong @Fmt.DateTime(i.CompletedAt, tz)</span> }</td>
+                            <td>@i.OwnerName<span class="sub">@i.OwnerCode</span></td>
+                            <td>
+                                @if (i.ReceiptId is { } rid) { <a class="strong nowrap" href="/receipts/@rid">@i.ReceiptNumber</a> } else { <span class="sub">Chưa có phiếu</span> }
+                                @if (i.ReceiptType is not null) { <span class="sub">@Fmt.ReceiptType(i.ReceiptType)</span> }
+                            </td>
+                            <td class="r">@Fmt.Num(i.TotalPcs, "—")</td>
+                            <td>
+                                @if (i.Result == "COMMITTED") { <span class="badge ok">Đã ghi nhận</span> }
+                                else if (i.Result == "PROCESSING") { <span class="badge info">Đang xử lý</span> }
+                                else if (i.Replaced) { <span class="badge mute">Bị từ chối · đã thay thế</span> }
+                                else { <span class="badge warn">Bị từ chối · cần xử lý</span> }
+                            </td>
+                            <td class="errors-cell">
+                                @foreach (var e in i.Errors.Take(2)) { <span class="sub"><b class="mono">@e.Code</b> @e.Message</span> }
+                                @if (i.Errors.Count > 2) { <span class="sub">+@(i.Errors.Count - 2) lỗi khác</span> }
+                            </td>
+                            <td class="mono">@i.OperationId</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model="Model.Pager" />
+    }
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Người dùng và phiên đăng nhập</h2>
+        </div>
+    </div>
+    @if (Model.Devices.Count == 0)
+    {
+        <div class="empty"><div class="t-body-em">Kho chưa có người dùng</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Lần gửi gần nhất</th><th class="r">Cần xử lý</th><th>Thiết bị / phiên</th></tr></thead>
+                <tbody>
+                    @foreach (var u in Model.Devices)
+                    {
+                        <tr>
+                            <td><b>@u.DisplayName</b>@if (u.Locked) { <text> </text><span class="badge err">Đã khóa</span> }<span class="sub">@u.Username · @u.EmployeeCode</span></td>
+                            <td>@Fmt.Role(u.Role)</td>
+                            <td>
+                                @if (u.LastOperationAt is null) { <span class="sub">Chưa gửi phiếu</span> }
+                                else { @Fmt.DateTime(u.LastOperationAt, tz)<span class="sub">@(u.LastOperationResult switch { "COMMITTED" => "Đã ghi nhận", "REJECTED" => "Bị từ chối", _ => "Đang xử lý" })</span> }
+                            </td>
+                            <td class="r">@if (u.RejectedOpenCount > 0) { <span class="badge warn">@u.RejectedOpenCount</span> } else { <text>0</text> }@if (u.ProcessingCount > 0) { <span class="sub">@u.ProcessingCount đang xử lý</span> }</td>
+                            <td>
+                                @if (u.Sessions.Count == 0) { <span class="sub">Chưa đăng nhập</span> }
+                                @foreach (var x in u.Sessions.Take(3))
+                                {
+                                    <span class="sub">@(x.DeviceName ?? "Thiết bị") <span class="mono">@x.DeviceIdHint</span> · làm mới @Fmt.DateTime(x.LastSeenAt, tz) · @(x.Open ? "phiên còn hiệu lực" : x.RevokedAt is not null ? "đã thu hồi" : "hết hạn")</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

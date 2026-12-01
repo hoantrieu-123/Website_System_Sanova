@@ -24,13 +24,18 @@ public sealed class NotificationService(SanovaDbContext db, ChangeFeedService fe
             ? db.ReceiptEvents.AsNoTracking().Where(e => e.WarehouseId == wid)
             : db.ReceiptEvents.AsNoTracking().Where(e => e.WarehouseId == wid && e.CreatorId == user.UserId);
 
+    /// <param name="outcomesOnly">
+    /// Chỉ sự kiện kết quả (đã ghi nhận / bị từ chối / đã hủy), bỏ mốc "Lưu trên điện thoại" luôn đi kèm mỗi phiếu.
+    /// Áp dụng cho cả danh sách và <see cref="NotificationPage.UnreadCount"/> (web quản trị dùng). Watermark không đổi vì hai sự kiện cùng ChangeSeq.
+    /// </param>
     public async Task<NotificationPage> ListAsync(UserContext user, Guid wid, bool unreadOnly, DateOnly? from, DateOnly? to, string? type,
-        string? eventType, Guid? creatorId, string? cursor, int? limit, CancellationToken ct)
+        string? eventType, Guid? creatorId, string? cursor, int? limit, CancellationToken ct, bool outcomesOnly = false)
     {
         if (!user.HasAccess(wid)) throw ApiException.Forbidden();
         var tz = await db.Warehouses.Where(w => w.Id == wid).Select(w => w.BusinessTimeZone).FirstAsync(ct);
         var q = Visible(user, wid);
         var watermark = await q.MaxAsync(e => (long?)e.ChangeSeq, ct) ?? 0;
+        if (outcomesOnly) q = q.Where(e => e.EventType != EventTypes.SavedOnDevice);
         var userId = user.UserId;
         var unread = await q.CountAsync(e => !db.NotificationReads.Any(r => r.EventId == e.Id && r.ViewerId == userId), ct);
         if (unreadOnly) q = q.Where(e => !db.NotificationReads.Any(r => r.EventId == e.Id && r.ViewerId == userId));

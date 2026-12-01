@@ -1,0 +1,25 @@
+@model int
+@{
+    Layout = Web.IsSignedIn ? "_Layout" : "_AuthLayout";
+    var notFound = Model == 404;
+    ViewData["Title"] = notFound ? "Không tìm thấy trang" : "Có lỗi xảy ra";
+}
+@if (Web.IsSignedIn)
+{
+    <div class="empty empty-page">
+        @Icons.Svg(notFound ? "search" : "alert", 32)
+        <div class="t-promo-em">@ViewData["Title"]</div>
+        <p class="t-small">@(notFound ? "Đường dẫn không tồn tại trong web quản trị, hoặc dữ liệu không thuộc kho đang chọn." : "Máy chủ web gặp lỗi khi xử lý yêu cầu. Thử lại sau ít phút.")</p>
+        <a class="btn sm" href="/">Về tổng quan</a>
+    </div>
+}
+else
+{
+    <div class="login">
+        <div class="login-box">
+            <h1 class="t-section">@ViewData["Title"]</h1>
+            <p class="t-small login-note">@(notFound ? "Đường dẫn không tồn tại." : "Thử lại sau ít phút.")</p>
+            <a class="btn primary" href="/login">Đến trang đăng nhập</a>
+        </div>
+    </div>
+}

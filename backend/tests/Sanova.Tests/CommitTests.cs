@@ -20,6 +20,16 @@ public sealed class CommitTests(ApiFixture fx) : ApiTestBase(fx)
     }
 
     [Fact]
+    public async Task Inbound_reason_is_optional_but_other_receipts_still_require_it()
+    {
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA050", 1, "T001-L1") with { Reason = "" });
+        Assert.Single(inbound.AffectedBoxes);
+        var issue = await SendAsync(nv, Issue("LAVENDER", inbound.AffectedBoxes) with { Reason = " " });
+        Assert.Contains(issue.Body!.Errors, e => e.Code == ErrorCodes.ReasonRequired);
+    }
+
+    [Fact]
     public async Task Mixed_pack_sizes_sum_actual_pcs_and_partial_box_takes_one_slot()
     {
         var nv = await LoginAsync("nv1");

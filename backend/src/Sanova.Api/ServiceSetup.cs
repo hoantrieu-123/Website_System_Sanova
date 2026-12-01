@@ -58,6 +58,8 @@ public static class ServiceSetup
         services.AddScoped<NotificationService>();
         services.AddScoped<ReportService>();
         services.AddScoped<ReconciliationService>();
+        services.AddScoped<Admin.AdminService>();
+        services.AddScoped<Admin.InsightService>();
         services.AddScoped<CatalogSeeder>();
         services.AddScoped<DemoSeeder>();
         services.AddScoped<AdminCommands>();

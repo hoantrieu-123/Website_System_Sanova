@@ -84,7 +84,7 @@ public sealed class AdminCommands(
 {
     private static readonly HashSet<string> Commands =
     [
-        "migrate", "seed-catalog", "seed-demo", "create-warehouse", "create-user", "reset-password", "set-ledger-start",
+        "migrate", "seed-catalog", "seed-demo", "create-warehouse", "create-user", "reset-password", "set-ledger-start", "set-admin",
         "import-excel", "import-locations", "import-opening",
     ];
 
@@ -112,9 +112,16 @@ public sealed class AdminCommands(
                     await CreateWarehouseAsync(Req(opts, "code"), Req(opts, "name"), opts.GetValueOrDefault("tz", BusinessCalendar.DefaultTimeZone), null, ct);
                     return 0;
                 case "create-user":
+                {
+                    // --admin: tài khoản quản trị hệ thống cho web (không cần --warehouse/--role; xem mọi kho như TEAM_LEADER).
+                    var isAdmin = opts.ContainsKey("admin");
                     await CreateUserAsync(Req(opts, "username"), Req(opts, "display-name"), Req(opts, "employee-code"), PasswordFromEnv(opts),
-                        Req(opts, "warehouse"), Req(opts, "role"), ct);
+                        isAdmin ? opts.GetValueOrDefault("warehouse") : Req(opts, "warehouse"), isAdmin ? opts.GetValueOrDefault("role") : Req(opts, "role"),
+                        ct, isAdmin: isAdmin);
                     return 0;
+                }
+                case "set-admin":
+                    return await SetAdminAsync(Req(opts, "username"), !opts.ContainsKey("revoke"), ct);
                 case "reset-password":
                     await ResetPasswordAsync(Req(opts, "username"), PasswordFromEnv(opts), ct);
                     return 0;
@@ -177,13 +184,17 @@ public sealed class AdminCommands(
         return w;
     }
 
-    public async Task<AppUser> CreateUserAsync(string username, string displayName, string employeeCode, string password, string warehouseCode,
-        string role, CancellationToken ct, bool isSystem = false)
+    public async Task<AppUser> CreateUserAsync(string username, string displayName, string employeeCode, string password, string? warehouseCode,
+        string? role, CancellationToken ct, bool isSystem = false, bool isAdmin = false)
     {
-        role = role.Trim().ToUpperInvariant();
-        if (!Roles.IsValid(role)) throw new ArgumentException("role must be EMPLOYEE or TEAM_LEADER");
-        var w = await db.Warehouses.FirstOrDefaultAsync(x => x.Code == warehouseCode.Trim().ToUpperInvariant(), ct)
+        Warehouse? w = null;
+        if (!isAdmin || !string.IsNullOrWhiteSpace(warehouseCode))
+        {
+            role = (role ?? "").Trim().ToUpperInvariant();
+            if (!Roles.IsValid(role)) throw new ArgumentException("role must be EMPLOYEE or TEAM_LEADER");
+            w = await db.Warehouses.FirstOrDefaultAsync(x => x.Code == (warehouseCode ?? "").Trim().ToUpperInvariant(), ct)
                 ?? throw new InvalidOperationException($"Warehouse {warehouseCode} not found.");
+        }
         username = username.Trim().ToLowerInvariant();
         var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username, ct);
         if (user is null)
@@ -191,17 +202,50 @@ public sealed class AdminCommands(
             user = new AppUser
             {
                 Id = DeterministicGuid.From("user:" + username), Username = username, DisplayName = displayName.Trim(),
-                EmployeeCode = employeeCode.Trim().ToUpperInvariant(), Active = true, IsSystem = isSystem, CreatedAt = clock.GetUtcNow(),
+                EmployeeCode = employeeCode.Trim().ToUpperInvariant(), Active = true, IsSystem = isSystem, IsAdmin = isAdmin && !isSystem,
+                CreatedAt = clock.GetUtcNow(),
             };
             user.PasswordHash = AuthService.HashPassword(user, password);
             db.Users.Add(user);
         }
-        var link = await db.UserWarehouseRoles.FirstOrDefaultAsync(r => r.UserId == user.Id && r.WarehouseId == w.Id, ct);
-        if (link is null) db.UserWarehouseRoles.Add(new UserWarehouseRole { UserId = user.Id, WarehouseId = w.Id, Role = role });
-        else link.Role = role;
+        else if (isAdmin && !user.IsAdmin)
+        {
+            user.IsAdmin = true;
+            user.Version++;
+        }
+        if (w is not null)
+        {
+            var link = await db.UserWarehouseRoles.FirstOrDefaultAsync(r => r.UserId == user.Id && r.WarehouseId == w.Id, ct);
+            if (link is null) db.UserWarehouseRoles.Add(new UserWarehouseRole { UserId = user.Id, WarehouseId = w.Id, Role = role! });
+            else link.Role = role!;
+        }
         await db.SaveChangesAsync(ct);
-        Console.WriteLine($"User {username} ({role}) in {w.Code}.");
+        Console.WriteLine(w is null ? $"User {username} (ADMIN)." : $"User {username} ({role}{(user.IsAdmin ? ", ADMIN" : "")}) in {w.Code}.");
         return user;
+    }
+
+    /// <summary>Cấp/thu hồi quyền quản trị hệ thống (web). Không thu hồi được quản trị đang hoạt động cuối cùng.</summary>
+    public async Task<int> SetAdminAsync(string username, bool grant, CancellationToken ct)
+    {
+        username = username.Trim().ToLowerInvariant();
+        var user = await db.Users.FirstOrDefaultAsync(u => u.Username == username, ct)
+                   ?? throw new InvalidOperationException($"User {username} not found.");
+        if (user.IsSystem) throw new InvalidOperationException($"User {username} is a system account.");
+        if (!grant && user.IsAdmin && !await db.Users.AnyAsync(u => u.IsAdmin && u.Active && !u.Locked && u.Id != user.Id, ct))
+            throw new InvalidOperationException("Cannot revoke the last active administrator.");
+        if (user.IsAdmin != grant)
+        {
+            user.IsAdmin = grant;
+            user.Version++;
+            db.AdminAuditLogs.Add(new AdminAuditLog
+            {
+                At = clock.GetUtcNow(), ActorName = "CLI", Action = grant ? "GRANT_ADMIN" : "REVOKE_ADMIN", EntityType = "USER",
+                EntityId = user.Id.ToString(), EntityLabel = user.Username, Result = "OK", DetailJson = "{}",
+            });
+            await db.SaveChangesAsync(ct);
+        }
+        Console.WriteLine($"User {username}: admin = {grant}.");
+        return 0;
     }
 
     /// <summary>
@@ -279,8 +323,9 @@ public sealed class DemoSeeder(
         var sanova = await admin.CreateWarehouseAsync("SANOVA", "Kho SANOVA", BusinessCalendar.DefaultTimeZone, today.AddDays(-1), ct);
         var fbb = await admin.CreateWarehouseAsync("FBB", "Kho FB Branding", BusinessCalendar.DefaultTimeZone, today.AddDays(-1), ct);
 
+        // Kho SANOVA: 33 kệ T001–T033, mỗi kệ 4 tầng; sức chứa (chỗ box) theo DANH_MUC: tầng 1–4 = 24, 24, 12, 36.
         var capacities = new[] { 24, 24, 12, 36 };
-        foreach (var shelf in new[] { "T001", "T002", "T003", "T004", "T005", "T006" })
+        foreach (var shelf in Enumerable.Range(1, 33).Select(i => $"T{i:000}"))
             await AddShelfAsync(sanova, shelf, Enumerable.Range(1, 4).Select(i => (i.ToString(CultureInfo.InvariantCulture), $"Tầng {i}", capacities[i - 1])).ToArray(), ct);
         foreach (var shelf in new[] { "T028", "T029" })
             await AddShelfAsync(fbb, shelf, Enumerable.Range(1, 4).Select(i => (i.ToString(CultureInfo.InvariantCulture), $"Tầng {i}", capacities[i - 1])).ToArray(), ct);
@@ -290,6 +335,7 @@ public sealed class DemoSeeder(
         await admin.CreateUserAsync("nv.kho02", "Demo NV02", "NV02", password, "SANOVA", Roles.Employee, ct);
         await admin.CreateUserAsync("tl.kho01", "Demo TL01", "TL01", password, "SANOVA", Roles.TeamLeader, ct);
         await admin.CreateUserAsync("nv.fbb01", "Demo NV FBB", "NVF01", password, "FBB", Roles.Employee, ct);
+        await admin.CreateUserAsync("admin.demo", "Demo Quản trị", "AD01", password, null, null, ct, isAdmin: true);
 
         var ctx = new UserContext(nv1.Id, Guid.Empty, nv1.Username, nv1.DisplayName, nv1.EmployeeCode,
             new Dictionary<Guid, string> { [sanova.Id] = Roles.Employee });
@@ -345,7 +391,7 @@ public sealed class DemoSeeder(
         var r2 = await commit.CommitAsync(ctx, issue, ct);
         log.LogInformation("Demo issue: {Result}", r2.Response?.Result ?? r2.Error?.Code);
 
-        Console.WriteLine("Demo seeded: warehouses SANOVA, FBB; users nv.kho01, nv.kho02, tl.kho01, nv.fbb01.");
+        Console.WriteLine("Demo seeded: warehouses SANOVA, FBB; users nv.kho01, nv.kho02, tl.kho01, nv.fbb01, admin.demo (web admin).");
         Console.WriteLine(generated
             ? $"Generated demo password (shown once): {password}"
             : "Demo password taken from the configured environment variable.");

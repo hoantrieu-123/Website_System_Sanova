@@ -17,13 +17,8 @@ backend/**/TestResults/
 *.user
 .vs/
 
-# Android / Gradle
-android/.gradle/
-android/**/build/
-android/local.properties
-android/.idea/
-android/.kotlin/
-android/captures/
+# App Android: repo riêng hoantrieu-123/App_System_Sanova. Trên máy dev, android/ là một repo git độc lập.
+/android/
 
 # Generated import/dry-run reports (may contain business data)
 /import-reports/

@@ -1,6 +1,6 @@
 # Cập nhật tự động từ GitHub (CI/CD)
 
-Commit lên nhánh `main` trên GitHub thì máy chủ tự cập nhật API và web quản trị. Không cần đóng gói, scp hay SSH như [runbook-deploy-web.md](runbook-deploy-web.md); cách làm tay đó vẫn dùng được khi cần.
+Commit lên nhánh `main` của repo [hoantrieu-123/Website_System_Sanova](https://github.com/hoantrieu-123/Website_System_Sanova) thì máy chủ tự cập nhật API và web quản trị. Không cần đóng gói, scp hay SSH như [runbook-deploy-web.md](runbook-deploy-web.md); cách làm tay đó vẫn dùng được khi cần.
 
 ```
 Laptop ── git push (main) ──► GitHub Actions: test backend → build image API + web → GHCR (:main, :sha-xxxxxxx)
@@ -64,7 +64,7 @@ sudo systemctl disable --now sanova-autodeploy.timer
 Đã làm cho `sanova-wms.duckdns.org` ngày 2026-12-01. Ghi lại để cài máy chủ khác hoặc cài lại.
 
 1. Lần chạy CI đầu tiên tạo hai gói `sanova-api`, `sanova-web` trong mục **Packages** của tài khoản GitHub. Máy chủ tải ẩn danh, nên gói phải **public**: mở gói → *Package settings* → *Change visibility* → *Public*. Nếu muốn giữ private, đăng nhập một lần trên máy chủ bằng token GitHub chỉ có quyền `read:packages`: `docker login ghcr.io -u <tài-khoản>`.
-2. Có mã mới nhất trong `~/sanova` (lần đầu: chép tay như runbook-deploy-web, hoặc tải `https://github.com/<tài-khoản>/sanova-wms/archive/refs/heads/main.tar.gz`), rồi cài script và timer:
+2. Có mã mới nhất trong `~/sanova` (lần đầu: chép tay như runbook-deploy-web, hoặc tải `https://github.com/hoantrieu-123/Website_System_Sanova/archive/refs/heads/main.tar.gz`), rồi cài script và timer:
 
    ```bash
    cd ~/sanova
@@ -77,7 +77,7 @@ sudo systemctl disable --now sanova-autodeploy.timer
 3. Bật bằng hai dòng trong `~/sanova/.env` (tên tài khoản GitHub viết thường):
 
    ```bash
-   printf '\nSANOVA_IMAGE_PREFIX=ghcr.io/<tài-khoản>/sanova\nSANOVA_TAG=live\n' >> ~/sanova/.env
+   printf '\nSANOVA_IMAGE_PREFIX=ghcr.io/hoantrieu-123/sanova\nSANOVA_TAG=live\n' >> ~/sanova/.env
    ```
 
 4. Theo dõi lần cập nhật đầu: `journalctl -u sanova-autodeploy -f`.

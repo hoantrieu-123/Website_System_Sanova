@@ -4,6 +4,8 @@
 # Máy chủ không nhận lệnh từ GitHub: deploy/autodeploy.sh trên máy chủ tự kiểm tra tag "main" mỗi phút và cập nhật
 # (docs/runbook-ci-cd.md). Vì vậy repo không lưu khóa SSH hay mật khẩu máy chủ nào.
 # Pull request (kể cả từ fork) chỉ chạy test trên máy của GitHub, không build và không đẩy image.
+# Lần push tạo nhánh trong repo trống không chạy (bộ lọc paths không có commit trước để so sánh). Cần chạy tay thì vào
+# tab Actions → CI → Run workflow, chọn nhánh main.
 name: CI
 
 on:

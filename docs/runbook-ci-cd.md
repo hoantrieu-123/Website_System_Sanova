@@ -13,6 +13,7 @@ Máy chủ EC2 ── sanova-autodeploy.timer (mỗi phút) ── /usr/local/bi
 - Workflow: [.github/workflows/ci.yml](../.github/workflows/ci.yml). Script máy chủ: [deploy/autodeploy.sh](../deploy/autodeploy.sh). systemd: [deploy/systemd/](../deploy/systemd/).
 - CI chỉ chạy khi commit đổi `backend/`, `deploy/`, `docker-compose*.yml` hoặc chính workflow. Sửa app Android hay tài liệu thì máy chủ không deploy lại. App Android vẫn cần build APK như cũ.
 - Test hỏng thì không có image mới, máy chủ giữ nguyên bản đang chạy.
+- Chạy CI bằng tay (ví dụ sau lần push đầu vào repo trống, lần đó bộ lọc `paths` không kích hoạt): tab **Actions** → **CI** → **Run workflow**, chọn nhánh `main`.
 - Máy chủ tự hỏi GitHub. GitHub không gửi lệnh vào máy chủ, nên không mở thêm cổng và repo không giữ khóa SSH hay mật khẩu nào.
 - Repo là **public**: tuyệt đối không commit `.env`, khóa SSH (`*.pem`), keystore, token, mật khẩu. `.gitignore` đã chặn các tệp này. Pull request từ người ngoài chỉ chạy test trên máy của GitHub.
 

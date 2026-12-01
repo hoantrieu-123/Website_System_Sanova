@@ -1,0 +1,521 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SANOVA Admin · Hệ chữ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Inter (có tiếng Việt, có trục opsz) thay cho SF Pro trên Windows/Android. Máy Apple tự dùng SF Pro qua -apple-system. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,600;14..32,700&display=swap">
+<style>
+/* =====================================================================================================
+   HỆ CHỮ lấy từ ảnh tham chiếu (trang chủ cửa hàng điện tử, phông SF Pro).
+   Bố cục giữ nguyên như web quản trị hiện tại: sidebar 248px + thanh trên + nội dung.
+   Chỉ thay: họ phông, cỡ, độ đậm, chiều cao dòng, giãn chữ, màu chữ.
+   ===================================================================================================== */
+:root {
+  /* Họ phông: SF Pro Display cho chữ ≥ 20px, SF Pro Text cho chữ < 20px. Không có SF Pro → Inter (opsz tự đổi). */
+  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-text: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  /* Màu chữ đo từ ảnh */
+  --ink: #1d1d1f;          /* tiêu đề, nội dung chính */
+  --ink-2: #6e6e73;        /* chú thích, phụ đề, chữ cuối trang */
+  --ink-3: #86868b;        /* placeholder, chữ mờ */
+  --ink-footer: #424245;   /* link danh sách cuối trang */
+  --nav-ink: rgba(0, 0, 0, 0.8); /* menu trên cùng */
+  --link: #0066cc;         /* liên kết chữ ("Shop ›") */
+  --btn: #0071e3;          /* nền nút chính, viền nút phụ */
+  --btn-hover: #0077ed;
+  --on-dark: #f5f5f7;      /* chữ trên nền đen (ô Watch) */
+
+  /* Nền & đường kẻ (giữ trung tính như ảnh) */
+  --bg: #f5f5f7; --surface: #ffffff; --line: #d2d2d7; --line-2: #e8e8ed;
+
+  /* Màu trạng thái: KHÔNG có trong ảnh, chọn trung tính để đọc được */
+  --ok: #1a7f37; --ok-bg: #e9f6ec; --warn: #a15c00; --warn-bg: #fdf3e2; --err: #e30000; --err-bg: #fdecec; --info-bg: #e8f1fb;
+
+  --sidebar: 248px; --topbar: 64px;
+}
+
+/* ---------- Thang chữ (tên theo vai trò trong ảnh) ---------- */
+.t-hero      { font-family: var(--font-display); font-size: 56px; line-height: 1.07143; font-weight: 600; letter-spacing: -0.005em; }
+.t-section   { font-family: var(--font-display); font-size: 48px; line-height: 1.08349; font-weight: 600; letter-spacing: -0.003em; }
+.t-tile      { font-family: var(--font-display); font-size: 40px; line-height: 1.1;     font-weight: 600; letter-spacing: 0; }
+.t-subhead   { font-family: var(--font-display); font-size: 28px; line-height: 1.14286; font-weight: 400; letter-spacing: 0.007em; }
+.t-promo     { font-family: var(--font-display); font-size: 21px; line-height: 1.19048; font-weight: 400; letter-spacing: 0.011em; }
+.t-promo-em  { font-family: var(--font-display); font-size: 21px; line-height: 1.19048; font-weight: 600; letter-spacing: 0.011em; }
+.t-body      { font-family: var(--font-text);    font-size: 17px; line-height: 1.47059; font-weight: 400; letter-spacing: -0.022em; }
+.t-body-em   { font-family: var(--font-text);    font-size: 17px; line-height: 1.47059; font-weight: 600; letter-spacing: -0.022em; }
+.t-small     { font-family: var(--font-text);    font-size: 14px; line-height: 1.42859; font-weight: 400; letter-spacing: -0.016em; }
+.t-small-em  { font-family: var(--font-text);    font-size: 14px; line-height: 1.42859; font-weight: 600; letter-spacing: -0.016em; }
+.t-caption   { font-family: var(--font-text);    font-size: 12px; line-height: 1.33337; font-weight: 400; letter-spacing: -0.01em; }
+.t-caption-em{ font-family: var(--font-text);    font-size: 12px; line-height: 1.33337; font-weight: 600; letter-spacing: -0.01em; }
+.num { font-variant-numeric: tabular-nums; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-text); font-size: 17px; line-height: 1.47059; letter-spacing: -0.022em;
+  font-optical-sizing: auto; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+button, input, select { font: inherit; letter-spacing: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--btn); outline-offset: 2px; }
+
+/* ---------- Nút (đúng hai cỡ trong ảnh) ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 980px; border: 1px solid var(--btn); cursor: pointer; white-space: nowrap;
+  font-family: var(--font-text); font-size: 17px; line-height: 1.17648; font-weight: 400; letter-spacing: -0.022em; padding: 11px 21px; min-width: 28px; }
+.btn.sm { font-size: 14px; line-height: 1.28577; letter-spacing: -0.016em; padding: 6px 15px; }
+.btn.primary { background: var(--btn); color: #fff; }
+.btn.primary:hover { background: var(--btn-hover); border-color: var(--btn-hover); }
+.btn.secondary { background: transparent; color: var(--link); }
+.btn.secondary:hover { background: var(--btn); color: #fff; }
+.chev::after { content: " ›"; }
+
+/* ---------- Thanh chuyển màn hình của mockup ---------- */
+.mock-bar { position: sticky; top: 0; z-index: 60; background: rgba(255,255,255,0.82); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 22px; padding: 0 max(16px, env(safe-area-inset-left)); height: 44px; overflow-x: auto; }
+.mock-bar .brand { font-family: var(--font-text); font-size: 12px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; }
+.mock-bar a { font-size: 12px; line-height: 1.33337; letter-spacing: -0.01em; color: var(--nav-ink); white-space: nowrap; }
+.mock-bar a[aria-current="page"] { color: var(--ink); font-weight: 600; }
+.mock-bar .spacer { flex: 1; }
+.mock-bar .hint { font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+
+/* ---------- Khung quản trị (giữ bố cục cũ) ---------- */
+.shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: calc(100vh - 44px); }
+.sidebar { background: var(--surface); border-right: 1px solid var(--line); padding: 20px 14px 16px; display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: 44px; height: calc(100vh - 44px); overflow-y: auto; }
+.logo { display: flex; align-items: center; gap: 10px; padding: 0 8px 4px; }
+.logo-mark { width: 34px; height: 34px; border-radius: 9px; background: #1d1d1f; display: grid; place-items: center; }
+.logo-name { font-family: var(--font-display); font-size: 21px; line-height: 1.19048; font-weight: 600; letter-spacing: 0.011em; }
+.logo-sub { padding: 0 8px 10px 52px; margin-top: -2px; }
+.console { margin: 6px 0 8px; padding: 12px 14px; border-radius: 12px; background: var(--bg); }
+.nav-group { padding: 16px 10px 6px; }  /* kiểu tiêu đề cột cuối trang: 12px / 600 / không viết hoa */
+.nav-link { display: flex; align-items: center; gap: 11px; padding: 8px 10px; border-radius: 8px; color: var(--ink); }
+.nav-link:hover { background: var(--bg); text-decoration: none; }
+.nav-link[aria-current="page"] { background: var(--bg); font-weight: 600; }
+.nav-link svg { flex: none; color: var(--ink-2); }
+.side-foot { margin-top: auto; border-top: 1px solid var(--line-2); padding: 12px 10px 0; }
+
+.main { min-width: 0; display: flex; flex-direction: column; }
+.topbar { height: var(--topbar); background: var(--surface); border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 14px; padding: 0 28px; }
+.crumb { color: var(--nav-ink); white-space: nowrap; }
+.crumb b { color: var(--ink); font-weight: 600; }
+.search { flex: 1; max-width: 440px; margin-left: auto; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 10px; background: var(--bg); color: var(--ink-3); }
+.wh { height: 36px; padding: 0 14px; border-radius: 980px; border: 1px solid var(--line); display: inline-flex; align-items: center; gap: 6px; background: var(--surface); }
+.icon-btn { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: var(--ink); background: none; border: 0; position: relative; }
+.dot { position: absolute; top: 6px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--err); color: #fff; font-size: 10px; line-height: 16px; font-weight: 600; letter-spacing: 0; }
+.user { display: flex; align-items: center; gap: 10px; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--bg); display: grid; place-items: center; }
+
+.content { padding: 34px 36px 28px; display: grid; gap: 26px; align-content: start; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
+.page-head .t-promo { color: var(--ink-2); margin-top: 6px; }
+.card { background: var(--surface); border-radius: 18px; min-width: 0; }
+.card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 22px 24px 12px; flex-wrap: wrap; }
+.card-head .t-small { color: var(--ink-2); margin-top: 2px; }
+.card-body { padding: 0 24px 22px; }
+.stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.stat { padding: 22px 24px 20px; display: grid; gap: 6px; }
+.stat .label { color: var(--ink-2); }
+.stat .value { display: flex; align-items: baseline; gap: 8px; }
+.stat .unit { color: var(--ink-2); }
+.stat .meta { color: var(--ink-3); }
+.grid-2 { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 18px; }
+
+table { width: 100%; border-collapse: collapse; }
+th { text-align: left; padding: 10px 14px; color: var(--ink-2); border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 13px 14px; border-bottom: 1px solid var(--line-2); vertical-align: middle; }
+tr:last-child td { border-bottom: 0; }
+th.r, td.r { text-align: right; }
+.table-wrap { overflow-x: auto; }
+.code { font-weight: 600; }
+.table-wrap td { white-space: nowrap; }
+.wh, .crumb { white-space: nowrap; }
+
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 980px; white-space: nowrap; }
+.badge.ok { color: var(--ok); background: var(--ok-bg); }
+.badge.warn { color: var(--warn); background: var(--warn-bg); }
+.badge.err { color: var(--err); background: var(--err-bg); }
+.badge.mute { color: var(--ink-2); background: var(--bg); }
+
+.attn { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 14px 0; border-bottom: 1px solid var(--line-2); }
+.attn:last-child { border-bottom: 0; }
+.attn > div.t-small { color: var(--ink-2); grid-column: 1; }
+.attn > a { grid-column: 2; grid-row: 1; align-self: center; }
+.usage { display: grid; gap: 6px; padding: 10px 0; }
+.usage-top { display: flex; justify-content: space-between; }
+.bar-track { height: 6px; border-radius: 3px; background: var(--line-2); overflow: hidden; }
+.bar-fill { height: 100%; background: var(--ink); border-radius: 3px; }
+
+.chart text { font-family: var(--font-text); font-size: 12px; letter-spacing: -0.01em; fill: var(--ink-2); }
+.legend { display: flex; gap: 16px; color: var(--ink-2); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; padding: 18px 24px; border-bottom: 1px solid var(--line-2); }
+.field { display: grid; gap: 6px; min-width: 170px; align-content: start; }
+.field.grow { flex: 1; min-width: 220px; }
+.field label { color: var(--ink-2); }
+.input { height: 44px; border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; background: var(--surface); color: var(--ink); width: 100%; }
+.input::placeholder { color: var(--ink-3); }
+.input.sm { height: 36px; border-radius: 10px; font-size: 14px; letter-spacing: -0.016em; }
+.input.invalid { border-color: var(--err); background: #fffafa; }
+.err-text { color: var(--err); }
+.help { color: var(--ink-2); }
+.thumb { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+.prod { display: flex; align-items: center; gap: 12px; }
+.foot-note { color: var(--ink-2); border-top: 1px solid var(--line); padding-top: 14px; display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+/* Đăng nhập */
+.login { min-height: calc(100vh - 44px); display: grid; place-items: center; padding: 40px 16px; background: var(--surface); }
+.login-box { width: min(420px, 100%); display: grid; gap: 22px; text-align: center; }
+.login-box .t-subhead { color: var(--ink-2); }
+.login-form { display: grid; gap: 14px; text-align: left; margin-top: 8px; }
+.login-form .btn { width: 100%; margin-top: 6px; }
+.login-note { color: var(--ink-2); }
+
+/* Modal */
+.backdrop { position: fixed; inset: 44px 0 0 0; background: rgba(0,0,0,0.32); display: grid; place-items: center; padding: 24px 16px; z-index: 50; }
+.modal { width: min(640px, 100%); background: var(--surface); border-radius: 18px; padding: 28px 30px 24px; display: grid; gap: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.18); max-height: calc(100vh - 92px); overflow: auto; }
+.modal .t-small { color: var(--ink-2); }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.callout { background: var(--info-bg); border-radius: 12px; padding: 12px 16px; }
+
+/* Trang hệ chữ */
+.spec { max-width: 1240px; margin: 0 auto; padding: 48px max(16px, env(safe-area-inset-left)) 64px; display: grid; gap: 34px; }
+.spec-intro .t-promo { color: var(--ink-2); max-width: 46em; margin-top: 10px; }
+.spec-table { background: var(--surface); border-radius: 18px; overflow: hidden; }
+.spec-table td { vertical-align: top; }
+.spec-table .sample { min-width: 360px; }
+.spec-table .props { white-space: nowrap; color: var(--ink-2); }
+.spec-table code { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; letter-spacing: 0; color: var(--ink); }
+.spec-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+.spec-cards .card { padding: 22px 24px; display: grid; gap: 10px; align-content: start; }
+.spec-cards .t-small { color: var(--ink-2); }
+.swatches { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.sw { display: flex; gap: 12px; align-items: center; background: var(--surface); border-radius: 14px; padding: 12px 14px; }
+.sw i { width: 34px; height: 34px; border-radius: 50%; flex: none; border: 1px solid rgba(0,0,0,0.08); }
+.sw .t-caption { color: var(--ink-2); }
+.dark-demo { background: #000; color: var(--on-dark); border-radius: 18px; padding: 26px 28px; display: grid; gap: 8px; align-content: start; }
+.dark-demo .t-small { color: #a1a1a6; }
+
+[hidden] { display: none !important; }
+@media (max-width: 1100px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid-2 { grid-template-columns: 1fr; } }
+@media (max-width: 860px) {
+  .shell { grid-template-columns: 1fr; } .sidebar { display: none; }
+  .content { padding: 24px 16px; } .topbar { padding: 0 16px; gap: 8px; } .search, .user > div { display: none; }
+  .t-tile { font-size: 32px; line-height: 1.125; letter-spacing: 0.004em; }
+  .t-hero { font-size: 40px; line-height: 1.1; letter-spacing: 0; }
+  .t-section { font-size: 32px; line-height: 1.125; letter-spacing: 0.004em; }
+  .t-subhead { font-size: 21px; line-height: 1.19048; letter-spacing: 0.011em; }
+  .t-promo { font-size: 19px; line-height: 1.21053; letter-spacing: 0.012em; }
+  .form-grid { grid-template-columns: 1fr; } .spec-table .sample { min-width: 240px; }
+}
+</style>
+</head>
+<body>
+
+<nav class="mock-bar" aria-label="Màn hình mockup">
+  <span class="brand">SANOVA Admin · Mockup hệ chữ</span>
+  <a href="#he-chu">Hệ chữ</a>
+  <a href="#dang-nhap">Đăng nhập</a>
+  <a href="#tong-quan">Tổng quan</a>
+  <a href="#ton-kho">Tồn kho</a>
+  <a href="#san-pham">Thêm sản phẩm</a>
+  <span class="spacer"></span>
+  <span class="hint">Dữ liệu mẫu · bố cục giữ như web hiện tại</span>
+</nav>
+
+<!-- ================================================================ HỆ CHỮ ================================================================ -->
+<section class="screen" id="screen-he-chu">
+<div class="spec">
+  <header class="spec-intro">
+    <div class="t-caption-em" style="color:var(--ink-2)">Thông số chữ cho web quản trị SANOVA</div>
+    <h1 class="t-section" style="margin:6px 0 0">Hệ chữ lấy từ ảnh tham chiếu</h1>
+    <p class="t-promo">Phông SF Pro: bản Display cho chữ từ 20px, bản Text cho chữ nhỏ hơn. Chữ to giãn âm nhẹ, chữ vừa giãn dương nhẹ, chữ nhỏ giãn âm. Tiêu đề chỉ dùng độ đậm 600, nội dung 400. Không viết hoa toàn bộ.</p>
+  </header>
+
+  <div class="spec-table">
+    <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th class="t-caption-em">Vai trò</th><th class="t-caption-em">Mẫu chữ</th><th class="t-caption-em">Thuộc tính</th><th class="t-caption-em">Trong ảnh</th><th class="t-caption-em">Dùng trong web quản trị</th>
+      </tr></thead>
+      <tbody class="t-small">
+        <tr><td class="t-small-em">Hero</td><td class="sample"><div class="t-hero">Quản lý kho SANOVA</div></td>
+          <td class="props"><code>SF Pro Display</code><br>56px · 600<br>line-height 1.07143<br>letter-spacing −0.005em</td>
+          <td>“Gifts they’ll love.”, “iPhone”, “(RED) Collection”</td><td>Tiêu đề màn Đăng nhập</td></tr>
+        <tr><td class="t-small-em">Tiêu đề mục</td><td class="sample"><div class="t-section">Tồn kho theo kệ</div></td>
+          <td class="props"><code>SF Pro Display</code><br>48px · 600<br>line-height 1.08349<br>letter-spacing −0.003em</td>
+          <td>“Endless entertainment.”</td><td>Tiêu đề trang tài liệu, màn trống lớn</td></tr>
+        <tr><td class="t-small-em">Tiêu đề ô</td><td class="sample"><div class="t-tile">Tổng quan kho</div></td>
+          <td class="props"><code>SF Pro Display</code><br>40px · 600<br>line-height 1.1<br>letter-spacing 0</td>
+          <td>“MacBook Neo”, “iPad”, “AirPods Pro 3”</td><td>Tiêu đề trang (h1), số liệu KPI</td></tr>
+        <tr><td class="t-small-em">Phụ đề lớn</td><td class="sample"><div class="t-subhead">Theo dõi tồn kho mỗi ngày.</div></td>
+          <td class="props"><code>SF Pro Display</code><br>28px · 400<br>line-height 1.14286<br>letter-spacing 0.007em</td>
+          <td>“Find their perfect match this holiday.”, “Meet the most powerful iPhone lineup ever.”</td><td>Phụ đề màn Đăng nhập, tiêu đề hộp thoại</td></tr>
+        <tr><td class="t-small-em">Phụ đề ô</td><td class="sample"><div class="t-promo">Theo dõi tồn kho tại kho SANOVA.</div><div class="t-promo-em" style="margin-top:6px">Phiếu gần đây</div></td>
+          <td class="props"><code>SF Pro Display</code><br>21px · 400 / 600<br>line-height 1.19048<br>letter-spacing 0.011em</td>
+          <td>“Amazing Mac. Surprising price.”, “The world’s best in-ear Active Noise Cancellation.”</td><td>Mô tả dưới tiêu đề trang (400), tiêu đề thẻ (600)</td></tr>
+        <tr><td class="t-small-em">Nội dung</td><td class="sample"><div class="t-body">Phiếu chỉ cập nhật tồn khi máy chủ đã ghi nhận.</div><div class="t-body-em">Đơn vị: PCS</div></td>
+          <td class="props"><code>SF Pro Text</code><br>17px · 400 / 600<br>line-height 1.47059<br>letter-spacing −0.022em</td>
+          <td>Đoạn văn, chữ trên nút lớn “Learn more”, “Shop iPhone”</td><td>Ô nhập, nút chính, nội dung hộp thoại, danh sách “Cần chú ý”</td></tr>
+        <tr><td class="t-small-em">Nội dung nhỏ</td><td class="sample"><div class="t-small">NK-SANOVA-26-00002 · Nhập kho · 192 PCS</div><div class="t-small-em">LAVENDER</div></td>
+          <td class="props"><code>SF Pro Text</code><br>14px · 400 / 600<br>line-height 1.42859<br>letter-spacing −0.016em</td>
+          <td>Dòng thông báo trên cùng “For every purchase made with Apple Pay…”, nút nhỏ trong ô</td><td>Bảng dữ liệu, menu bên trái, nút nhỏ, liên kết</td></tr>
+        <tr><td class="t-small-em">Chú thích</td><td class="sample"><div class="t-caption">Cập nhật lúc 04:28 25/11/2026 · mốc #12</div><div class="t-caption-em">Mã phiếu</div></td>
+          <td class="props"><code>SF Pro Text</code><br>12px · 400 / 600<br>line-height 1.33337<br>letter-spacing −0.01em</td>
+          <td>Menu trên cùng “Store Mac iPad…”, chú thích cuối trang, tiêu đề cột “Shop and Learn”</td><td>Nhãn ô nhập, tiêu đề cột bảng, mốc thời gian, chân trang</td></tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="spec-cards">
+    <div class="card"><div class="t-promo-em">Nút</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn primary" href="#ton-kho">Xem tồn kho</a><a class="btn secondary" href="#san-pham">Thêm sản phẩm</a></div>
+      <div class="t-small">17px · 400 · line-height 1.17648 · −0.022em · bo tròn 980px · đệm 11px 21px. Như “Learn more” / “Shop iPhone”.</div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn sm primary" href="#ton-kho">Xem tất cả</a><a class="btn sm secondary" href="#ton-kho">Xuất CSV</a></div>
+      <div class="t-small">14px · 400 · line-height 1.28577 · −0.016em · đệm 6px 15px. Như nút trong ô sản phẩm.</div></div>
+    <div class="card"><div class="t-promo-em">Liên kết chữ</div>
+      <div class="t-small"><a class="chev" href="#ton-kho">Xem tồn kho</a></div>
+      <div class="t-small">Màu <code>#0066cc</code>, không gạch chân, gạch chân khi rê chuột, thêm “ ›” ở cuối như “Shop ›”.</div></div>
+    <div class="card"><div class="t-promo-em">Chữ số</div>
+      <div class="t-tile num">780 <span class="t-promo" style="color:var(--ink-2)">PCS</span></div>
+      <div class="t-small">Bảng và số liệu dùng <code>font-variant-numeric: tabular-nums</code> để các cột số thẳng hàng.</div></div>
+    <div class="dark-demo"><div class="t-caption-em" style="color:#a1a1a6">Trên nền đen</div><div class="t-tile">Mất kết nối</div>
+      <div class="t-small">Chữ <code style="color:#f5f5f7">#f5f5f7</code>, phụ đề <code style="color:#f5f5f7">#a1a1a6</code>, như ô đồng hồ nền đen trong ảnh.</div></div>
+  </div>
+
+  <div>
+    <div class="t-promo-em" style="margin-bottom:12px">Màu chữ</div>
+    <div class="swatches">
+      <div class="sw"><i style="background:#1d1d1f"></i><div><div class="t-small-em">#1d1d1f</div><div class="t-caption">Tiêu đề, nội dung chính</div></div></div>
+      <div class="sw"><i style="background:#6e6e73"></i><div><div class="t-small-em">#6e6e73</div><div class="t-caption">Phụ đề, nhãn, chú thích</div></div></div>
+      <div class="sw"><i style="background:#86868b"></i><div><div class="t-small-em">#86868b</div><div class="t-caption">Placeholder, chữ mờ</div></div></div>
+      <div class="sw"><i style="background:#424245"></i><div><div class="t-small-em">#424245</div><div class="t-caption">Link danh sách cuối trang</div></div></div>
+      <div class="sw"><i style="background:rgba(0,0,0,0.8)"></i><div><div class="t-small-em">rgba(0,0,0,.8)</div><div class="t-caption">Menu trên cùng, đường dẫn trang</div></div></div>
+      <div class="sw"><i style="background:#0066cc"></i><div><div class="t-small-em">#0066cc</div><div class="t-caption">Liên kết, chữ nút viền</div></div></div>
+      <div class="sw"><i style="background:#0071e3"></i><div><div class="t-small-em">#0071e3</div><div class="t-caption">Nền nút chính (chữ trắng)</div></div></div>
+      <div class="sw"><i style="background:#f5f5f7"></i><div><div class="t-small-em">#f5f5f7</div><div class="t-caption">Nền trang, chữ trên nền đen</div></div></div>
+    </div>
+  </div>
+
+  <div class="spec-cards">
+    <div class="card"><div class="t-promo-em">Họ phông</div>
+      <div class="t-small"><code>font-family: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif</code></div>
+      <div class="t-small">SF Pro chỉ được dùng trên thiết bị Apple, không nhúng vào web. Máy Apple tự hiện SF Pro qua <code>-apple-system</code>; Windows và Android dùng Inter (có tiếng Việt, tự đổi dáng chữ theo cỡ nhờ trục <code>opsz</code>).</div></div>
+    <div class="card"><div class="t-promo-em">Quy tắc</div>
+      <div class="t-small">Chỉ dùng 2 độ đậm: 400 và 600. Từ 20px trở lên dùng bản Display, dưới 20px dùng bản Text. Không viết hoa toàn bộ, không giãn chữ dương cho nhãn nhỏ. Màn hình hẹp: 56→40, 48→32, 40→32, 28→21, 21→19px.</div></div>
+    <div class="card"><div class="t-promo-em">Khác với web hiện tại</div>
+      <div class="t-small">Nhãn nhóm menu và tiêu đề cột bỏ chữ in hoa giãn rộng (11px/700/0.06em) → 12px/600/−0.01em. Độ đậm 650/700/750 → 600. Tiêu đề trang 32px → 40px. Bảng 14px giữ nguyên cỡ, đổi giãn chữ −0.016em.</div></div>
+  </div>
+</div>
+</section>
+
+<!-- ================================================================ ĐĂNG NHẬP ================================================================ -->
+<section class="screen" id="screen-dang-nhap" hidden>
+<div class="login">
+  <div class="login-box">
+    <svg width="56" height="56" viewBox="0 0 56 56" style="margin:0 auto" aria-hidden="true"><rect width="56" height="56" rx="14" fill="#1d1d1f"/><path d="M17 21.5 28 15l11 6.5v13L28 41l-11-6.5z" fill="none" stroke="#f5f5f7" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 21.5 28 28l11-6.5M28 28v13" fill="none" stroke="#f5f5f7" stroke-width="2.4" stroke-linejoin="round"/></svg>
+    <h1 class="t-hero" style="margin:0">SANOVA Admin</h1>
+    <p class="t-subhead" style="margin:0">Quản lý kho, kệ và phiếu trên cùng dữ liệu với app Android.</p>
+    <form class="login-form" onsubmit="event.preventDefault(); location.hash='tong-quan'">
+      <div class="field"><label class="t-caption" for="u">Tên đăng nhập</label><input class="input t-body" id="u" value="admin" autocomplete="username"></div>
+      <div class="field"><label class="t-caption" for="p">Mật khẩu</label><input class="input t-body" id="p" type="password" value="matkhau-mau" autocomplete="current-password"></div>
+      <button class="btn primary" type="submit">Đăng nhập</button>
+    </form>
+    <p class="t-caption login-note" style="margin:0">Chỉ quản trị hệ thống và Team Leader dùng được web quản trị. Nhân viên kho dùng app Android.</p>
+  </div>
+</div>
+</section>
+
+<!-- ================================================================ KHUNG QUẢN TRỊ ================================================================ -->
+<div class="shell" id="admin-shell" hidden>
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5z M4 7.5 12 12l8-4.5M12 12v9" fill="none" stroke="#f5f5f7" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+      <span class="logo-name">SANOVA</span>
+    </div>
+    <div class="logo-sub t-caption" style="color:var(--ink-2)">Warehouse Management</div>
+    <div class="console"><div class="t-small-em">Admin Console</div><div class="t-caption" style="color:var(--ink-2)">Quản trị toàn hệ thống</div></div>
+
+    <div class="nav-group t-caption-em">Vận hành</div>
+    <a class="nav-link t-small" data-nav="tong-quan" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Tổng quan</a>
+    <a class="nav-link t-small" data-nav="ton-kho" href="#ton-kho"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 9 5-9 5-9-5z M3 13l9 5 9-5"/></svg>Tồn kho</a>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5"/></svg>Phiếu kho</a>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1 M9 12l2 2 4-4"/></svg>Đối soát</a>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 20V4 M4 20h16 M8 16v-4 M12 16V8 M16 16v-6"/></svg>Báo cáo</a>
+    <div class="nav-group t-caption-em">Dữ liệu nền</div>
+    <a class="nav-link t-small" data-nav="san-pham" href="#san-pham"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z M4 7.5 12 12l8-4.5 M12 12v9"/></svg>Sản phẩm</a>
+    <a class="nav-link t-small" href="#ton-kho"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="8" height="7" rx="1"/><rect x="13" y="4" width="8" height="7" rx="1"/><rect x="8" y="13" width="8" height="7" rx="1"/></svg>Lô hàng và box</a>
+    <a class="nav-link t-small" href="#ton-kho"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3v18 M20 3v18 M4 8h16 M4 14h16 M4 20h16"/></svg>Kho và kệ</a>
+    <div class="nav-group t-caption-em">Quản trị</div>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12a8 8 0 1 1-2.3-5.6 M20 4v4h-4"/></svg>Tiếp nhận thiết bị</a>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5 M16 4.5a3.5 3.5 0 0 1 0 7 M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>Tài khoản và quyền</a>
+    <a class="nav-link t-small" href="#tong-quan"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3 2"/></svg>Nhật ký hệ thống</a>
+    <div class="side-foot t-caption" style="color:var(--ink-2)">Phiên quản trị<br>Dữ liệu theo quyền truy cập</div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb t-caption">Hệ thống / <b id="crumb-page">Tổng quan kho</b></div>
+      <div class="search t-small"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Tìm mã box hoặc sản phẩm…</div>
+      <button class="wh t-small" type="button">Kho SANOVA <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m6 9 6 6 6-6"/></svg></button>
+      <button class="icon-btn" type="button" aria-label="Thông báo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0"/></svg><span class="dot num">2</span></button>
+      <div class="user"><div class="avatar t-caption-em">QT</div><div><div class="t-small-em">Quản trị hệ thống</div><div class="t-caption" style="color:var(--ink-2)">admin</div></div></div>
+    </header>
+
+    <!-- ======================== TỔNG QUAN ======================== -->
+    <main class="content screen" id="screen-tong-quan">
+      <div class="page-head">
+        <div><h1 class="t-tile" style="margin:0">Tổng quan kho</h1><p class="t-promo" style="margin-bottom:0">Theo dõi tồn kho và việc cần xử lý tại kho SANOVA.</p></div>
+        <div style="display:flex;gap:10px"><a class="btn secondary" href="#ton-kho">Xem tồn kho</a><button class="btn primary" type="button">Xuất báo cáo</button></div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat"><div class="label t-small">PCS thực tế</div><div class="value"><span class="t-tile num">780</span><span class="unit t-promo">PCS</span></div><div class="meta t-caption">Số lượng máy chủ đã ghi nhận</div></div>
+        <div class="card stat"><div class="label t-small">Box còn hàng</div><div class="value"><span class="t-tile num">17</span><span class="unit t-promo">box</span></div><div class="meta t-caption">16 box nguyên, 1 box lẻ</div></div>
+        <div class="card stat"><div class="label t-small">Sản phẩm</div><div class="value"><span class="t-tile num">8</span><span class="unit t-promo">sản phẩm</span></div><div class="meta t-caption">7 sản phẩm đang có trên kệ</div></div>
+        <div class="card stat"><div class="label t-small">Phiếu cần xử lý</div><div class="value"><span class="t-tile num">2</span><span class="unit t-promo">phiếu</span></div><div class="meta t-caption">Bị từ chối, chưa có phiếu thay thế</div></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><div class="t-promo-em">Nhập - xuất trong 7 ngày</div><div class="t-small">Số PCS đã ghi nhận · 19/11/2026 – 25/11/2026</div></div>
+            <div class="legend t-caption"><span><i style="background:#1d1d1f"></i>Nhập</span><span><i style="background:#86868b"></i>Xuất</span></div></div>
+          <div class="card-body">
+            <svg class="chart" viewBox="0 0 640 230" width="100%" role="img" aria-label="Biểu đồ nhập xuất 7 ngày">
+              <g stroke="#e8e8ed"><line x1="44" y1="20" x2="630" y2="20"/><line x1="44" y1="70" x2="630" y2="70"/><line x1="44" y1="120" x2="630" y2="120"/><line x1="44" y1="170" x2="630" y2="170"/></g>
+              <line x1="44" y1="200" x2="630" y2="200" stroke="#d2d2d7"/>
+              <text x="36" y="24" text-anchor="end">720</text><text x="36" y="74" text-anchor="end">540</text><text x="36" y="124" text-anchor="end">360</text><text x="36" y="174" text-anchor="end">180</text><text x="36" y="204" text-anchor="end">0</text>
+              <g fill="#1d1d1f"><rect x="78" y="200" width="16" height="0"/><rect x="162" y="29" width="16" height="171"/><rect x="246" y="200" width="16" height="0"/><rect x="330" y="152" width="16" height="48"/><rect x="414" y="200" width="16" height="0"/><rect x="498" y="200" width="16" height="0"/><rect x="582" y="200" width="16" height="0"/></g>
+              <g fill="#86868b"><rect x="356" y="188" width="16" height="12"/><rect x="440" y="188" width="16" height="12"/></g>
+              <g text-anchor="middle"><text x="96" y="222">19/11</text><text x="180" y="222">20/11</text><text x="264" y="222">21/11</text><text x="348" y="222">22/11</text><text x="432" y="222">23/11</text><text x="516" y="222">24/11</text><text x="600" y="222">25/11</text></g>
+            </svg>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><div class="t-promo-em">Cần chú ý</div><div class="t-small">Các sự kiện đã có trên máy chủ</div></div></div>
+          <div class="card-body">
+            <div class="attn"><div class="t-body-em">2 phiếu cần xử lý</div><a class="t-small chev" href="#tong-quan">Xem</a><div class="t-small">Bị từ chối, chưa có phiếu thay thế từ điện thoại.</div></div>
+            <div class="attn"><div class="t-body-em">0 phiếu đang xử lý</div><span></span><div class="t-small">Máy chủ đã nhận, chưa có kết quả.</div></div>
+            <div class="attn"><div class="t-body-em">Không có kệ nào từ 70% sức chứa</div><a class="t-small chev" href="#ton-kho">Kho và kệ</a><div class="t-small">Toàn kho dùng 0,5% chỗ chứa box.</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head"><div><div class="t-promo-em">Phiếu gần đây</div><div class="t-small">Chỉ phiếu máy chủ đã nhận, thuộc kho đang chọn</div></div><a class="btn sm secondary" href="#tong-quan">Xem tất cả</a></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th class="t-caption-em">Mã phiếu</th><th class="t-caption-em">Loại phiếu</th><th class="t-caption-em r">PCS</th><th class="t-caption-em">Người lập</th><th class="t-caption-em">Trạng thái</th></tr></thead>
+              <tbody class="t-small">
+                <tr><td><a class="code" href="#tong-quan">XK-SANOVA-26-00002</a></td><td>Xuất kho</td><td class="r num">48</td><td>Demo NV01</td><td><span class="badge ok t-caption-em">Đã ghi nhận</span></td></tr>
+                <tr><td><a class="code" href="#tong-quan">NK-SANOVA-26-00002</a></td><td>Nhập kho</td><td class="r num">192</td><td>Demo NV01</td><td><span class="badge ok t-caption-em">Đã ghi nhận</span></td></tr>
+                <tr><td><a class="code" href="#tong-quan">DC-SANOVA-26-00001</a></td><td>Điều chuyển</td><td class="r num">96</td><td>Demo NV02</td><td><span class="badge err t-caption-em">Cần xử lý</span></td></tr>
+                <tr><td><a class="code" href="#tong-quan">NK-SANOVA-26-00001</a></td><td>Nhập kho</td><td class="r num">684</td><td>Demo NV01</td><td><span class="badge ok t-caption-em">Đã ghi nhận</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><div class="t-promo-em">Mức sử dụng kệ</div><div class="t-small">Tính theo chỗ chứa box</div></div><a class="t-small chev" href="#ton-kho">Kho và kệ</a></div>
+          <div class="card-body">
+            <div class="usage"><div class="usage-top"><span class="t-small-em">T001</span><span class="t-caption num" style="color:var(--ink-2)">9 / 96 chỗ</span></div><div class="bar-track"><div class="bar-fill" style="width:9.4%"></div></div></div>
+            <div class="usage"><div class="usage-top"><span class="t-small-em">T003</span><span class="t-caption num" style="color:var(--ink-2)">3 / 96 chỗ</span></div><div class="bar-track"><div class="bar-fill" style="width:3.1%"></div></div></div>
+            <div class="usage"><div class="usage-top"><span class="t-small-em">T004</span><span class="t-caption num" style="color:var(--ink-2)">2 / 96 chỗ</span></div><div class="bar-track"><div class="bar-fill" style="width:2.1%"></div></div></div>
+            <div class="usage"><div class="usage-top"><span class="t-small-em">T002</span><span class="t-caption num" style="color:var(--ink-2)">1 / 96 chỗ</span></div><div class="bar-track"><div class="bar-fill" style="width:1%"></div></div></div>
+            <div class="t-caption" style="color:var(--ink-2);margin-top:8px">Toàn kho: 17 / 3.168 chỗ (0,5%). Cập nhật lúc 04:28 25/11/2026 · mốc #12</div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="foot-note t-caption"><span>SANOVA WMS · Web quản trị dùng chung dữ liệu máy chủ với app Android</span><span>Giờ theo kho SANOVA: Asia/Manila (UTC+8)</span></footer>
+    </main>
+
+    <!-- ======================== TỒN KHO ======================== -->
+    <main class="content screen" id="screen-ton-kho" hidden>
+      <div class="page-head">
+        <div><h1 class="t-tile" style="margin:0">Tồn kho</h1><p class="t-promo" style="margin-bottom:0">Số lượng đã ghi nhận trên máy chủ, theo sản phẩm.</p></div>
+        <button class="btn secondary" type="button">Xuất CSV</button>
+      </div>
+      <div class="card">
+        <div class="toolbar">
+          <div class="field grow"><label class="t-caption" for="q">Tìm kiếm</label><input class="input sm" id="q" placeholder="Mã sản phẩm, mã box hoặc vị trí"></div>
+          <div class="field"><label class="t-caption" for="g">Nhóm theo</label><select class="input sm" id="g"><option>Sản phẩm</option><option>Vị trí</option><option>Lô hàng</option></select></div>
+          <div class="field"><label class="t-caption" for="k">Kệ</label><select class="input sm" id="k"><option>Tất cả kệ</option><option>T001</option><option>T002</option></select></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th class="t-caption-em">Sản phẩm</th><th class="t-caption-em r">Box nguyên</th><th class="t-caption-em r">Box lẻ</th><th class="t-caption-em r">PCS</th><th class="t-caption-em">Vị trí</th><th class="t-caption-em">Trạng thái</th></tr></thead>
+            <tbody class="t-small" id="stock-rows"></tbody>
+          </table>
+        </div>
+        <div class="t-caption" style="color:var(--ink-2);padding:14px 24px;border-top:1px solid var(--line-2)">8 sản phẩm · 17 box · 780 PCS · Cập nhật lúc 04:28 25/11/2026</div>
+      </div>
+    </main>
+
+    <!-- ======================== SẢN PHẨM (hộp thoại) ======================== -->
+    <main class="content screen" id="screen-san-pham" hidden>
+      <div class="page-head">
+        <div><h1 class="t-tile" style="margin:0">Sản phẩm</h1><p class="t-promo" style="margin-bottom:0">Danh mục dùng chung cho mọi kho và app Android.</p></div>
+        <button class="btn primary" type="button">Thêm sản phẩm</button>
+      </div>
+      <div class="card" style="height:320px"></div>
+      <div class="backdrop">
+        <form class="modal" onsubmit="event.preventDefault()" aria-labelledby="mt">
+          <div><h2 class="t-subhead" id="mt" style="margin:0">Thêm sản phẩm</h2>
+            <p class="t-small" style="margin:6px 0 0">Mã sản phẩm, tiền tố box và mã ngắn không sửa được sau khi lưu vì đã in trên nhãn QR.</p></div>
+          <div class="form-grid">
+            <div class="field"><label class="t-caption" for="f1">Mã sản phẩm</label><input class="input t-body invalid" id="f1" value="rose"><span class="t-caption err-text">Dùng chữ in hoa, số, dấu gạch dưới (2–32 ký tự).</span></div>
+            <div class="field"><label class="t-caption" for="f2">Tên hiển thị</label><input class="input t-body" id="f2" value="Rose Garden"></div>
+            <div class="field"><label class="t-caption" for="f3">Tiền tố box</label><input class="input t-body invalid" id="f3" value="LA"><span class="t-caption err-text">Tiền tố LA đã dùng cho LAVENDER.</span></div>
+            <div class="field"><label class="t-caption" for="f4">Mã ngắn</label><input class="input t-body" id="f4" value="R"><span class="t-caption help">1–4 ký tự, dùng khi gõ tắt trên app.</span></div>
+            <div class="field"><label class="t-caption" for="f5">Quy cách mặc định (PCS/box)</label><input class="input t-body num" id="f5" value="48"></div>
+            <div class="field"><label class="t-caption" for="f6">Thứ tự hiển thị</label><input class="input t-body num" id="f6" value="9"></div>
+          </div>
+          <div class="callout t-small">App Android nhận sản phẩm mới ở lần tải dữ liệu kế tiếp.</div>
+          <div class="modal-actions"><a class="btn secondary" href="#tong-quan">Hủy</a><button class="btn primary" type="submit">Lưu sản phẩm</button></div>
+        </form>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+// Dữ liệu mẫu cho bảng tồn kho (17 box, 780 PCS)
+const STOCK = [
+  ['LAVENDER', 'Lavender', '#b9a6e8', 5, 0, 240, 'T001 · Tầng 1, 2', 'ok'],
+  ['PEACH', 'Peach', '#f6b49a', 3, 0, 144, 'T001 · Tầng 3', 'ok'],
+  ['OCEAN', 'Ocean', '#8cc8ec', 3, 0, 144, 'T003 · Tầng 1', 'ok'],
+  ['VANI', 'Vanilla', '#efe0b4', 2, 0, 96, 'T004 · Tầng 2', 'ok'],
+  ['LEMONGRASS', 'Lemongrass', '#c8e08c', 2, 0, 96, 'T001 · Tầng 4', 'ok'],
+  ['MELON', 'Melon', '#f3c98a', 1, 0, 48, 'T002 · Tầng 1', 'ok'],
+  ['GENTLEMAN', 'Gentleman', '#9aa7b4', 0, 1, 12, 'T005 · Tầng 1', 'warn'],
+  ['MOTION', 'Motion', '#d2d2d7', 0, 0, 0, '—', 'mute'],
+];
+const LABEL = { ok: 'Còn hàng', warn: 'Box lẻ', mute: 'Hết hàng' };
+document.getElementById('stock-rows').innerHTML = STOCK.map(([code, name, color, full, part, pcs, loc, st]) =>
+  `<tr><td><div class="prod"><span class="thumb" style="background:${color}"></span><div><div class="t-small-em">${code}</div><div class="t-caption" style="color:var(--ink-2)">${name}</div></div></div></td>` +
+  `<td class="r num">${full}</td><td class="r num">${part}</td><td class="r num t-small-em">${pcs}</td><td>${loc}</td><td><span class="badge ${st} t-caption-em">${LABEL[st]}</span></td></tr>`).join('');
+
+const TITLES = { 'tong-quan': 'Tổng quan kho', 'ton-kho': 'Tồn kho', 'san-pham': 'Sản phẩm' };
+function route() {
+  const h = (location.hash || '#he-chu').slice(1);
+  const admin = h in TITLES;
+  document.getElementById('admin-shell').hidden = !admin;
+  for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== 'screen-' + h;
+  for (const a of document.querySelectorAll('.mock-bar a')) { if (a.getAttribute('href') === '#' + h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  for (const a of document.querySelectorAll('.nav-link')) { if (a.dataset.nav === h) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  if (admin) document.getElementById('crumb-page').textContent = TITLES[h];
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

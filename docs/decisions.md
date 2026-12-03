@@ -81,6 +81,7 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | C13 | Lịch sao lưu, nơi lưu bản sao ngoài máy chủ, RPO/RTO | Đề xuất trong runbook: sao lưu mỗi giờ trong giờ làm, giữ 14 bản ngày + 8 bản tuần | Chốt lịch, nơi lưu và người chịu trách nhiệm |
 | C14 | Chưa có quy trình quên mật khẩu: chỉ người quản trị máy chủ đặt lại được, bằng CLI | Quản trị chạy `reset-password` khi được yêu cầu | Ai được yêu cầu và thực hiện đặt lại, xác minh người yêu cầu thế nào, TL có cần màn quản lý tài khoản không |
 | C15 | Chủ hệ thống cần xóa dữ liệu (dữ liệu demo, phiếu sai) và một lớp xác thực thêm cho thao tác nhạy cảm | Xóa có điều kiện: sản phẩm/kệ/kho chưa dùng; phiếu bị từ chối; hoàn tác phiếu cuối; dọn sạch dữ liệu một kho. Mọi thao tác cần mã 6 số gửi email (Amazon SES) và ghi nhật ký | Chủ hệ thống (đã chọn 2026-12-01) |
+| C16 | Chủ hệ thống muốn biết thiết bị nào đang trực tuyến | Trực tuyến = phiên còn hiệu lực được máy chủ thấy trong 3 phút qua. App gửi heartbeat mỗi 60 giây khi đang mở trên màn hình (tắt màn hình hoặc chuyển app khác thì sau tối đa 3 phút thành ngoại tuyến); đăng xuất thì ngoại tuyến ngay. Bản app cũ chưa có heartbeat chỉ hiện trực tuyến ngay sau khi gửi hoặc tải dữ liệu | Chủ hệ thống (yêu cầu 2026-12-03) |
 
 ## D. Ngoài phạm vi bản đầu (không có nút trên UI)
 

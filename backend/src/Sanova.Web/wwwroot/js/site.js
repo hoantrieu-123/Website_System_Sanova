@@ -96,6 +96,30 @@
     } catch (err) { /* trình duyệt cũ: bỏ qua */ }
   }
 
+  // Khối tự làm mới (ví dụ thẻ Thiết bị ở trang Tiếp nhận): <section id="..." data-live-src="/url" data-live-every="30">.
+  // Chỉ chạy khi tab đang hiển thị; phiên hết hạn (bị chuyển tới trang đăng nhập) hoặc lỗi mạng thì giữ nội dung cũ.
+  document.querySelectorAll("[data-live-src][id]").forEach(function (el) {
+    var id = el.id, src = el.getAttribute("data-live-src");
+    var every = Math.max(10, parseInt(el.getAttribute("data-live-every"), 10) || 30) * 1000;
+    var busy = false;
+    function refresh() {
+      if (busy || document.hidden || !window.fetch || !window.DOMParser) return;
+      busy = true;
+      fetch(src, { credentials: "same-origin", cache: "no-store", headers: { "X-Requested-With": "fetch" } })
+        .then(function (r) { return r.ok && !r.redirected ? r.text() : null; })
+        .then(function (html) {
+          if (!html) return;
+          var next = new DOMParser().parseFromString(html, "text/html").getElementById(id);
+          var cur = document.getElementById(id);
+          if (next && cur) cur.replaceWith(next);
+        })
+        .catch(function () { /* mất mạng: thử lại lần sau */ })
+        .then(function () { busy = false; });
+    }
+    setInterval(refresh, every);
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+  });
+
   // Hộp thoại mở: đưa con trỏ vào ô lỗi đầu tiên, hoặc ô nhập đầu tiên.
   var modal = document.querySelector(".modal-backdrop .modal");
   if (modal) {

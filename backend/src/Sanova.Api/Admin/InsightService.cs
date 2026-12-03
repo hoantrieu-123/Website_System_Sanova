@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sanova.Api.Common;
 using Sanova.Api.Data;
+using Sanova.Api.Identity;
 using Sanova.Api.Receipts;
 using Sanova.Core;
 
@@ -35,9 +36,12 @@ public sealed record IntakeFilter(DateOnly? From, DateOnly? To, string? Result, 
 
 public sealed record DeviceSessionDto(Guid SessionId, string? DeviceName, string DeviceIdHint, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt,
     DateTimeOffset RefreshExpiresAt, DateTimeOffset? RevokedAt, bool Open);
-/// <summary>Một thiết bị (theo mã máy của các phiên đăng nhập) của một người dùng, kèm số phiếu máy chủ đã nhận từ máy đó trong kho.</summary>
+/// <summary>
+/// Một thiết bị (theo mã máy của các phiên đăng nhập) của một người dùng, kèm số phiếu máy chủ đã nhận từ máy đó trong kho.
+/// <c>Online</c>: có phiên còn hiệu lực được máy chủ thấy trong 3 phút qua (<see cref="Presence"/>).
+/// </summary>
 public sealed record DeviceStatDto(string DeviceIdHint, string? DeviceName, int ReceiptCount, DateTimeOffset? LastReceiptAt,
-    DateTimeOffset LastSeenAt, bool Open, DateTimeOffset? FirstReceiptAt);
+    DateTimeOffset LastSeenAt, bool Open, DateTimeOffset? FirstReceiptAt, bool Online);
 public sealed record DeviceUserDto(Guid UserId, string Username, string DisplayName, string EmployeeCode, string Role, bool Locked,
     DateTimeOffset? LastOperationAt, string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSessionDto> Sessions,
     List<DeviceStatDto> Devices, int UnattributedReceipts);
@@ -315,7 +319,8 @@ public sealed class InsightService(SanovaDbContext db, TimeProvider clock)
     }
 
     /// <summary>
-    /// Người dùng của kho và các phiên đăng nhập. LastSeenAt là lần đăng nhập/làm mới phiên gần nhất, không phải trạng thái online.
+    /// Người dùng của kho và các phiên đăng nhập. LastSeenAt là lần cuối máy chủ thấy phiên (đăng nhập, làm mới, mọi request có token,
+    /// heartbeat của app), ghi tối đa mỗi 30 giây; trực tuyến theo <see cref="Presence"/>.
     /// </summary>
     public async Task<List<DeviceUserDto>> DevicesAsync(Guid wid, CancellationToken ct)
     {
@@ -371,7 +376,8 @@ public sealed class InsightService(SanovaDbContext db, TimeProvider clock)
             return new DeviceStatDto(Hint(g.Key),
                 g.OrderByDescending(s => s.LastSeenAt).Select(s => s.DeviceName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
                 mine.Sum(r => r.Count), mine.Count == 0 ? null : mine.Max(r => r.Last), latest.LastSeenAt,
-                g.Any(s => s.RevokedAt is null && s.RefreshExpiresAt > now), mine.Count == 0 ? null : mine.Min(r => r.First));
+                g.Any(s => s.RevokedAt is null && s.RefreshExpiresAt > now), mine.Count == 0 ? null : mine.Min(r => r.First),
+                g.Any(s => Presence.IsOnline(s, now)));
         }).OrderByDescending(d => d.LastReceiptAt ?? d.LastSeenAt).ToList();
 
     private static string Hint(string deviceId) => deviceId.Length <= 6 ? deviceId : "…" + deviceId[^6..];

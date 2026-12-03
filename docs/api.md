@@ -34,6 +34,7 @@ Mọi lỗi trả về cùng một khung:
 | `POST /api/v1/auth/login` `{username, password, deviceId, deviceName}` | Trả về access token (ngắn hạn), refresh token (xoay vòng) và `offlineGrantExpiresAt` (hạn mở khóa ngoại tuyến bằng PIN). Kèm danh sách kho và vai trò. Sai nhiều lần thì tài khoản bị khóa tạm. |
 | `POST /api/v1/auth/refresh` `{refreshToken, deviceId}` | Refresh token cũ bị thu hồi ngay. Dùng lại token cũ sẽ thu hồi cả phiên. |
 | `POST /api/v1/auth/logout` | Thu hồi phiên hiện tại. |
+| `POST /api/v1/auth/heartbeat` | Trả 204. App gọi mỗi 60 giây khi đang mở trên màn hình để web hiện thiết bị **Trực tuyến**. Mọi request có token đều cập nhật `lastSeenAt` của phiên (tối đa mỗi 30 giây ghi một lần); endpoint này chỉ để app báo khi không có việc gì khác. |
 | `GET /api/v1/me` | Người dùng, kho, vai trò, giờ máy chủ. |
 
 ## 3. Danh mục và đồng bộ xuống
@@ -191,4 +192,4 @@ Chỉ quản trị hệ thống (`403 FORBIDDEN` với tài khoản khác):
 | `GET /admin/warehouses`, `DELETE /admin/warehouses/{id}` | Danh sách kho kèm số kệ/box/phiếu; xóa kho chưa có box/phiếu |
 | `POST /admin/warehouses/{id}/purge {confirmCode}` | Dọn sạch phiếu, box, lịch sử của kho (gõ lại mã kho). Thiết bị có cursor cũ nhận `reset=true` |
 | `GET /receipts/{id}/deletion`, `DELETE /receipts/{id}` | Xem trước/xóa phiếu: `REJECTED` xóa ngay; `UNDO` hoàn tác phiếu cuối (409 `NOT_DELETABLE` kèm lý do nếu đã có phiếu sau, đã có phiếu hoàn, tầng đầy) |
-| `GET /warehouses/{wid}/insights/devices` | Người dùng của kho, các phiên (tên thiết bị, 6 ký tự cuối deviceId, lần làm mới phiên), lần gửi phiếu gần nhất. `lastSeenAt` không có nghĩa là đang online. |
+| `GET /warehouses/{wid}/insights/devices` | Người dùng của kho, các phiên (tên thiết bị, 6 ký tự cuối deviceId, `lastSeenAt` = lần cuối máy chủ thấy phiên), lần gửi phiếu gần nhất. `devices[].online`: có phiên còn hiệu lực (chưa đăng xuất, chưa thu hồi, chưa hết hạn) được thấy trong 3 phút qua. |

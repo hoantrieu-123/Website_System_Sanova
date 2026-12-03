@@ -312,4 +312,48 @@ public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
         Assert.Equal(1, await CountFor("Redmi 13"));
         Assert.Equal(0, await CountFor("Không có máy này"));
     }
+
+    [Fact]
+    public async Task Devices_are_online_while_the_app_checks_in_and_offline_after_three_minutes_or_logout()
+    {
+        const string deviceId = "device-cccccc333333";
+        var phone = await LoginOnAsync("nv1", deviceId, "Galaxy A10");
+        var tl = await LoginAsync("tl");
+        async Task<DeviceStatDto> Phone() =>
+            (await tl.GetFromJsonAsync<List<DeviceUserDto>>($"/api/v1/warehouses/{W.Wid}/insights/devices", JsonOpts))!
+                .Single(u => u.Username == "nv1").Devices.Single(d => d.DeviceIdHint == "…333333");
+        async Task LastSeen(TimeSpan ago)
+        {
+            await using var db = Fx.NewDb();
+            await db.UserSessions.Where(s => s.DeviceId == deviceId)
+                .ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSeenAt, DateTimeOffset.UtcNow - ago));
+        }
+
+        Assert.True((await Phone()).Online); // vừa đăng nhập
+
+        await LastSeen(TimeSpan.FromMinutes(10)); // 10 phút không liên lạc
+        Assert.False((await Phone()).Online);
+
+        // App mở lại: heartbeat ghi lần cuối thấy phiên → trực tuyến.
+        var beat = await phone.PostAsync("/api/v1/auth/heartbeat", null);
+        Assert.Equal(HttpStatusCode.NoContent, beat.StatusCode);
+        var d = await Phone();
+        Assert.True(d.Online);
+        Assert.True(d.LastSeenAt > DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        // Mọi request có token cũng tính (bản app cũ chưa có heartbeat).
+        await LastSeen(TimeSpan.FromMinutes(10));
+        (await phone.GetAsync("/api/v1/me")).EnsureSuccessStatusCode();
+        Assert.True((await Phone()).Online);
+
+        // Ghi tối đa mỗi 30 giây: request ngay sau đó không ghi lại.
+        await LastSeen(TimeSpan.FromSeconds(10));
+        var before = (await Phone()).LastSeenAt;
+        (await phone.PostAsync("/api/v1/auth/heartbeat", null)).EnsureSuccessStatusCode();
+        Assert.Equal(before, (await Phone()).LastSeenAt);
+
+        // Đăng xuất: ngoại tuyến ngay, không chờ 3 phút.
+        (await phone.PostAsync("/api/v1/auth/logout", null)).EnsureSuccessStatusCode();
+        Assert.False((await Phone()).Online);
+    }
 }

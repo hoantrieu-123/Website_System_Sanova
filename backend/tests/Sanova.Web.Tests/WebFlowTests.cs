@@ -320,6 +320,30 @@ public partial class WebFlowTests
         Assert.Contains("Lần gửi gần nhất:", html);
         // Bấm thẻ: danh sách phiếu máy đó đã gửi.
         Assert.Contains("href=\"/receipts?device=Galaxy%20A10&amp;from=", html);
+        // Trạng thái: Galaxy A10 có một phiên vừa liên lạc → trực tuyến (xếp trước); Redmi 13 ngoại tuyến, kèm lần hoạt động cuối.
+        Assert.Contains("<a class=\"device-card online\" href=\"/receipts?device=Galaxy%20A10", html);
+        Assert.Contains("<a class=\"device-card\" href=\"/receipts?device=Redmi%2013", html);
+        Assert.True(html.IndexOf("Galaxy A10</b>", StringComparison.Ordinal) < html.IndexOf("Redmi 13</b>", StringComparison.Ordinal));
+        Assert.Contains("<span class=\"badge ok presence\">Trực tuyến</span>", html);
+        Assert.Contains("<span class=\"badge mute presence\">Ngoại tuyến</span>", html);
+        Assert.Contains("Hoạt động lần cuối:", html);
+        Assert.Contains("1/2 trực tuyến", html);
+        Assert.Contains("data-live-src=\"/intake/devices\"", html);
+    }
+
+    [Fact]
+    public async Task Intake_device_section_can_be_reloaded_on_its_own()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var res = await client.GetAsync("/intake/devices");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var html = (await res.Content.ReadAsStringAsync()).TrimStart();
+        // Chỉ khối thiết bị (không có khung trang) để site.js thay vào chỗ cũ.
+        Assert.StartsWith("<section class=\"card\" id=\"devices\"", html);
+        Assert.DoesNotContain("<html", html);
+        Assert.Contains("1/2 trực tuyến", html);
     }
 
     [Fact]

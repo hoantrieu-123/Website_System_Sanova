@@ -98,9 +98,20 @@ public static class ServiceSetup
                         return;
                     }
                     var db = ctx.HttpContext.RequestServices.GetRequiredService<SanovaDbContext>();
-                    var ok = await db.UserSessions.AsNoTracking().AnyAsync(s => s.Id == sessionId && s.UserId == userId && s.RevokedAt == null) &&
-                             await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.Active && !u.Locked);
-                    if (!ok) ctx.Fail("SESSION_REVOKED");
+                    var lastSeen = await db.UserSessions.AsNoTracking()
+                        .Where(s => s.Id == sessionId && s.UserId == userId && s.RevokedAt == null)
+                        .Select(s => (DateTimeOffset?)s.LastSeenAt).FirstOrDefaultAsync();
+                    var ok = lastSeen is not null && await db.Users.AsNoTracking().AnyAsync(u => u.Id == userId && u.Active && !u.Locked);
+                    if (!ok)
+                    {
+                        ctx.Fail("SESSION_REVOKED");
+                        return;
+                    }
+                    // Trạng thái trực tuyến (Presence): lần cuối máy chủ thấy phiên, ghi tối đa mỗi 30 giây một lần.
+                    var now = ctx.HttpContext.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
+                    if (now - lastSeen!.Value >= Presence.TouchEvery)
+                        await db.UserSessions.Where(s => s.Id == sessionId && s.LastSeenAt < now)
+                            .ExecuteUpdateAsync(u => u.SetProperty(s => s.LastSeenAt, now));
                 },
                 OnChallenge = async ctx =>
                 {

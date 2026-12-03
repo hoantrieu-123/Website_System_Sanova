@@ -305,6 +305,8 @@ public static class AuthEndpoints
             await auth.LogoutAsync(u.SessionId, ct);
             return Results.NoContent();
         }).RequireAuthorization();
+        // App báo "đang mở" mỗi 60 giây khi ở tiền cảnh. Không cần làm gì thêm: bước xác thực token đã ghi LastSeenAt (Presence).
+        g.MapPost("/heartbeat", () => Results.NoContent()).RequireAuthorization();
         app.MapGet("/api/v1/me", async (CurrentUser cu, AuthService auth, CancellationToken ct) =>
         {
             var u = await cu.GetAsync(ct);

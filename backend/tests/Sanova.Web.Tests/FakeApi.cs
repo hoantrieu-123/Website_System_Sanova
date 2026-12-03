@@ -78,14 +78,14 @@ public sealed class FakeApi : HttpMessageHandler
             _ when path.EndsWith("/insights/shelves") => Ok(Array.Empty<object>()),
             _ when path.EndsWith("/receipts") => Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null }),
             _ when path.EndsWith("/insights/devices") => Ok(new[] { new { userId = CreatorId, username = "nv.kho01", displayName = "Nguyễn Văn A", employeeCode = "NV01", role = "EMPLOYEE", locked = false, lastOperationAt = (DateTimeOffset?)null, lastOperationResult = (string?)null, processingCount = 0, rejectedOpenCount = 1, sessions = Array.Empty<object>(),
-                devices = new[] { new { deviceIdHint = "…a1b2c3", deviceName = "Galaxy A10", receiptCount = 6, lastReceiptAt = DateTimeOffset.UtcNow.AddMinutes(-30), lastSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), open = true, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-3) } },
+                devices = new[] { new { deviceIdHint = "…a1b2c3", deviceName = "Galaxy A10", receiptCount = 6, lastReceiptAt = DateTimeOffset.UtcNow.AddMinutes(-30), lastSeenAt = DateTimeOffset.UtcNow.AddMinutes(-1), open = true, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-3), online = true } },
                 unattributedReceipts = 0 },
                 // Người thứ hai dùng chung máy Galaxy A10 (mã máy khác do cài lại app) và có thêm một máy khác.
                 new { userId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), username = "nv.kho02", displayName = "Trần Thị B", employeeCode = "NV02", role = "EMPLOYEE", locked = false, lastOperationAt = (DateTimeOffset?)null, lastOperationResult = (string?)null, processingCount = 0, rejectedOpenCount = 0, sessions = Array.Empty<object>(),
                 devices = new[]
                 {
-                    new { deviceIdHint = "…d4e5f6", deviceName = "Galaxy A10", receiptCount = 2, lastReceiptAt = DateTimeOffset.UtcNow.AddHours(-2), lastSeenAt = DateTimeOffset.UtcNow.AddHours(-1), open = true, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-10) },
-                    new { deviceIdHint = "…778899", deviceName = "Redmi 13", receiptCount = 1, lastReceiptAt = DateTimeOffset.UtcNow.AddDays(-1), lastSeenAt = DateTimeOffset.UtcNow.AddDays(-1), open = false, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-1) },
+                    new { deviceIdHint = "…d4e5f6", deviceName = "Galaxy A10", receiptCount = 2, lastReceiptAt = DateTimeOffset.UtcNow.AddHours(-2), lastSeenAt = DateTimeOffset.UtcNow.AddHours(-1), open = true, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-10), online = false },
+                    new { deviceIdHint = "…778899", deviceName = "Redmi 13", receiptCount = 1, lastReceiptAt = DateTimeOffset.UtcNow.AddDays(-1), lastSeenAt = DateTimeOffset.UtcNow.AddDays(-1), open = false, firstReceiptAt = DateTimeOffset.UtcNow.AddDays(-1), online = false },
                 },
                 unattributedReceipts = 0 } }),
             _ when path.EndsWith("/notifications") => Ok(Notifications()),

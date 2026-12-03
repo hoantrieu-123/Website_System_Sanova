@@ -1,0 +1,68 @@
+@model List<DeviceUser>
+@{
+    // Gộp theo tên máy: cùng một điện thoại có thể có nhiều mã máy (cài lại app) và nhiều người dùng chung.
+    // Bấm vào thẻ: danh sách phiếu máy đó đã gửi (Phiếu kho, lọc theo thiết bị).
+    // Trực tuyến: máy chủ thấy thiết bị trong 3 phút qua (app gửi tín hiệu mỗi phút khi đang mở trên màn hình; web theo từng trang).
+    // Khối này tự tải lại mỗi 30 giây khi tab đang hiển thị (site.js, data-live-src → IntakeController.Devices).
+    var tz = Web.TimeZone;
+    var today = Fmt.TodayIn(tz);
+    var devices = Model
+        .SelectMany(u => (u.Devices ?? []).Select(d => (User: u, Device: d)))
+        .GroupBy(x => x.Device.DeviceName?.Trim() ?? "")
+        .Select(g => new
+        {
+            Name = g.Key,
+            Users = g.Select(x => x.User.DisplayName).Distinct().Order().ToList(),
+            Receipts = g.Sum(x => x.Device.ReceiptCount),
+            Last = g.Max(x => x.Device.LastReceiptAt),
+            First = g.Min(x => x.Device.FirstReceiptAt),
+            Seen = g.Max(x => x.Device.LastSeenAt),
+            Online = g.Any(x => x.Device.Online),
+        })
+        .OrderByDescending(d => d.Online).ThenByDescending(d => d.Last ?? d.Seen)
+        .ToList();
+    var online = devices.Count(d => d.Online);
+}
+<section class="card" id="devices" data-live-src="/intake/devices" data-live-every="30">
+    <div class="card-head">
+        <div>
+            <h2 class="t-promo-em">Thiết bị theo các lần gửi đã ghi nhận</h2>
+            <p class="t-small">Trực tuyến: app đang mở và liên lạc với máy chủ trong 3 phút qua. Tự cập nhật mỗi 30 giây.</p>
+        </div>
+        @if (devices.Count > 0)
+        {
+            <span class="badge @(online > 0 ? "ok" : "mute") presence">@online/@devices.Count trực tuyến</span>
+        }
+    </div>
+    @if (devices.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("phone", 28)<div class="t-body-em">Chưa có thiết bị nào đăng nhập vào kho</div></div>
+    }
+    else
+    {
+        <div class="device-grid">
+            @foreach (var d in devices)
+            {
+                // Phiếu ngày nghiệp vụ có thể sớm hơn ngày máy chủ nhận (lập khi mất mạng), nên lùi mốc lọc 30 ngày.
+                var href = d.Name.Length == 0 ? null : Query.Build("/receipts", ("device", d.Name),
+                    ("from", d.First is { } first ? Fmt.AddDays(Fmt.LocalDay(first, tz), -30) : Fmt.AddDays(today, -29)), ("to", today));
+                var name = d.Name.Length == 0 ? "Thiết bị không rõ tên" : d.Name;
+                // Không có tên máy thì không lọc được: thẻ chỉ để xem, không bấm được (Razor bỏ thuộc tính null).
+                <a class="device-card@(d.Online ? " online" : "")" href="@href" aria-label="@(href is null ? null : "Phiếu đã gửi từ " + d.Name)">
+                    <span class="device-ico" aria-hidden="true">@Icons.Svg("phone", 24)</span>
+                    <span class="device-text">
+                        <span class="device-head">
+                            <b class="t-body-em">@name</b>
+                            <span class="device-count t-small-em">@Fmt.Num(d.Receipts) phiếu</span>
+                        </span>
+                        @if (d.Online) { <span class="badge ok presence">Trực tuyến</span> }
+                        else { <span class="badge mute presence">Ngoại tuyến</span> }
+                        <span class="t-small">@string.Join(" · ", d.Users)</span>
+                        @if (!d.Online) { <span class="t-small">Hoạt động lần cuối: @Fmt.When(d.Seen, tz, today)</span> }
+                        <span class="t-small">@(d.Last is { } last ? "Lần gửi gần nhất: " + Fmt.When(last, tz, today) : "Chưa gửi phiếu")</span>
+                    </span>
+                </a>
+            }
+        </div>
+    }
+</section>

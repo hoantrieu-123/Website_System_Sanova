@@ -7,7 +7,7 @@ namespace Sanova.Web.Controllers;
 
 /// <summary>
 /// W12 — Tiếp nhận thiết bị: operation máy chủ đã nhận và kết quả nghiệp vụ, tra cứu theo mã operation,
-/// người dùng và phiên đăng nhập của kho. Không suy ra "điện thoại đang online".
+/// người dùng và phiên đăng nhập của kho; thẻ thiết bị kèm trạng thái trực tuyến (API tính, xem Sanova.Api.Identity.Presence).
 /// </summary>
 [Route("intake")]
 public sealed class IntakeController : AppController
@@ -35,4 +35,8 @@ public sealed class IntakeController : AppController
             Clean(cursor) is null ? null : Links.With(Request, ("cursor", null)));
         return View(new IntakeViewModel(data, pager, filter, opInput, opError, devices));
     }
+
+    /// <summary>Riêng khối Thiết bị: trang Tiếp nhận gọi lại mỗi 30 giây để trạng thái trực tuyến luôn mới.</summary>
+    [HttpGet("devices")]
+    public async Task<IActionResult> Devices() => PartialView("_Devices", await Api.DevicesAsync(Wh.Id, Ct));
 }

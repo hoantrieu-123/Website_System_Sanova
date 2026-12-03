@@ -69,6 +69,9 @@ public sealed class ProductsViewModel
     public FormErrors Errors { get; } = new();
     public string? FormError { get; set; }
     public bool AskDeactivate { get; set; }
+    /// <summary>Hộp thoại xóa sản phẩm: mức sử dụng (chỉ xóa được khi chưa có box/phiếu) và bước nhập mã xác nhận.</summary>
+    public ProductUsage? Deleting { get; set; }
+    public StepUpViewModel? StepUp { get; set; }
 }
 
 // ============================================================ kệ
@@ -108,6 +111,7 @@ public sealed class ShelfDetailViewModel
     public TierForm? TierForm { get; set; }
     public ShelfTier? EditingTier { get; set; }
     public bool ConfirmDelete { get; set; }
+    public StepUpViewModel? StepUp { get; set; }
     public FormErrors Errors { get; } = new();
     public string? FormError { get; set; }
     public string NextTierCode => (Shelf.Tiers.Select(t => int.TryParse(t.TierCode, out var n) ? n : 0).DefaultIfEmpty(0).Max() + 1).ToString();
@@ -128,7 +132,9 @@ public sealed record BoxDetailViewModel(BoxDetail Data);
 public sealed record ReceiptsViewModel(
     List<Receipt> Items, PagerModel Pager, ReceiptFilter Filter, List<ProductDto> Products, List<DeviceUser> People);
 
-public sealed record ReceiptDetailViewModel(Receipt Receipt, List<ReceiptEvent>? Events, bool Replaced);
+/// <summary>Deletion/StepUp: hộp thoại xóa phiếu (xóa phiếu bị từ chối hoặc hoàn tác phiếu cuối) khi mở bằng ?delete=1.</summary>
+public sealed record ReceiptDetailViewModel(Receipt Receipt, List<ReceiptEvent>? Events, bool Replaced, ReceiptDeletion? Deletion = null,
+    StepUpViewModel? StepUp = null, string? DeleteError = null);
 
 // ============================================================ thông báo
 public sealed record NotificationsViewModel(NotificationPage Page, PagerModel Pager, NotificationFilter Filter, List<DeviceUser> People);
@@ -207,6 +213,7 @@ public sealed class PasswordForm
 
 public sealed class UsersViewModel
 {
+    public StepUpViewModel? StepUp { get; set; }
     public required List<AdminUser> Users { get; init; }
     public required IReadOnlyList<WarehouseAccess> Warehouses { get; init; }
     public string? Q { get; init; }
@@ -222,3 +229,25 @@ public sealed class UsersViewModel
 
 // ============================================================ nhật ký
 public sealed record AuditViewModel(List<AuditEntry> Items, PagerModel Pager, AuditFilter Filter, IReadOnlyList<WarehouseAccess> Warehouses);
+
+// ============================================================ mã xác nhận email
+/// <summary>
+/// Bước nhập mã xác nhận trong hộp thoại thao tác nhạy cảm. Chưa có ChallengeId: chỉ có nút "Gửi mã xác nhận" (formaction = CodeAction).
+/// Có rồi: ô nhập 6 số, nút xác nhận (mặc định khi nhấn Enter) và "Gửi lại mã".
+/// </summary>
+public sealed record StepUpViewModel(string CodeAction, string ConfirmText, string CancelUrl, Guid? ChallengeId = null, string? SentTo = null,
+    DateTimeOffset? ExpiresAt = null, string? Error = null, bool Danger = true, bool CanConfirm = true)
+{
+    public bool HasChallenge => ChallengeId is not null;
+}
+
+// ============================================================ kho (quản trị)
+public sealed class WarehousesViewModel
+{
+    public required List<AdminWarehouse> Warehouses { get; init; }
+    public AdminWarehouse? Deleting { get; set; }
+    public AdminWarehouse? Purging { get; set; }
+    public string? ConfirmCode { get; set; }
+    public StepUpViewModel? StepUp { get; set; }
+    public string? FormError { get; set; }
+}

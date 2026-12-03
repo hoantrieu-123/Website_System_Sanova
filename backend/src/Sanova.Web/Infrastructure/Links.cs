@@ -16,6 +16,17 @@ public static class Links
         return qs.Length == 0 ? path : path + "?" + qs;
     }
 
+    /// <summary>Thêm/thay tham số query vào một đường dẫn đã có (có thể đã có "?").</summary>
+    public static string Append(string url, params (string Key, string? Value)[] changes)
+    {
+        var q = url.IndexOf('?');
+        var path = q < 0 ? url : url[..q];
+        var current = q < 0
+            ? new Dictionary<string, string?>()
+            : Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(url[q..]).ToDictionary(k => k.Key, v => (string?)v.Value.ToString());
+        return With(path, current, changes);
+    }
+
     /// <summary>Đường dẫn nội bộ an toàn để quay lại sau đăng nhập/đổi kho (chặn chuyển hướng ra ngoài).</summary>
     public static string SafeLocal(string? url, string fallback = "/")
     {

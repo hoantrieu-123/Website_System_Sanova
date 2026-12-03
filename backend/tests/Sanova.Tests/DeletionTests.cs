@@ -1,0 +1,294 @@
+using System.Net;
+using System.Net.Http.Json;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Sanova.Api.Admin;
+using Sanova.Api.Catalog;
+using Sanova.Api.Common;
+using Sanova.Api.Data;
+using Sanova.Api.Receipts;
+using Sanova.Api.Security;
+using Sanova.Api.Seed;
+using Sanova.Core;
+
+namespace Sanova.Tests;
+
+/// <summary>
+/// Mã xác nhận email cho thao tác nhạy cảm; xóa sản phẩm/kho chưa dùng; xóa phiếu bị từ chối; hoàn tác phiếu cuối (nhập, xuất, điều chuyển,
+/// hoàn); dọn sạch dữ liệu kho (thiết bị được báo tải lại); thống kê phiếu theo thiết bị.
+/// </summary>
+[Collection("api")]
+public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
+{
+    private async Task<HttpClient> AdminAsync()
+    {
+        using (var scope = Fx.Factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AdminCommands>()
+                .CreateUserAsync("admin", "Quản trị", "AD01", TestConstants.Password, null, null, default, isAdmin: true);
+        }
+        return await LoginAsync("admin");
+    }
+
+    private static async Task<string?> CodeOf(HttpResponseMessage res) =>
+        res.IsSuccessStatusCode ? null : (await res.Content.ReadFromJsonAsync<ProblemBody>(JsonOpts))!.Code;
+
+    private async Task<HttpResponseMessage> DeleteReceiptAsync(HttpClient c, Guid id) =>
+        await CallAsync(c, HttpMethod.Delete, $"/api/v1/receipts/{id}", null, await StepUpAsync(c, StepUpActions.ReceiptDelete, id));
+
+    [Fact]
+    public async Task Step_up_code_is_emailed_single_use_and_bound_to_its_target()
+    {
+        var admin = await AdminAsync();
+        var users = (await admin.GetFromJsonAsync<List<AdminUserDto>>("/api/v1/admin/users", JsonOpts))!;
+        var nv1 = users.Single(u => u.Username == "nv1");
+        var nv2 = users.Single(u => u.Username == "nv2");
+        string Lock(AdminUserDto u) => $"/api/v1/admin/users/{u.Id}/lock";
+
+        var tl = await LoginAsync("tl");
+        var forbidden = await tl.PostAsJsonAsync("/api/v1/step-up", new StepUpRequest(StepUpActions.UserLock, nv1.Id.ToString()), JsonOpts);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        var sentBefore = Fx.Mail.Sent.Count;
+        var proof = await StepUpAsync(admin, StepUpActions.UserLock, nv1.Id);
+        Assert.Equal(sentBefore + 1, Fx.Mail.Sent.Count);
+        var mail = Fx.Mail.Sent.Last();
+        Assert.Equal("owner@sanova.test", mail.To);
+        Assert.Contains("Tài khoản nv1", mail.Body);
+        var code = proof.Split(':')[1];
+
+        var wrongCode = proof.Split(':')[0] + ":" + (code == "000000" ? "111111" : "000000");
+        var wrong = await CallAsync(admin, HttpMethod.Post, Lock(nv1), new SetLockRequest(true, nv1.Version), wrongCode);
+        Assert.Equal(ErrorCodes.StepUpInvalid, await CodeOf(wrong));
+        var otherTarget = await CallAsync(admin, HttpMethod.Post, Lock(nv2), new SetLockRequest(true, nv2.Version), proof);
+        Assert.Equal(ErrorCodes.StepUpInvalid, await CodeOf(otherTarget));
+
+        var ok = await CallAsync(admin, HttpMethod.Post, Lock(nv1), new SetLockRequest(true, nv1.Version), proof);
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        var reused = await CallAsync(admin, HttpMethod.Post, Lock(nv1), new SetLockRequest(false, nv1.Version + 1), proof);
+        Assert.Equal(ErrorCodes.StepUpExpired, await CodeOf(reused));
+
+        await using var db = Fx.NewDb();
+        var audits = await db.AdminAuditLogs.Where(a => a.EntityType == "STEP_UP").ToListAsync();
+        Assert.Contains(audits, a => a.Action == "STEP_UP_SENT");
+        Assert.Contains(audits, a => a.Action == "STEP_UP_FAILED");
+        Assert.DoesNotContain(audits, a => a.DetailJson.Contains(code) || (a.EntityLabel ?? "").Contains(code));
+    }
+
+    [Fact]
+    public async Task Unused_product_is_deleted_and_used_product_is_refused_before_asking_for_a_code()
+    {
+        var admin = await AdminAsync();
+        var created = await admin.PostAsJsonAsync("/api/v1/admin/products", new CreateProductRequest("rose", "Rose", "ro", "r", 36, null), JsonOpts);
+        Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        var rose = (await created.Content.ReadFromJsonAsync<AdminProductDto>(JsonOpts))!;
+        Assert.True((await admin.GetFromJsonAsync<ProductUsageDto>($"/api/v1/admin/products/{rose.Id}/usage", JsonOpts))!.Deletable);
+        var deleted = await CallAsync(admin, HttpMethod.Delete, $"/api/v1/admin/products/{rose.Id}", null,
+            await StepUpAsync(admin, StepUpActions.ProductDelete, rose.Id));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        var nv = await LoginAsync("nv1");
+        await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+        var sentBefore = Fx.Mail.Sent.Count;
+        var used = await CallAsync(admin, HttpMethod.Delete, $"/api/v1/admin/products/{W.Products["LAVENDER"]}");
+        Assert.Equal(ErrorCodes.InUse, await CodeOf(used));
+        Assert.Equal(sentBefore, Fx.Mail.Sent.Count);
+
+        await using var db = Fx.NewDb();
+        Assert.False(await db.Products.AnyAsync(p => p.CanonicalCode == "ROSE"));
+        Assert.True(await db.Products.AnyAsync(p => p.CanonicalCode == "LAVENDER"));
+        Assert.Contains(await db.AdminAuditLogs.Select(a => a.Action + ":" + a.EntityType).ToListAsync(), x => x == "DELETE:PRODUCT");
+    }
+
+    [Fact]
+    public async Task Rejected_receipt_is_deleted_without_touching_stock_and_devices_drop_it()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+        var (_, rejected, _) = await SendAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1")); // trùng mã box
+        Assert.Equal(OperationResults.Rejected, rejected!.Result);
+        var id = rejected.ReceiptId!.Value;
+
+        var preview = (await admin.GetFromJsonAsync<ReceiptDeletionDto>($"/api/v1/receipts/{id}/deletion", JsonOpts))!;
+        Assert.Equal("REJECTED", preview.Mode);
+        Assert.True(preview.Allowed);
+        var before = await TotalsAsync();
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, id)).StatusCode);
+        var after = await TotalsAsync();
+        Assert.Equal(before.Movements, after.Movements);
+        Assert.Equal(before.PcsOnShelf, after.PcsOnShelf);
+        Assert.Equal(before.Slots, after.Slots);
+
+        await using var db = Fx.NewDb();
+        Assert.False(await db.Receipts.AnyAsync(r => r.Id == id));
+        var feed = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since=0", JsonOpts))!;
+        Assert.Contains(id, feed.DeletedReceiptIds);
+    }
+
+    [Fact]
+    public async Task Undo_inbound_removes_its_boxes_batches_and_frees_slots()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 2, "T001-L1"));
+        var preview = (await admin.GetFromJsonAsync<ReceiptDeletionDto>($"/api/v1/receipts/{inbound.ReceiptId}/deletion", JsonOpts))!;
+        Assert.Equal("UNDO", preview.Mode);
+        Assert.All(preview.Boxes, b => Assert.Equal("DELETE", b.Effect));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, inbound.ReceiptId!.Value)).StatusCode);
+
+        await using var db = Fx.NewDb();
+        Assert.Equal(0, await db.Boxes.CountAsync());
+        Assert.Equal(0, await db.BoxStates.CountAsync());
+        Assert.Equal(0, await db.Batches.CountAsync());
+        Assert.Equal(0, await db.StockMovements.CountAsync());
+        Assert.Equal(0, await db.LocationOccupancies.Where(o => o.LocationId == W.Loc["T001-L1"]).Select(o => o.OccupiedSlots).SingleAsync());
+        var feed = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since=0", JsonOpts))!;
+        Assert.Equal(inbound.AffectedBoxes.Select(b => b.BoxId).Order(), feed.DeletedBoxIds.Order());
+        Assert.Contains(inbound.ReceiptId!.Value, feed.DeletedReceiptIds);
+        // Mã box được dùng lại sau khi hoàn tác.
+        await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+    }
+
+    [Fact]
+    public async Task Undo_is_refused_while_a_later_receipt_touched_the_boxes_and_works_last_first()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+        var box = inbound.AffectedBoxes.Single();
+        var issue = await CommitOkAsync(nv, Issue("LAVENDER", [box]));
+
+        var blocked = (await admin.GetFromJsonAsync<ReceiptDeletionDto>($"/api/v1/receipts/{inbound.ReceiptId}/deletion", JsonOpts))!;
+        Assert.False(blocked.Allowed);
+        Assert.Contains(blocked.Blockers, b => b.Contains("LA001"));
+        var refused = await CallAsync(admin, HttpMethod.Delete, $"/api/v1/receipts/{inbound.ReceiptId}");
+        Assert.Equal(ErrorCodes.NotDeletable, await CodeOf(refused));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, issue.ReceiptId!.Value)).StatusCode);
+        await using (var db = Fx.NewDb())
+        {
+            var state = await db.BoxStates.SingleAsync(s => s.BoxId == box.BoxId);
+            Assert.Equal(BoxStates.OnShelf, state.PhysicalState);
+            Assert.Equal(W.Loc["T001-L1"], state.CurrentLocationId);
+            Assert.Equal(48, state.OnShelfPcs);
+            Assert.Equal(inbound.OperationId, state.LastOperationId);
+            Assert.Equal(0, await db.IssueLineBalances.CountAsync());
+            Assert.Equal(1, await db.LocationOccupancies.Where(o => o.LocationId == W.Loc["T001-L1"]).Select(o => o.OccupiedSlots).SingleAsync());
+        }
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, inbound.ReceiptId!.Value)).StatusCode);
+    }
+
+    [Fact]
+    public async Task Undo_transfer_and_return_restore_location_state_and_issue_balance()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 2, "T001-L1"));
+        var (a, b) = (inbound.AffectedBoxes[0], inbound.AffectedBoxes[1]);
+
+        var transfer = await CommitOkAsync(nv, Transfer("LAVENDER", [a], "T002-L1"));
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, transfer.ReceiptId!.Value)).StatusCode);
+        await using (var db = Fx.NewDb())
+        {
+            Assert.Equal(W.Loc["T001-L1"], (await db.BoxStates.SingleAsync(s => s.BoxId == a.BoxId)).CurrentLocationId);
+            Assert.Equal(2, await db.LocationOccupancies.Where(o => o.LocationId == W.Loc["T001-L1"]).Select(o => o.OccupiedSlots).SingleAsync());
+            Assert.Equal(0, await db.LocationOccupancies.Where(o => o.LocationId == W.Loc["T002-L1"]).Select(o => o.OccupiedSlots).SingleAsync());
+        }
+
+        await CommitOkAsync(nv, Issue("LAVENDER", [b]));
+        var issueLine = await IssueLineIdAsync(b.BoxId);
+        var ret = await CommitOkAsync(nv, Return("LAVENDER", issueLine, b.BoxId, 48, ReturnModes.FullBox, ContainerKinds.Original, "T001-L3"));
+        Assert.Equal(HttpStatusCode.NoContent, (await DeleteReceiptAsync(admin, ret.ReceiptId!.Value)).StatusCode);
+        await using (var db = Fx.NewDb())
+        {
+            var state = await db.BoxStates.SingleAsync(s => s.BoxId == b.BoxId);
+            Assert.Equal(BoxStates.Issued, state.PhysicalState);
+            Assert.Null(state.CurrentLocationId);
+            Assert.Equal(0, state.OnShelfPcs);
+            Assert.Equal(0, (await db.IssueLineBalances.SingleAsync(i => i.IssueLineId == issueLine)).ReturnedPcs);
+            Assert.Equal(0, await db.ReturnAllocations.CountAsync());
+            Assert.Equal(0, await db.LocationOccupancies.Where(o => o.LocationId == W.Loc["T001-L3"]).Select(o => o.OccupiedSlots).SingleAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Purge_clears_one_warehouse_and_asks_devices_to_reload()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 2, "T001-L1"));
+        await CommitOkAsync(nv, Issue("LAVENDER", [inbound.AffectedBoxes[0]]));
+        var nvf = await LoginAsync("nvf");
+        await CommitOkAsync(nvf, Inbound("LAVENDER", "LA900", 1, "FBB:T028-L1") with { WarehouseId = W.OtherWid });
+        var cursor = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since=0", JsonOpts))!.Cursor;
+
+        var mismatch = await CallAsync(admin, HttpMethod.Post, $"/api/v1/admin/warehouses/{W.Wid}/purge", new PurgeRequest("FBB"));
+        Assert.Equal(ErrorCodes.ConfirmationMismatch, await CodeOf(mismatch));
+        var purge = await CallAsync(admin, HttpMethod.Post, $"/api/v1/admin/warehouses/{W.Wid}/purge", new PurgeRequest("sanova"),
+            await StepUpAsync(admin, StepUpActions.WarehousePurge, W.Wid));
+        Assert.Equal(HttpStatusCode.OK, purge.StatusCode);
+        var result = (await purge.Content.ReadFromJsonAsync<PurgeResultDto>(JsonOpts))!;
+        Assert.Equal(2, result.Receipts);
+        Assert.Equal(2, result.Boxes);
+
+        await using (var db = Fx.NewDb())
+        {
+            Assert.False(await db.Receipts.AnyAsync(r => r.WarehouseId == W.Wid));
+            Assert.False(await db.Boxes.AnyAsync(x => x.WarehouseId == W.Wid));
+            Assert.False(await db.StockMovements.AnyAsync(m => m.WarehouseId == W.Wid));
+            Assert.Equal(0, await db.LocationOccupancies.Where(o => o.WarehouseId == W.Wid).SumAsync(o => o.OccupiedSlots));
+            Assert.True(await db.Receipts.AnyAsync(r => r.WarehouseId == W.OtherWid));
+            Assert.True(await db.Boxes.AnyAsync(x => x.WarehouseId == W.OtherWid));
+            Assert.True(await db.Shelves.AnyAsync(s => s.WarehouseId == W.Wid));
+        }
+
+        var feed = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since={cursor}", JsonOpts))!;
+        Assert.True(feed.Reset);
+        Assert.Equal(2, feed.DeletedReceiptIds.Count);
+        var again = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since={feed.Cursor}", JsonOpts))!;
+        Assert.False(again.Reset);
+        await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+    }
+
+    [Fact]
+    public async Task Empty_warehouse_is_deleted_and_warehouse_with_receipts_is_refused()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+        var list = (await admin.GetFromJsonAsync<List<AdminWarehouseDto>>("/api/v1/admin/warehouses", JsonOpts))!;
+        Assert.True(list.Single(w => w.Code == "FBB").Deletable);
+        Assert.False(list.Single(w => w.Code == "SANOVA").Deletable);
+
+        var refused = await CallAsync(admin, HttpMethod.Delete, $"/api/v1/admin/warehouses/{W.Wid}");
+        Assert.Equal(ErrorCodes.InUse, await CodeOf(refused));
+        var deleted = await CallAsync(admin, HttpMethod.Delete, $"/api/v1/admin/warehouses/{W.OtherWid}", null,
+            await StepUpAsync(admin, StepUpActions.WarehouseDelete, W.OtherWid));
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+
+        await using var db = Fx.NewDb();
+        Assert.False(await db.Warehouses.AnyAsync(w => w.Id == W.OtherWid));
+        Assert.False(await db.Shelves.AnyAsync(s => s.WarehouseId == W.OtherWid));
+        Assert.False(await db.UserWarehouseRoles.AnyAsync(r => r.WarehouseId == W.OtherWid));
+    }
+
+    [Fact]
+    public async Task Devices_report_receipts_per_device()
+    {
+        var phoneA = await LoginAsync("nv1", "device-aaaaaa111111");
+        await CommitOkAsync(phoneA, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
+        await CommitOkAsync(phoneA, Inbound("LAVENDER", "LA002", 1, "T001-L1"));
+        var phoneB = await LoginAsync("nv1", "device-bbbbbb222222");
+        await CommitOkAsync(phoneB, Inbound("LAVENDER", "LA003", 1, "T001-L1"));
+
+        var tl = await LoginAsync("tl");
+        var users = (await tl.GetFromJsonAsync<List<DeviceUserDto>>($"/api/v1/warehouses/{W.Wid}/insights/devices", JsonOpts))!;
+        var nv1 = users.Single(u => u.Username == "nv1");
+        Assert.Equal(2, nv1.Devices.Single(d => d.DeviceIdHint == "…111111").ReceiptCount);
+        Assert.Equal(1, nv1.Devices.Single(d => d.DeviceIdHint == "…222222").ReceiptCount);
+        Assert.All(nv1.Devices, d => Assert.NotNull(d.LastReceiptAt));
+        Assert.Equal(0, nv1.UnattributedReceipts);
+    }
+}

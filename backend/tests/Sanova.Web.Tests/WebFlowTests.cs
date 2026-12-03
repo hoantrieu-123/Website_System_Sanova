@@ -268,4 +268,65 @@ public partial class WebFlowTests
         var mark = await client.PostAsync($"/notifications/{FakeApi.EventSynced}/read?receipt={FakeApi.ReceiptId}", Form(token, ("returnUrl", "//evil.example")));
         Assert.Equal("/notifications", mark.Headers.Location!.ToString());
     }
+
+    [Fact]
+    public async Task Locking_a_user_needs_the_emailed_code_which_never_appears_in_urls()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "admin");
+        var modal = await client.GetStringAsync($"/users/{FakeApi.UserId}/lock");
+        Assert.Contains("Gửi mã xác nhận", modal);
+        Assert.DoesNotContain("name=\"code\"", modal);
+        var token = WebUtility.HtmlDecode(AntiforgeryRx().Match(modal).Groups[1].Value);
+
+        var send = await client.PostAsync($"/users/{FakeApi.UserId}/lock/code", Form(token));
+        Assert.Equal(HttpStatusCode.Redirect, send.StatusCode);
+        var back = send.Headers.Location!.ToString();
+        Assert.Contains($"challenge={FakeApi.ChallengeId}", back);
+        Assert.DoesNotContain(FakeApi.GoodCode, back);
+
+        var withCode = await client.GetStringAsync(back);
+        Assert.Contains("name=\"code\"", withCode);
+        Assert.Contains("ow***er@sanova.test", withCode);
+
+        (string, string)[] Fields(string code) =>
+            [("locked", "true"), ("version", "3"), ("challenge", FakeApi.ChallengeId.ToString()), ("to", "ow***er@sanova.test"), ("code", code)];
+        var wrong = await client.PostAsync($"/users/{FakeApi.UserId}/lock", Form(token, Fields("000000")));
+        Assert.Equal(HttpStatusCode.OK, wrong.StatusCode);
+        var wrongHtml = await wrong.Content.ReadAsStringAsync();
+        Assert.Contains("Mã xác nhận không đúng. Còn 4 lần thử.", wrongHtml);
+        Assert.Contains("name=\"code\"", wrongHtml); // vẫn ở bước nhập mã
+
+        var ok = await client.PostAsync($"/users/{FakeApi.UserId}/lock", Form(token, Fields(FakeApi.GoodCode)));
+        Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
+        Assert.Equal("/users", ok.Headers.Location!.ToString());
+        Assert.Contains($"admin/users/{FakeApi.UserId}/lock {FakeApi.ChallengeId}:{FakeApi.GoodCode}", api.StepUps);
+    }
+
+    [Fact]
+    public async Task Intake_shows_one_card_per_device_with_receipt_count()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var html = await client.GetStringAsync("/intake");
+        Assert.Contains("Thiết bị theo các lần gửi đã ghi nhận", html);
+        Assert.Contains("Galaxy A10", html);
+        Assert.Contains("Nguyễn Văn A · <span class=\"mono\">…a1b2c3</span>", html);
+        Assert.Contains("Lần gửi gần nhất:", html);
+        Assert.Contains("6 phiếu", html);
+    }
+
+    [Fact]
+    public async Task Receipt_delete_dialog_previews_the_undo_before_asking_for_a_code()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var html = await client.GetStringAsync($"/receipts/{FakeApi.ReceiptId}?delete=1");
+        Assert.Contains("Hoàn tác và xóa phiếu NK-0012?", html);
+        Assert.Contains("<span class=\"badge err\">Xóa box</span>", html);
+        Assert.Contains($"formaction=\"/receipts/{FakeApi.ReceiptId}/delete/code\"", html);
+    }
 }

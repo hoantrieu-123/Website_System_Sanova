@@ -88,7 +88,8 @@ public sealed partial class SanovaApiClient
     // ----- kệ, tầng -----
     public Task<CreatedRef> CreateShelfAsync(Guid wid, CreateShelfRequest r, CancellationToken ct) => PostAsync<CreatedRef>($"warehouses/{wid}/shelves", r, ct);
     public Task<NoContent> UpdateShelfAsync(Guid id, UpdateShelfRequest r, CancellationToken ct) => PutAsync<NoContent>($"shelves/{id}", r, ct);
-    public Task<NoContent> DeleteShelfAsync(Guid id, int version, CancellationToken ct) => DeleteAsync<NoContent>(Query.Build($"shelves/{id}", ("version", version)), ct);
+    public Task<NoContent> DeleteShelfAsync(Guid id, int version, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Delete, Query.Build($"shelves/{id}", ("version", version)), null, stepUp, ct);
     public Task<NoContent> CreateLocationAsync(Guid shelfId, CreateLocationRequest r, CancellationToken ct) => PostAsync<NoContent>($"shelves/{shelfId}/locations", r, ct);
     public Task<NoContent> UpdateLocationAsync(Guid id, UpdateLocationRequest r, CancellationToken ct) => PutAsync<NoContent>($"locations/{id}", r, ct);
     public Task<LocationLabel> LabelAsync(Guid locationId, CancellationToken ct) => GetAsync<LocationLabel>($"locations/{locationId}/label", ct);
@@ -114,8 +115,25 @@ public sealed partial class SanovaApiClient
     public Task<List<AdminUser>> AdminUsersAsync(CancellationToken ct) => GetAsync<List<AdminUser>>("admin/users", ct);
     public Task<NoContent> CreateUserAsync(CreateUserRequest r, CancellationToken ct) => PostAsync<NoContent>("admin/users", r, ct);
     public Task<NoContent> UpdateUserAsync(Guid id, UpdateUserRequest r, CancellationToken ct) => PutAsync<NoContent>($"admin/users/{id}", r, ct);
-    public Task<NoContent> SetLockAsync(Guid id, SetLockRequest r, CancellationToken ct) => PostAsync<NoContent>($"admin/users/{id}/lock", r, ct);
-    public Task<NoContent> ResetPasswordAsync(Guid id, ResetPasswordRequest r, CancellationToken ct) => PostAsync<NoContent>($"admin/users/{id}/password", r, ct);
+    public Task<NoContent> SetLockAsync(Guid id, SetLockRequest r, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Post, $"admin/users/{id}/lock", r, stepUp, ct);
+    public Task<NoContent> ResetPasswordAsync(Guid id, ResetPasswordRequest r, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Post, $"admin/users/{id}/password", r, stepUp, ct);
+
+    // ----- mã xác nhận email, xóa dữ liệu (mọi thao tác xóa cần mã) -----
+    public Task<StepUpChallenge> RequestStepUpAsync(string action, Guid targetId, CancellationToken ct) =>
+        PostAsync<StepUpChallenge>("step-up", new { action, targetId = targetId.ToString() }, ct);
+    public Task<ProductUsage> ProductUsageAsync(Guid id, CancellationToken ct) => GetAsync<ProductUsage>($"admin/products/{id}/usage", ct);
+    public Task<NoContent> DeleteProductAsync(Guid id, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Delete, $"admin/products/{id}", null, stepUp, ct);
+    public Task<List<AdminWarehouse>> AdminWarehousesAsync(CancellationToken ct) => GetAsync<List<AdminWarehouse>>("admin/warehouses", ct);
+    public Task<NoContent> DeleteWarehouseAsync(Guid id, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Delete, $"admin/warehouses/{id}", null, stepUp, ct);
+    public Task<PurgeResult> PurgeWarehouseAsync(Guid id, string confirmCode, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<PurgeResult>(HttpMethod.Post, $"admin/warehouses/{id}/purge", new { confirmCode }, stepUp, ct);
+    public Task<ReceiptDeletion> ReceiptDeletionAsync(Guid id, CancellationToken ct) => GetAsync<ReceiptDeletion>($"receipts/{id}/deletion", ct);
+    public Task<NoContent> DeleteReceiptAsync(Guid id, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<NoContent>(HttpMethod.Delete, $"receipts/{id}", null, stepUp, ct);
 
     public Task<Page<AuditEntry>> AuditAsync(AuditFilter f, string? cursor, int limit, CancellationToken ct) =>
         GetAsync<Page<AuditEntry>>(Query.Build("admin/audit", ("from", f.From), ("to", f.To), ("entityType", f.EntityType), ("action", f.Action),

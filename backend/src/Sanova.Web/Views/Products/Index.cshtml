@@ -50,7 +50,7 @@
                             <td class="r">@Fmt.Num(p.BoxesInStock)<span class="sub">@Fmt.Num(p.PcsInStock) PCS</span></td>
                             <td>@if (p.Active) { <span class="badge ok">Đang sử dụng</span> } else { <span class="badge mute">Ngưng sử dụng</span> }</td>
                             <td>@(p.UpdatedAt is null ? "Từ dữ liệu gốc" : Fmt.DateTime(p.UpdatedAt, tz))<span class="sub">Phiên bản @p.Version</span></td>
-                            <td><div class="row-actions"><a class="btn sm" href="/products/@p.Id/edit@(statusQs)">Sửa</a></div></td>
+                            <td><div class="row-actions"><a class="btn sm" href="/products/@p.Id/edit@(statusQs)">Sửa</a><a class="btn sm plain" href="/products/@p.Id/delete@(statusQs)" aria-label="Xóa @p.CanonicalCode">@Icons.Svg("trash", 16)</a></div></td>
                         </tr>
                     }
                 </tbody>
@@ -133,6 +133,29 @@
                     <a class="btn plain" href="/products@(statusQs)" data-cancel>Hủy</a>
                     <button class="btn primary @(Model.AskDeactivate ? "danger" : "")" type="submit" data-busy-text="Đang lưu…">@(Model.AskDeactivate ? "Ngưng sử dụng và lưu" : "Lưu")</button>
                 </div>
+            </form>
+        </div>
+    }
+    else if (Model.Deleting is { } del && Model.StepUp is { } dsu)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/products/@del.Id/delete@(statusQs)" role="dialog" aria-modal="true" aria-labelledby="pdt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="pdt">Xóa sản phẩm @del.Code?</h2>
+                    @if (del.Deletable)
+                    {
+                        <p class="t-small">Sản phẩm chưa từng có box hay phiếu nên được xóa hẳn khỏi danh mục. Điện thoại gỡ ở lần đồng bộ kế tiếp.</p>
+                    }
+                </div>
+                @if (!del.Deletable)
+                {
+                    <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">@del.Reason</div></div>
+                }
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <partial name="_StepUp" model="dsu" />
             </form>
         </div>
     }

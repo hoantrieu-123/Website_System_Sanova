@@ -27,6 +27,11 @@ public static class ServiceSetup
         var config = builder.Configuration;
         services.Configure<SanovaOptions>(config.GetSection(SanovaOptions.Section));
         services.Configure<AuthOptions>(config.GetSection(AuthOptions.Section));
+        services.Configure<Security.EmailOptions>(config.GetSection(Security.EmailOptions.Section));
+        services.Configure<Security.StepUpOptions>(config.GetSection(Security.StepUpOptions.Section));
+        services.AddSingleton<Security.IEmailSender, Security.SmtpEmailSender>();
+        services.AddScoped<Security.StepUpService>();
+        services.AddScoped<Admin.DeletionService>();
 
         var auth = config.GetSection(AuthOptions.Section).Get<AuthOptions>() ?? new AuthOptions();
         if (string.IsNullOrWhiteSpace(auth.SigningKey) || Encoding.UTF8.GetByteCount(auth.SigningKey) < 32)

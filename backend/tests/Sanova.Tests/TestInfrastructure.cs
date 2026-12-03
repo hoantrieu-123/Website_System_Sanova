@@ -1,14 +1,18 @@
+using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sanova.Api.Common;
 using Sanova.Api.Data;
 using Sanova.Api.Identity;
 using Sanova.Api.Receipts;
+using Sanova.Api.Security;
 using Sanova.Api.Seed;
 using Sanova.Core;
 using Testcontainers.PostgreSql;
@@ -26,6 +30,8 @@ public sealed class ApiFixture : IAsyncLifetime
 {
     private readonly PostgreSqlContainer _pg = new PostgreSqlBuilder().WithImage(TestConstants.PostgresImage).Build();
     public WebApplicationFactory<Program> Factory { get; private set; } = null!;
+    /// <summary>Email giả: thay SMTP để test đọc được mã xác nhận đã "gửi".</summary>
+    public FakeEmailSender Mail { get; } = new();
 
     public async Task InitializeAsync()
     {
@@ -38,6 +44,8 @@ public sealed class ApiFixture : IAsyncLifetime
             b.UseEnvironment("Testing");
             b.UseSetting("ConnectionStrings:Sanova", _pg.GetConnectionString());
             b.UseSetting("Auth:SigningKey", "integration-test-signing-key-0123456789abcdef");
+            b.UseSetting("StepUp:Recipient", "owner@sanova.test");
+            b.ConfigureTestServices(s => s.AddSingleton<IEmailSender>(Mail));
         });
         using var scope = Factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<SanovaDbContext>().Database.MigrateAsync();
@@ -222,6 +230,24 @@ public abstract class ApiTestBase(ApiFixture fx) : IAsyncLifetime
         ],
     };
 
+    /// <summary>Xin mã xác nhận cho thao tác và trả về giá trị header X-Step-Up (mã đọc từ email giả).</summary>
+    protected async Task<string> StepUpAsync(HttpClient c, string action, Guid target)
+    {
+        var res = await c.PostAsJsonAsync("/api/v1/step-up", new StepUpRequest(action, target.ToString()), JsonOpts);
+        Assert.True(res.IsSuccessStatusCode, $"step-up HTTP {(int)res.StatusCode} {await res.Content.ReadAsStringAsync()}");
+        var challenge = (await res.Content.ReadFromJsonAsync<StepUpChallengeDto>(JsonOpts))!;
+        return $"{challenge.ChallengeId}:{Fx.Mail.LastCode}";
+    }
+
+    /// <summary>Gọi API kèm header X-Step-Up (nếu có).</summary>
+    protected static async Task<HttpResponseMessage> CallAsync(HttpClient c, HttpMethod method, string url, object? body = null, string? stepUp = null)
+    {
+        using var req = new HttpRequestMessage(method, url);
+        if (body is not null) req.Content = JsonContent.Create(body, body.GetType(), options: JsonOpts);
+        if (stepUp is not null) req.Headers.Add(StepUpService.Header, stepUp);
+        return await c.SendAsync(req);
+    }
+
     protected async Task<Guid> IssueLineIdAsync(Guid boxId)
     {
         await using var db = Fx.NewDb();
@@ -234,4 +260,22 @@ public abstract class ApiTestBase(ApiFixture fx) : IAsyncLifetime
         return (await db.StockMovements.CountAsync(), await db.BoxStates.SumAsync(s => s.OnShelfPcs),
             await db.LocationOccupancies.SumAsync(o => o.OccupiedSlots), await db.ReceiptEvents.CountAsync());
     }
+}
+
+/// <summary>Thay bộ gửi email trong test: ghi lại thư đã gửi, đọc mã 6 số ở tiêu đề.</summary>
+public sealed partial class FakeEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<(string To, string Subject, string Body)> _sent = new();
+    public bool Configured => true;
+    public IReadOnlyCollection<(string To, string Subject, string Body)> Sent => _sent;
+    public string LastCode => SixDigits().Match(_sent.Last().Subject).Value;
+
+    public Task SendAsync(string to, string subject, string body, CancellationToken ct)
+    {
+        _sent.Enqueue((to, subject, body));
+        return Task.CompletedTask;
+    }
+
+    [GeneratedRegex(@"\d{6}")]
+    private static partial Regex SixDigits();
 }

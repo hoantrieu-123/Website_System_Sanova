@@ -4,6 +4,8 @@
     var b = d.Box;
     var tz = Web.TimeZone;
     ViewData["Title"] = "Chi tiết box";
+    // Box chỉ xóa được bằng cách hoàn tác phiếu đã tạo ra nó (phiếu nhập, hoặc phiếu hoàn tạo thùng mới).
+    var origin = d.History.Where(h => h.ReceiptId is not null && !h.Restricted).OrderBy(h => h.MovementId).FirstOrDefault();
 }
 <a class="back-link t-small" href="/boxes">@Icons.Svg("arrow-left", 16) Lô hàng và box</a>
 <div class="page-head">
@@ -16,6 +18,12 @@
             else { <span class="badge ok">Trên kệ</span> }
         </div>
     </div>
+    @if (origin is not null)
+    {
+        <div class="actions">
+            <a class="btn plain" href="/receipts/@origin.ReceiptId?delete=1" title="Xóa box bằng cách hoàn tác phiếu @origin.ReceiptNumber đã tạo ra nó">@Icons.Svg("trash", 18) Xóa box</a>
+        </div>
+    }
 </div>
 
 <div class="stats">

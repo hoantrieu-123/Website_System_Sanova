@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Sanova.Api.Admin;
 using Sanova.Api.Common;
 using Sanova.Api.Identity;
+using Sanova.Api.Security;
 using Sanova.Api.Seed;
 using Sanova.Core;
 
@@ -129,7 +130,10 @@ public sealed class AdminTests(ApiFixture fx) : ApiTestBase(fx)
         var noRole = await admin.PostAsJsonAsync("/api/v1/admin/users", new CreateUserRequest("nv.trong", "NV", "NV10", "Matkhau@123", false, []), JsonOpts);
         Assert.Equal(HttpStatusCode.BadRequest, noRole.StatusCode);
 
-        var locked = await admin.PostAsJsonAsync($"/api/v1/admin/users/{user.Id}/lock", new SetLockRequest(true, user.Version), JsonOpts);
+        var noCode = await admin.PostAsJsonAsync($"/api/v1/admin/users/{user.Id}/lock", new SetLockRequest(true, user.Version), JsonOpts);
+        Assert.Equal(ErrorCodes.StepUpRequired, (await noCode.Content.ReadFromJsonAsync<ProblemBody>(JsonOpts))!.Code);
+        var locked = await CallAsync(admin, HttpMethod.Post, $"/api/v1/admin/users/{user.Id}/lock", new SetLockRequest(true, user.Version),
+            await StepUpAsync(admin, StepUpActions.UserLock, user.Id));
         Assert.Equal(HttpStatusCode.OK, locked.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await c.GetAsync("/api/v1/me")).StatusCode);
         var again = await Fx.Factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new LoginRequest("nv.moi", "Matkhau@123", "phone-1", null), JsonOpts);

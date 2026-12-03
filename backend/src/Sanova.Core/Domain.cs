@@ -172,4 +172,16 @@ public static class ErrorCodes
     public const string LastAdmin = "LAST_ADMIN";
     /// <summary>Thao tác không được tự áp dụng lên chính tài khoản đang đăng nhập.</summary>
     public const string SelfActionNotAllowed = "SELF_ACTION_NOT_ALLOWED";
+    /// <summary>Thao tác nhạy cảm cần mã xác nhận 6 số gửi qua email (header X-Step-Up).</summary>
+    public const string StepUpRequired = "STEP_UP_REQUIRED";
+    public const string StepUpInvalid = "STEP_UP_INVALID";
+    public const string StepUpExpired = "STEP_UP_EXPIRED";
+    /// <summary>Máy chủ chưa cấu hình hoặc không gửi được email mã xác nhận.</summary>
+    public const string StepUpUnavailable = "STEP_UP_UNAVAILABLE";
+    /// <summary>Dữ liệu đã được dùng (có box, phiếu...) nên không xóa được.</summary>
+    public const string InUse = "IN_USE";
+    /// <summary>Không xóa/hoàn tác được phiếu: đã có phiếu sau, đã có phiếu hoàn, vị trí đầy...</summary>
+    public const string NotDeletable = "NOT_DELETABLE";
+    /// <summary>Mã kho gõ lại để xác nhận không khớp.</summary>
+    public const string ConfirmationMismatch = "CONFIRMATION_MISMATCH";
 }

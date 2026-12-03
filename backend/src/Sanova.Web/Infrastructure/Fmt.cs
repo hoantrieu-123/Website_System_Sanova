@@ -96,10 +96,12 @@ public static class Fmt
         ("LOGIN", "Đăng nhập"), ("LOGIN_FAILED", "Đăng nhập thất bại"), ("CREATE", "Tạo mới"), ("UPDATE", "Cập nhật"), ("DELETE", "Xóa"),
         ("DEACTIVATE", "Ngưng sử dụng"), ("ACTIVATE", "Dùng lại"), ("LOCK", "Tạm khóa"), ("UNLOCK", "Mở khóa"),
         ("RESET_PASSWORD", "Đặt lại mật khẩu"), ("GRANT_ADMIN", "Cấp quyền quản trị"), ("REVOKE_ADMIN", "Thu hồi quyền quản trị"),
+        ("UNDO", "Hoàn tác phiếu"), ("PURGE", "Dọn sạch dữ liệu kho"), ("STEP_UP_SENT", "Gửi mã xác nhận"), ("STEP_UP_FAILED", "Nhập sai mã xác nhận"),
     ];
 
     public static readonly IReadOnlyList<(string Value, string Label)> AuditEntities =
-        [("SESSION", "Phiên đăng nhập"), ("USER", "Tài khoản"), ("PRODUCT", "Sản phẩm"), ("SHELF", "Kệ"), ("LOCATION", "Tầng / vị trí")];
+        [("SESSION", "Phiên đăng nhập"), ("USER", "Tài khoản"), ("PRODUCT", "Sản phẩm"), ("SHELF", "Kệ"), ("LOCATION", "Tầng / vị trí"),
+         ("RECEIPT", "Phiếu"), ("WAREHOUSE", "Kho"), ("STEP_UP", "Mã xác nhận")];
 
     public static string AuditAction(string a) => AuditActions.FirstOrDefault(x => x.Value == a).Label ?? a;
     public static string AuditEntity(string e) => AuditEntities.FirstOrDefault(x => x.Value == e).Label ?? e;

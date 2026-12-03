@@ -144,6 +144,21 @@ public sealed partial class ShelfService(SanovaDbContext db, TimeProvider clock,
         await tx.CommitAsync(ct);
     }
 
+    /// <summary>Kiểm tra trước khi xin/dùng mã xác nhận xóa kệ (không khóa; DeleteShelfAsync kiểm tra lại trong giao dịch).</summary>
+    public async Task EnsureDeletableAsync(UserContext user, Guid shelfId, int version, CancellationToken ct)
+    {
+        var shelf = await db.Shelves.AsNoTracking().FirstOrDefaultAsync(s => s.Id == shelfId, ct) ?? throw ApiException.NotFound("Không tìm thấy kệ.");
+        RequireTl(user, shelf.WarehouseId);
+        if (shelf.Version != version)
+            throw ApiException.Conflict(ErrorCodes.VersionConflict, "Kệ vừa được người khác sửa. Tải bản mới để đối chiếu.", new { current = ToDto(shelf) });
+        var ids = await db.Locations.Where(l => l.ShelfId == shelf.Id).Select(l => l.Id).ToArrayAsync(ct);
+        if (await db.LocationOccupancies.AnyAsync(o => ids.Contains(o.LocationId) && o.OccupiedSlots > 0, ct))
+            throw ApiException.Conflict(ErrorCodes.LocationOccupied, "Kệ còn hàng ở các vị trí; xử lý hàng trước khi xóa kệ.");
+        if (ids.Length > 0 && await HasHistoryAsync(ids, ct))
+            throw ApiException.Conflict(ErrorCodes.ShelfInUse,
+                "Kệ đã có phiếu hoặc lịch sử tồn kho nên không xóa được. Hãy chuyển kệ sang Ngừng sử dụng.", new { shelf = shelf.Code });
+    }
+
     private async Task<bool> HasHistoryAsync(Guid[] ids, CancellationToken ct) =>
         await db.BoxStates.AnyAsync(x => x.CurrentLocationId != null && ids.Contains(x.CurrentLocationId.Value), ct) ||
         await db.ReceiptLines.AnyAsync(x => (x.SourceLocationId != null && ids.Contains(x.SourceLocationId.Value)) ||

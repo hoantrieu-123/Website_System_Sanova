@@ -109,64 +109,94 @@ public sealed partial class UsersController : AppController
         }
     }
 
-    // ------------------------------------------------------------------ khóa / mở khóa
+    // ------------------------------------------------------------------ khóa / mở khóa (cần mã xác nhận email)
+    private static string Qs(string? q) => Clean(q) is { } s ? "?q=" + Uri.EscapeDataString(s) : "";
+
+    private StepUpViewModel LockStepUp(AdminUser u, string? q, string? challenge, string? to, string? exp, string? error = null) =>
+        StepUpState($"/users/{u.Id}/lock/code{Qs(q)}", u.Locked ? "Mở khóa" : "Tạm khóa", $"/users{Qs(q)}", challenge, to, exp, error, danger: !u.Locked);
+
     [HttpGet("{id:guid}/lock")]
-    public async Task<IActionResult> Lock(Guid id, string? q)
+    public async Task<IActionResult> Lock(Guid id, string? q, string? challenge, string? to, string? exp)
     {
         var vm = await LoadAsync(q);
         vm.Locking = vm.Users.FirstOrDefault(x => x.Id == id && x.Id != vm.Me);
-        return vm.Locking is null ? NotFound() : View("Index", vm);
+        if (vm.Locking is null) return NotFound();
+        vm.StepUp = LockStepUp(vm.Locking, q, challenge, to, exp);
+        return View("Index", vm);
     }
 
+    [HttpPost("{id:guid}/lock/code")]
+    public Task<IActionResult> LockCode(Guid id, string? q) => RequestStepUpAsync(StepUpActions.UserLock, id, $"/users/{id}/lock{Qs(q)}");
+
     [HttpPost("{id:guid}/lock")]
-    public async Task<IActionResult> Lock(Guid id, bool locked, int version, string? q)
+    public async Task<IActionResult> Lock(Guid id, bool locked, int version, string? q, string? challenge, string? to, string? exp, string? code)
     {
         var vm = await LoadAsync(q);
         var u = vm.Users.FirstOrDefault(x => x.Id == id && x.Id != vm.Me);
         if (u is null) return NotFound();
         try
         {
-            await Api.SetLockAsync(id, new SetLockRequest(locked, version), Ct);
+            await Api.SetLockAsync(id, new SetLockRequest(locked, version), StepUpProof(challenge, code), Ct);
             Toast(locked ? $"Đã khóa {u.Username}; mọi phiên đăng nhập đã bị thu hồi." : $"Đã mở khóa {u.Username}.");
             return Redirect("/users");
         }
         catch (ApiException e) when (e is not SessionLostException)
         {
             vm.Locking = u;
-            vm.FormError = e.SaveMessage;
+            if (IsStepUpError(e, out var keep))
+            {
+                vm.StepUp = keep ? LockStepUp(u, q, challenge, to, exp, e.Message) : LockStepUp(u, q, null, null, null, e.Message);
+            }
+            else
+            {
+                vm.FormError = e.SaveMessage;
+                vm.StepUp = LockStepUp(u, q, null, null, null);
+            }
             return View("Index", vm);
         }
     }
 
-    // ------------------------------------------------------------------ mật khẩu tạm
+    // ------------------------------------------------------------------ mật khẩu tạm (cần mã xác nhận email)
+    private StepUpViewModel PasswordStepUp(AdminUser u, string? q, string? challenge, string? to, string? exp, string? error = null) =>
+        StepUpState($"/users/{u.Id}/password/code{Qs(q)}", "Đặt mật khẩu", $"/users{Qs(q)}", challenge, to, exp, error, danger: false);
+
     [HttpGet("{id:guid}/password")]
-    public async Task<IActionResult> Password(Guid id, string? q)
+    public async Task<IActionResult> Password(Guid id, string? q, string? challenge, string? to, string? exp)
     {
         var vm = await LoadAsync(q);
         vm.Resetting = vm.Users.FirstOrDefault(x => x.Id == id && x.Id != vm.Me);
-        return vm.Resetting is null ? NotFound() : View("Index", vm);
+        if (vm.Resetting is null) return NotFound();
+        vm.StepUp = PasswordStepUp(vm.Resetting, q, challenge, to, exp);
+        return View("Index", vm);
     }
 
+    [HttpPost("{id:guid}/password/code")]
+    public Task<IActionResult> PasswordCode(Guid id, string? q) => RequestStepUpAsync(StepUpActions.UserPassword, id, $"/users/{id}/password{Qs(q)}");
+
     [HttpPost("{id:guid}/password")]
-    public async Task<IActionResult> Password(Guid id, PasswordForm form, string? q)
+    public async Task<IActionResult> Password(Guid id, PasswordForm form, string? q, string? challenge, string? to, string? exp, string? code)
     {
         var vm = await LoadAsync(q);
         var u = vm.Users.FirstOrDefault(x => x.Id == id && x.Id != vm.Me);
         if (u is null) return NotFound();
         vm.Resetting = u;
+        vm.StepUp = PasswordStepUp(u, q, challenge, to, exp);
         var pw = form.Password ?? "";
         if (pw.Length is < 8 or > 128) vm.FormError = "Mật khẩu tạm 8–128 ký tự.";
         else if (pw != form.Confirm) vm.FormError = "Hai lần nhập không khớp.";
         if (vm.FormError is not null) return View("Index", vm);
         try
         {
-            await Api.ResetPasswordAsync(id, new ResetPasswordRequest(pw, form.Version), Ct);
+            await Api.ResetPasswordAsync(id, new ResetPasswordRequest(pw, form.Version), StepUpProof(challenge, code), Ct);
             Toast($"Đã đặt mật khẩu tạm cho {u.Username}; các phiên cũ đã bị thu hồi.");
             return Redirect("/users");
         }
         catch (ApiException e) when (e is not SessionLostException)
         {
-            vm.FormError = e.SaveMessage;
+            if (IsStepUpError(e, out var keep))
+                vm.StepUp = keep ? PasswordStepUp(u, q, challenge, to, exp, e.Message) : PasswordStepUp(u, q, null, null, null, e.Message);
+            else
+                vm.FormError = e.SaveMessage;
             return View("Index", vm);
         }
     }

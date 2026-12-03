@@ -209,6 +209,11 @@ public sealed class Receipt
     public string? RejectedLinesJson { get; set; }
     public string Origin { get; set; } = "APP";
     public long ChangeSeq { get; set; }
+    /// <summary>
+    /// Phiên đăng nhập đã gửi phiếu (qua đó biết thiết bị). Null với phiếu từ CLI/import.
+    /// Phiếu trước 2026-12 được gán theo phiên mở gần nhất của người lập lúc máy chủ nhận.
+    /// </summary>
+    public Guid? SessionId { get; set; }
 }
 
 public sealed class ReceiptLine
@@ -335,6 +340,8 @@ public sealed class WarehouseChangeCounter
 {
     public Guid WarehouseId { get; set; }
     public long LastSeq { get; set; }
+    /// <summary>Mốc dọn sạch dữ liệu kho: thiết bị có cursor trong (0, ResetBeforeSeq) phải xóa cache của kho và tải lại.</summary>
+    public long ResetBeforeSeq { get; set; }
 }
 
 public sealed class ReceiptNumberCounter
@@ -362,6 +369,27 @@ public static class TombstoneTypes
 {
     public const string Shelf = "SHELF";
     public const string Location = "LOCATION";
+    /// <summary>Box bị xóa khi quản trị hoàn tác phiếu đã tạo ra nó.</summary>
+    public const string Box = "BOX";
+    /// <summary>Phiếu bị quản trị xóa (phiếu bị từ chối, hoàn tác phiếu cuối, dọn dữ liệu kho).</summary>
+    public const string Receipt = "RECEIPT";
+}
+
+/// <summary>
+/// Mã xác nhận 6 số gửi qua email cho thao tác nhạy cảm (đặt mật khẩu, khóa tài khoản, xóa dữ liệu).
+/// Chỉ lưu HMAC của mã; dùng một lần, có hạn và giới hạn số lần nhập sai.
+/// </summary>
+public sealed class StepUpChallenge
+{
+    public Guid Id { get; set; }
+    public Guid UserId { get; set; }
+    public string Action { get; set; } = "";
+    public string TargetId { get; set; } = "";
+    public string CodeHash { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset ExpiresAt { get; set; }
+    public int Attempts { get; set; }
+    public DateTimeOffset? ConsumedAt { get; set; }
 }
 
 public sealed class CatalogAuditLog

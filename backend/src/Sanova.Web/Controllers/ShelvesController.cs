@@ -104,28 +104,44 @@ public sealed partial class ShelvesController : AppController
         }
     }
 
+    // Xóa kệ: cần mã xác nhận email (gửi mã → nhập mã → xóa).
+    private StepUpViewModel DeleteStepUp(Guid id, string? challenge, string? to, string? exp, string? error = null) =>
+        StepUpState($"/shelves/{id}/delete/code", "Xóa kệ", $"/shelves/{id}", challenge, to, exp, error);
+
     [HttpGet("{id:guid}/delete")]
-    public async Task<IActionResult> Delete(Guid id)
+    public async Task<IActionResult> Delete(Guid id, string? challenge, string? to, string? exp)
     {
         if (await LoadDetailAsync(id) is not { } vm) return ShelfNotFound();
         vm.ConfirmDelete = true;
+        vm.StepUp = DeleteStepUp(id, challenge, to, exp);
         return View("Detail", vm);
     }
 
+    [HttpPost("{id:guid}/delete/code")]
+    public Task<IActionResult> DeleteCode(Guid id) => RequestStepUpAsync(StepUpActions.ShelfDelete, id, $"/shelves/{id}/delete");
+
     [HttpPost("{id:guid}/delete")]
-    public async Task<IActionResult> Delete(Guid id, int version)
+    public async Task<IActionResult> Delete(Guid id, int version, string? challenge, string? to, string? exp, string? code)
     {
         if (await LoadDetailAsync(id) is not { } vm) return ShelfNotFound();
         try
         {
-            await Api.DeleteShelfAsync(id, version, Ct);
+            await Api.DeleteShelfAsync(id, version, StepUpProof(challenge, code), Ct);
             Toast($"Đã xóa kệ {vm.Shelf.Code}.");
             return Redirect("/shelves");
         }
         catch (ApiException e) when (e is not SessionLostException)
         {
             vm.ConfirmDelete = true;
-            vm.FormError = e.SaveMessage;
+            if (IsStepUpError(e, out var keep))
+            {
+                vm.StepUp = keep ? DeleteStepUp(id, challenge, to, exp, e.Message) : DeleteStepUp(id, null, null, null, e.Message);
+            }
+            else
+            {
+                vm.FormError = e.SaveMessage;
+                vm.StepUp = DeleteStepUp(id, null, null, null);
+            }
             return View("Detail", vm);
         }
     }

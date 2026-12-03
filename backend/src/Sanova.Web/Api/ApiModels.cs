@@ -95,9 +95,12 @@ public sealed record IntakePage(List<IntakeItem> Items, string? NextCursor, Inta
 public sealed record DeviceSession(
     Guid SessionId, string? DeviceName, string DeviceIdHint, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, DateTimeOffset RefreshExpiresAt,
     DateTimeOffset? RevokedAt, bool Open);
+/// <summary>Một máy (gom các phiên cùng mã máy) của người dùng, kèm số phiếu máy chủ đã nhận từ máy đó trong kho.</summary>
+public sealed record DeviceStat(string DeviceIdHint, string? DeviceName, int ReceiptCount, DateTimeOffset? LastReceiptAt, DateTimeOffset LastSeenAt, bool Open);
 public sealed record DeviceUser(
     Guid UserId, string Username, string DisplayName, string EmployeeCode, string Role, bool Locked, DateTimeOffset? LastOperationAt,
-    string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSession> Sessions);
+    string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSession> Sessions,
+    List<DeviceStat>? Devices = null, int UnattributedReceipts = 0);
 
 // ----- Phiếu -----
 public sealed record ReceiptLine(
@@ -145,3 +148,27 @@ public sealed record ReconRun(
 public sealed record ReconciliationRequest(string From, string To, Guid? LocationId, Guid? ProductId, Guid? BatchId);
 public sealed record ReconciliationNote(Guid ItemId, string? Cause, string? Note, string? Resolution);
 public sealed record SaveReconciliationRequest(int Version, List<ReconciliationNote> Items);
+
+// ----- Mã xác nhận email, xóa dữ liệu -----
+public sealed record StepUpChallenge(Guid ChallengeId, DateTimeOffset ExpiresAt, string SentTo, int CodeLength);
+public sealed record ProductUsage(Guid Id, string Code, int Boxes, int ReceiptLines, int Batches, bool Deletable, string? Reason);
+public sealed record AdminWarehouse(Guid Id, string Code, string Name, bool Active, int Shelves, int Locations, int Boxes, int Receipts, int Users,
+    bool Deletable, string? Reason);
+public sealed record PurgeResult(int Receipts, int Boxes, int Movements);
+/// <summary>Effect: DELETE (box do phiếu tạo, bị xóa) hoặc RESTORE (box trở lại trạng thái trước phiếu).</summary>
+public sealed record BoxEffect(string BoxCode, string Effect, string Detail);
+/// <summary>Mode: REJECTED (xóa phiếu bị từ chối) hoặc UNDO (hoàn tác phiếu đã ghi nhận).</summary>
+public sealed record ReceiptDeletion(Guid ReceiptId, string Number, string Type, string Status, string Mode, bool Allowed, List<string> Blockers,
+    List<BoxEffect> Boxes);
+
+/// <summary>Thao tác cần mã xác nhận email (khớp StepUpActions của API).</summary>
+public static class StepUpActions
+{
+    public const string UserPassword = "USER_PASSWORD";
+    public const string UserLock = "USER_LOCK";
+    public const string ProductDelete = "PRODUCT_DELETE";
+    public const string ShelfDelete = "SHELF_DELETE";
+    public const string ReceiptDelete = "RECEIPT_DELETE";
+    public const string WarehouseDelete = "WAREHOUSE_DELETE";
+    public const string WarehousePurge = "WAREHOUSE_PURGE";
+}

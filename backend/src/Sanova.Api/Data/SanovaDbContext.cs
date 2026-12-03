@@ -32,6 +32,7 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
     public DbSet<CatalogAuditLog> CatalogAuditLogs => Set<CatalogAuditLog>();
     public DbSet<AdminAuditLog> AdminAuditLogs => Set<AdminAuditLog>();
     public DbSet<CatalogTombstone> CatalogTombstones => Set<CatalogTombstone>();
+    public DbSet<StepUpChallenge> StepUpChallenges => Set<StepUpChallenge>();
     public DbSet<ReconciliationRun> ReconciliationRuns => Set<ReconciliationRun>();
     public DbSet<ReconciliationItem> ReconciliationItems => Set<ReconciliationItem>();
     public DbSet<ImportBatch> ImportBatches => Set<ImportBatch>();
@@ -221,6 +222,7 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
             e.HasIndex(x => new { x.WarehouseId, x.CreatorId, x.BusinessDate });
             e.HasIndex(x => new { x.WarehouseId, x.ChangeSeq });
             e.HasIndex(x => x.ClientReceiptId);
+            e.HasIndex(x => new { x.WarehouseId, x.SessionId });
             // Một bản gốc bị từ chối chỉ có tối đa một bản thay thế được áp dụng.
             e.HasIndex(x => x.ReplacesOperationId).IsUnique()
                 .HasFilter("replaces_operation_id IS NOT NULL AND status = 'SYNCED'")
@@ -315,6 +317,16 @@ public sealed class SanovaDbContext(DbContextOptions<SanovaDbContext> options) :
         {
             e.HasKey(x => new { x.WarehouseId, x.Type, x.Year });
             e.Property(x => x.Type).HasMaxLength(16);
+        });
+
+        b.Entity<StepUpChallenge>(e =>
+        {
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Action).HasMaxLength(32);
+            e.Property(x => x.TargetId).HasMaxLength(64);
+            e.Property(x => x.CodeHash).HasMaxLength(128);
+            e.HasIndex(x => new { x.UserId, x.CreatedAt });
+            e.HasOne<AppUser>().WithMany().HasForeignKey(x => x.UserId);
         });
 
         b.Entity<CatalogTombstone>(e =>

@@ -1,0 +1,41 @@
+@model StepUpViewModel
+@*
+    Bước nhập mã xác nhận email trong hộp thoại thao tác nhạy cảm. Đặt bên trong <form method="post" asp-antiforgery="true" action="(thao tác)">.
+    Nút xác nhận đứng đầu trong DOM để Enter thực hiện thao tác (không gửi lại mã); CSS xếp lại thứ tự hiển thị.
+*@
+@if (Model.HasChallenge)
+{
+    <input type="hidden" name="challenge" value="@Model.ChallengeId">
+    <input type="hidden" name="to" value="@Model.SentTo">
+    <input type="hidden" name="exp" value="@Model.ExpiresAt?.ToString("O")">
+    <div class="field otp-field @(Model.Error is null ? "" : "invalid")">
+        <label for="otp">Mã xác nhận gửi tới @Model.SentTo</label>
+        <input id="otp" name="code" class="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6"
+               placeholder="000000" required>
+        @if (Model.Error is not null)
+        {
+            <span class="err-text" role="alert">@Model.Error</span>
+        }
+        else if (Model.ExpiresAt is { } exp)
+        {
+            <span class="help">Hiệu lực đến @Fmt.Time(exp, Web.TimeZone)</span>
+        }
+    </div>
+}
+else if (Model.Error is not null)
+{
+    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.Error</div></div>
+}
+<div class="modal-foot">
+    @if (Model.CanConfirm)
+    {
+        @if (Model.HasChallenge)
+        {
+            <button class="btn primary @(Model.Danger ? "danger" : "") default" type="submit" data-busy-text="Đang xử lý…">@Model.ConfirmText</button>
+        }
+        <button class="btn @(Model.HasChallenge ? "plain" : "primary") resend" type="submit" formaction="@Model.CodeAction" formnovalidate>
+            @Icons.Svg("shield", 16) @(Model.HasChallenge ? "Gửi lại mã" : "Gửi mã xác nhận")
+        </button>
+    }
+    <a class="btn plain cancel" href="@Model.CancelUrl" data-cancel>@(Model.CanConfirm ? "Hủy" : "Đóng")</a>
+</div>

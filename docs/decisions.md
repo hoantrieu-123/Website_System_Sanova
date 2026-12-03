@@ -80,6 +80,7 @@ Ngày lập: 14–15/11/2026. Phạm vi: bản đầu Android + API + PostgreSQL
 | C12 | `PRE_PACKING_MANAGEMENT.xlsx`, `CHECK_PRE_PACKING.xlsx` không mở được bằng thư viện đọc Excel (ClosedXML) | Công cụ báo cáo và bỏ qua; không ảnh hưởng tồn kệ v1 | Nếu cần dữ liệu từ hai file này: lưu bản sao bằng Excel hoặc xuất CSV |
 | C13 | Lịch sao lưu, nơi lưu bản sao ngoài máy chủ, RPO/RTO | Đề xuất trong runbook: sao lưu mỗi giờ trong giờ làm, giữ 14 bản ngày + 8 bản tuần | Chốt lịch, nơi lưu và người chịu trách nhiệm |
 | C14 | Chưa có quy trình quên mật khẩu: chỉ người quản trị máy chủ đặt lại được, bằng CLI | Quản trị chạy `reset-password` khi được yêu cầu | Ai được yêu cầu và thực hiện đặt lại, xác minh người yêu cầu thế nào, TL có cần màn quản lý tài khoản không |
+| C15 | Chủ hệ thống cần xóa dữ liệu (dữ liệu demo, phiếu sai) và một lớp xác thực thêm cho thao tác nhạy cảm | Xóa có điều kiện: sản phẩm/kệ/kho chưa dùng; phiếu bị từ chối; hoàn tác phiếu cuối; dọn sạch dữ liệu một kho. Mọi thao tác cần mã 6 số gửi email (Amazon SES) và ghi nhật ký | Chủ hệ thống (đã chọn 2026-12-01) |
 
 ## D. Ngoài phạm vi bản đầu (không có nút trên UI)
 

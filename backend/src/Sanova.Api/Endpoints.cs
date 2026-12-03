@@ -9,6 +9,7 @@ using Sanova.Api.Notifications;
 using Sanova.Api.Receipts;
 using Sanova.Api.Reconciliation;
 using Sanova.Api.Reports;
+using Sanova.Api.Security;
 using Sanova.Core;
 
 namespace Sanova.Api;
@@ -38,12 +39,17 @@ public static class Endpoints
             Results.Ok(await s.CreateShelfAsync(await cu.GetAsync(ct), wid, req, ct))).WithTags("Shelves");
         api.MapPut("/shelves/{id:guid}", async (Guid id, UpdateShelfRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
             Results.Ok(await s.UpdateShelfAsync(await cu.GetAsync(ct), id, req, ct))).WithTags("Shelves");
-        api.MapDelete("/shelves/{id:guid}", async (Guid id, int version, CurrentUser cu, ShelfService s, CancellationToken ct) =>
+        api.MapDelete("/shelves/{id:guid}", async (Guid id, int version, HttpContext http, CurrentUser cu, ShelfService s, StepUpService stepUp,
+                CancellationToken ct) =>
             {
-                await s.DeleteShelfAsync(await cu.GetAsync(ct), id, version, ct);
+                var user = await cu.GetAsync(ct);
+                await s.EnsureDeletableAsync(user, id, version, ct);
+                await stepUp.VerifyAsync(user, StepUpActions.ShelfDelete, id, http.StepUpProof(), ct);
+                await s.DeleteShelfAsync(user, id, version, ct);
                 return Results.NoContent();
             })
-            .WithTags("Shelves").WithSummary("Xóa kệ chưa từng có lịch sử (kèm các tầng); kệ còn hàng hoặc đã có phiếu trả 409.");
+            .WithTags("Shelves")
+            .WithSummary("Xóa kệ chưa từng có lịch sử (kèm các tầng; cần mã xác nhận email); kệ còn hàng hoặc đã có phiếu trả 409.");
         api.MapPost("/shelves/{id:guid}/locations", async (Guid id, CreateLocationRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
             Results.Ok(await s.CreateLocationAsync(await cu.GetAsync(ct), id, req, ct))).WithTags("Shelves");
         api.MapPut("/locations/{id:guid}", async (Guid id, UpdateLocationRequest req, CurrentUser cu, ShelfService s, CancellationToken ct) =>
@@ -89,6 +95,20 @@ public static class Endpoints
             }).WithTags("Receipts");
         api.MapGet("/receipts/{id:guid}", async (Guid id, CurrentUser cu, ReceiptQueries q, CancellationToken ct) =>
             Results.Ok(await q.GetAsync(await cu.GetAsync(ct), id, ct))).WithTags("Receipts");
+        // Xóa phiếu (quản trị/TL của kho, cần mã xác nhận email): bị từ chối → xóa; đã ghi nhận → hoàn tác nếu là phiếu cuối của mọi box.
+        api.MapGet("/receipts/{id:guid}/deletion", async (Guid id, CurrentUser cu, Admin.DeletionService d, CancellationToken ct) =>
+            Results.Ok(await d.PreviewReceiptAsync(await cu.GetAsync(ct), id, ct))).WithTags("Receipts");
+        api.MapDelete("/receipts/{id:guid}", async (Guid id, HttpContext http, CurrentUser cu, Admin.DeletionService d, StepUpService stepUp,
+                CancellationToken ct) =>
+            {
+                var user = await cu.GetAsync(ct);
+                var plan = await d.PreviewReceiptAsync(user, id, ct);
+                if (!plan.Allowed)
+                    throw ApiException.Conflict(ErrorCodes.NotDeletable, string.Join(" ", plan.Blockers), new { blockers = plan.Blockers });
+                await stepUp.VerifyAsync(user, StepUpActions.ReceiptDelete, id, http.StepUpProof(), ct);
+                await d.DeleteReceiptAsync(user, id, ct);
+                return Results.NoContent();
+            }).WithTags("Receipts").WithSummary("Xóa phiếu bị từ chối hoặc hoàn tác phiếu cuối cùng của các box (cần mã xác nhận email).");
         api.MapGet("/receipts/{id:guid}/events", async (Guid id, CurrentUser cu, NotificationService n, CancellationToken ct) =>
             Results.Ok(await n.TimelineAsync(await cu.GetAsync(ct), id, ct))).WithTags("Notifications");
 
@@ -130,5 +150,6 @@ public static class Endpoints
             .WithTags("Reconciliation");
 
         api.MapAdminEndpoints();
+        api.MapStepUpEndpoints();
     }
 }

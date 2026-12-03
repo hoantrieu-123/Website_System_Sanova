@@ -297,6 +297,26 @@ public sealed partial class AdminService(SanovaDbContext db, TimeProvider clock,
 
     private static bool IsAcceptablePassword(string? password) => password is { Length: >= 8 and <= 128 } && !string.IsNullOrWhiteSpace(password);
 
+    public static void EnsureAcceptablePassword(string? password)
+    {
+        if (!IsAcceptablePassword(password))
+            throw ApiException.Validation("Mật khẩu cần 8–128 ký tự.", new { fields = new[] { "password" } });
+    }
+
+    /// <summary>
+    /// Kiểm tra trước khi xin/dùng mã xác nhận cho khóa tài khoản, đặt mật khẩu: tài khoản tồn tại, đúng phiên bản, không phải chính mình.
+    /// (Thao tác vẫn kiểm tra lại trong giao dịch.)
+    /// </summary>
+    public async Task EnsureUserActionAsync(UserContext actor, Guid id, int version, CancellationToken ct)
+    {
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id && !u.IsSystem, ct)
+                   ?? throw ApiException.NotFound("Không tìm thấy tài khoản.");
+        if (user.Version != version)
+            throw ApiException.Conflict(ErrorCodes.VersionConflict, "Tài khoản vừa được người khác sửa. Tải lại để xem bản mới.");
+        if (user.Id == actor.UserId)
+            throw ApiException.Conflict(ErrorCodes.SelfActionNotAllowed, "Không thực hiện thao tác này trên chính tài khoản đang đăng nhập.");
+    }
+
     private async Task<List<RoleAssignment>> ValidateRolesAsync(List<RoleAssignment>? requested, bool isAdmin, List<string> fields, CancellationToken ct)
     {
         var roles = (requested ?? []).Select(r => new RoleAssignment(r.WarehouseId, (r.Role ?? "").Trim().ToUpperInvariant())).ToList();

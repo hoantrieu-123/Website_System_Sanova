@@ -186,4 +186,9 @@ Chỉ quản trị hệ thống (`403 FORBIDDEN` với tài khoản khác):
 | `GET /warehouses/{wid}/insights/shelves` | Mọi kệ (cả ngưng dùng) với từng tầng: sức chứa, chỗ dùng, box, PCS, sản phẩm cho phép và đang lưu, `version` để sửa |
 | `GET /warehouses/{wid}/insights/movements?from&to&productId` | Nhập/xuất/hoàn/điều chuyển (PCS) theo ngày từ `stock_movements`. Ngày trước `ledgerStartDate` có giá trị `null` (`completeness` = `PARTIAL`/`INSUFFICIENT`). Tối đa 366 ngày. |
 | `GET /warehouses/{wid}/insights/intake?from&to&result&userId&operationId&cursor&limit` | Operation máy chủ đã nhận: kết quả, lỗi, phiếu, `replaced`. Lọc `operationId` để xác minh kết quả chưa rõ trước khi gửi lại. |
+| `POST /step-up {action, targetId}` | Gửi mã 6 số tới email chủ hệ thống. Thao tác nhạy cảm gửi kèm header `X-Step-Up: {challengeId}:{mã}`. Action: `USER_PASSWORD`, `USER_LOCK`, `PRODUCT_DELETE`, `SHELF_DELETE`, `RECEIPT_DELETE`, `WAREHOUSE_DELETE`, `WAREHOUSE_PURGE`. Thiếu/sai mã: 403 `STEP_UP_REQUIRED` / `STEP_UP_INVALID` / `STEP_UP_EXPIRED`; chưa cấu hình email: 503 `STEP_UP_UNAVAILABLE` |
+| `GET /admin/products/{id}/usage`, `DELETE /admin/products/{id}` | Xóa sản phẩm chưa từng có box/phiếu (409 `IN_USE` nếu đã dùng) |
+| `GET /admin/warehouses`, `DELETE /admin/warehouses/{id}` | Danh sách kho kèm số kệ/box/phiếu; xóa kho chưa có box/phiếu |
+| `POST /admin/warehouses/{id}/purge {confirmCode}` | Dọn sạch phiếu, box, lịch sử của kho (gõ lại mã kho). Thiết bị có cursor cũ nhận `reset=true` |
+| `GET /receipts/{id}/deletion`, `DELETE /receipts/{id}` | Xem trước/xóa phiếu: `REJECTED` xóa ngay; `UNDO` hoàn tác phiếu cuối (409 `NOT_DELETABLE` kèm lý do nếu đã có phiếu sau, đã có phiếu hoàn, tầng đầy) |
 | `GET /warehouses/{wid}/insights/devices` | Người dùng của kho, các phiên (tên thiết bị, 6 ký tự cuối deviceId, lần làm mới phiên), lần gửi phiếu gần nhất. `lastSeenAt` không có nghĩa là đang online. |

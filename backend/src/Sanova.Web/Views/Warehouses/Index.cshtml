@@ -1,0 +1,100 @@
+@model WarehousesViewModel
+@{
+    ViewData["Title"] = "Quản lý kho";
+}
+<div class="page-head">
+    <div>
+        <h1 class="t-tile">Quản lý kho</h1>
+    </div>
+</div>
+
+<section class="card">
+    @if (Model.Warehouses.Count == 0)
+    {
+        <div class="empty">@Icons.Svg("warehouse", 28)<div class="t-body-em">Chưa có kho</div></div>
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data t-small">
+                <thead><tr><th>Kho</th><th class="r">Kệ</th><th class="r">Tầng</th><th class="r">Box</th><th class="r">Phiếu</th><th class="r">Người dùng</th><th>Trạng thái</th><th></th></tr></thead>
+                <tbody>
+                    @foreach (var w in Model.Warehouses)
+                    {
+                        <tr>
+                            <td><b>@w.Code</b><span class="sub">@w.Name</span></td>
+                            <td class="r">@Fmt.Num(w.Shelves)</td>
+                            <td class="r">@Fmt.Num(w.Locations)</td>
+                            <td class="r">@Fmt.Num(w.Boxes)</td>
+                            <td class="r">@Fmt.Num(w.Receipts)</td>
+                            <td class="r">@Fmt.Num(w.Users)</td>
+                            <td>@if (w.Active) { <span class="badge ok">Đang hoạt động</span> } else { <span class="badge mute">Ngưng</span> }</td>
+                            <td>
+                                <div class="row-actions">
+                                    @if (w.Boxes > 0 || w.Receipts > 0)
+                                    {
+                                        <a class="btn sm plain" href="/warehouses/@w.Id/purge">Dọn dữ liệu</a>
+                                    }
+                                    <a class="btn sm plain" href="/warehouses/@w.Id/delete" aria-label="Xóa kho @w.Code">@Icons.Svg("trash", 16)</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Overlay {
+    @if (Model.Deleting is { } dw && Model.StepUp is { } dsu)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/warehouses/@dw.Id/delete" role="dialog" aria-modal="true" aria-labelledby="wdt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="wdt">Xóa kho @dw.Code?</h2>
+                    @if (dw.Deletable)
+                    {
+                        <p class="t-small">Kho chưa có box hay phiếu. Xóa kho cùng @Fmt.Num(dw.Shelves) kệ, @Fmt.Num(dw.Locations) tầng và quyền của @Fmt.Num(dw.Users) người dùng tại kho này.</p>
+                    }
+                </div>
+                @if (!dw.Deletable)
+                {
+                    <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">@dw.Reason</div></div>
+                }
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                <partial name="_StepUp" model="dsu" />
+            </form>
+        </div>
+    }
+    else if (Model.Purging is { } pw && Model.StepUp is { } psu)
+    {
+        <div class="modal-backdrop">
+            <form class="modal narrow" method="post" asp-antiforgery="true" action="/warehouses/@pw.Id/purge" role="dialog" aria-modal="true" aria-labelledby="wpt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="wpt">Dọn sạch dữ liệu kho @pw.Code?</h2>
+                    <p class="t-small">
+                        Xóa vĩnh viễn @Fmt.Num(pw.Receipts) phiếu, @Fmt.Num(pw.Boxes) box cùng toàn bộ lịch sử tồn kho và đối soát của kho.
+                        Giữ sản phẩm, kệ, tầng và tài khoản. Điện thoại tự tải lại dữ liệu ở lần đồng bộ kế tiếp.
+                        Không hoàn tác được, trừ khi khôi phục bản sao lưu.
+                    </p>
+                </div>
+                @if (Model.FormError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
+                }
+                @if (psu.HasChallenge)
+                {
+                    <div class="field">
+                        <label for="wcc">Gõ mã kho @pw.Code để xác nhận</label>
+                        <input id="wcc" name="confirmCode" value="@Model.ConfirmCode" autocomplete="off" required>
+                    </div>
+                }
+                <partial name="_StepUp" model="psu" />
+            </form>
+        </div>
+    }
+}

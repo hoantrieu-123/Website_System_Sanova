@@ -16,6 +16,7 @@
             @if (r.Status == "REJECTED" && Model.Replaced) { <span class="badge info">Đã có phiếu thay thế</span> }
         </div>
     </div>
+    <div class="actions"><a class="btn plain" href="/receipts/@r.Id?delete=1">@Icons.Svg("trash", 18) Xóa phiếu</a></div>
 </div>
 
 @if (r.Status == "REJECTED")
@@ -128,3 +129,47 @@
         </table>
     </div>
 </section>
+
+@section Overlay {
+    @if (Model.Deletion is { } del && Model.StepUp is { } dsu)
+    {
+        <div class="modal-backdrop">
+            <form class="modal" method="post" asp-antiforgery="true" action="/receipts/@r.Id/delete" role="dialog" aria-modal="true" aria-labelledby="rdt">
+                <div class="modal-head">
+                    <h2 class="t-subhead" id="rdt">@(del.Mode == "UNDO" ? $"Hoàn tác và xóa phiếu {del.Number}?" : $"Xóa phiếu {del.Number}?")</h2>
+                    <p class="t-small">
+                        @(del.Mode == "UNDO"
+                            ? "Tồn, vị trí và chỗ chứa trở lại như trước phiếu; box do phiếu này tạo bị xóa. Điện thoại gỡ phiếu và box ở lần đồng bộ kế tiếp."
+                            : "Phiếu bị từ chối chưa làm đổi tồn. Phiếu bị xóa khỏi máy chủ và khỏi điện thoại của người lập.")
+                    </p>
+                </div>
+                @if (del.Blockers.Count > 0)
+                {
+                    <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow"><ul class="plain-list">@foreach (var b in del.Blockers) { <li>@b</li> }</ul></div></div>
+                }
+                @if (del.Boxes.Count > 0)
+                {
+                    <div class="table-wrap inner-table">
+                        <table class="data t-small">
+                            <thead><tr><th>Box</th><th>Sau khi xóa phiếu</th></tr></thead>
+                            <tbody>
+                                @foreach (var b in del.Boxes)
+                                {
+                                    <tr>
+                                        <td class="mono strong">@b.BoxCode</td>
+                                        <td>@if (b.Effect == "DELETE") { <span class="badge err">Xóa box</span> } else { <span class="badge info">Khôi phục</span> }<span class="sub">@b.Detail</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                @if (Model.DeleteError is not null)
+                {
+                    <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.DeleteError</div></div>
+                }
+                <partial name="_StepUp" model="dsu" />
+            </form>
+        </div>
+    }
+}

@@ -1065,6 +1065,7 @@ public sealed class ReceiptCommitService(
             WarehouseId = req.WarehouseId,
             Type = req.Type,
             CreatorId = c.User.UserId,
+            SessionId = c.User.SessionId == Guid.Empty ? null : c.User.SessionId, // phiên (thiết bị) đã gửi phiếu; CLI/import: không có
             BusinessDate = req.BusinessDate == default ? BusinessCalendar.ToBusinessDate(c.Now, c.Warehouse.BusinessTimeZone) : req.BusinessDate,
             ClientCreatedAt = req.ClientCreatedAt == default ? c.Now : req.ClientCreatedAt.ToUniversalTime(),
             ServerReceivedAt = c.Now,

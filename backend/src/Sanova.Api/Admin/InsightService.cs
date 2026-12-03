@@ -35,8 +35,12 @@ public sealed record IntakeFilter(DateOnly? From, DateOnly? To, string? Result, 
 
 public sealed record DeviceSessionDto(Guid SessionId, string? DeviceName, string DeviceIdHint, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt,
     DateTimeOffset RefreshExpiresAt, DateTimeOffset? RevokedAt, bool Open);
+/// <summary>Một thiết bị (theo mã máy của các phiên đăng nhập) của một người dùng, kèm số phiếu máy chủ đã nhận từ máy đó trong kho.</summary>
+public sealed record DeviceStatDto(string DeviceIdHint, string? DeviceName, int ReceiptCount, DateTimeOffset? LastReceiptAt,
+    DateTimeOffset LastSeenAt, bool Open);
 public sealed record DeviceUserDto(Guid UserId, string Username, string DisplayName, string EmployeeCode, string Role, bool Locked,
-    DateTimeOffset? LastOperationAt, string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSessionDto> Sessions);
+    DateTimeOffset? LastOperationAt, string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSessionDto> Sessions,
+    List<DeviceStatDto> Devices, int UnattributedReceipts);
 
 public static class Insights
 {
@@ -338,11 +342,34 @@ public sealed class InsightService(SanovaDbContext db, TimeProvider clock)
                 .OrderByDescending(o => o.ReceivedAt).Select(o => o.Result).FirstAsync(ct);
         var rejectedOpen = await RejectedOpenQuery(wid).GroupBy(r => r.CreatorId).Select(g => new { g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.Key, x => x.Count, ct);
+        // Phiếu theo phiên gửi (receipts.session_id) → theo máy. Phiếu không rõ phiên (CLI/import, phiếu cũ không gán được) đếm riêng.
+        var receiptStats = await db.Receipts.AsNoTracking().Where(r => r.WarehouseId == wid && ids.Contains(r.CreatorId))
+            .GroupBy(r => new { r.CreatorId, r.SessionId })
+            .Select(g => new { g.Key.CreatorId, g.Key.SessionId, Count = g.Count(), Last = g.Max(r => r.ServerReceivedAt) }).ToListAsync(ct);
         return members.OrderBy(m => m.u.DisplayName).Select(m => new DeviceUserDto(m.u.Id, m.u.Username, m.u.DisplayName, m.u.EmployeeCode, m.Role,
             m.u.Locked || !m.u.Active, ops.TryGetValue(m.u.Id, out var o) ? o.Last : null, lastResults.GetValueOrDefault(m.u.Id),
             ops.TryGetValue(m.u.Id, out var p) ? p.Processing : 0, rejectedOpen.GetValueOrDefault(m.u.Id),
             (sessions.GetValueOrDefault(m.u.Id) ?? []).Take(10).Select(s => new DeviceSessionDto(s.Id, s.DeviceName,
-                s.DeviceId.Length <= 6 ? s.DeviceId : "…" + s.DeviceId[^6..], s.CreatedAt, s.LastSeenAt, s.RefreshExpiresAt, s.RevokedAt,
-                s.RevokedAt is null && s.RefreshExpiresAt > now)).ToList())).ToList();
+                Hint(s.DeviceId), s.CreatedAt, s.LastSeenAt, s.RefreshExpiresAt, s.RevokedAt,
+                s.RevokedAt is null && s.RefreshExpiresAt > now)).ToList(),
+            Devices(sessions.GetValueOrDefault(m.u.Id) ?? [], receiptStats.Where(x => x.CreatorId == m.u.Id && x.SessionId != null)
+                .Select(x => (x.SessionId!.Value, x.Count, x.Last)).ToList(), now),
+            receiptStats.Where(x => x.CreatorId == m.u.Id && x.SessionId == null).Sum(x => x.Count))).ToList();
     }
+
+    /// <summary>Gom phiên theo mã máy: tên máy của phiên gần nhất, số phiếu và lần gửi cuối từ các phiên của máy đó.</summary>
+    private static List<DeviceStatDto> Devices(List<UserSession> sessions, List<(Guid SessionId, int Count, DateTimeOffset Last)> receipts,
+        DateTimeOffset now) =>
+        sessions.GroupBy(s => s.DeviceId).Select(g =>
+        {
+            var ids = g.Select(s => s.Id).ToHashSet();
+            var mine = receipts.Where(r => ids.Contains(r.SessionId)).ToList();
+            var latest = g.OrderByDescending(s => s.LastSeenAt).First();
+            return new DeviceStatDto(Hint(g.Key),
+                g.OrderByDescending(s => s.LastSeenAt).Select(s => s.DeviceName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)),
+                mine.Sum(r => r.Count), mine.Count == 0 ? null : mine.Max(r => r.Last), latest.LastSeenAt,
+                g.Any(s => s.RevokedAt is null && s.RefreshExpiresAt > now));
+        }).OrderByDescending(d => d.LastReceiptAt ?? d.LastSeenAt).ToList();
+
+    private static string Hint(string deviceId) => deviceId.Length <= 6 ? deviceId : "…" + deviceId[^6..];
 }

@@ -213,6 +213,25 @@ button, input, select, textarea { font: inherit; letter-spacing: inherit; color:
 .notif.full .unread-dot { margin-top: 14px; }
 .notif-side { display: grid; justify-items: end; gap: 8px; padding: 12px 12px 12px 0; }
 
+/* ---------- mã xác nhận email (thao tác nhạy cảm) ---------- */
+.otp { font: 600 24px/1.2 var(--font-mono) !important; letter-spacing: .35em !important; text-align: center; max-width: 240px; }
+.otp-field .help, .otp-field .err-text { display: block; }
+.modal-foot .cancel { order: 1; }
+.modal-foot .resend { order: 2; }
+.modal-foot .default { order: 3; }
+ul.plain-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
+
+/* ---------- thiết bị (Tiếp nhận thiết bị) ---------- */
+.device-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; padding: 0 24px 24px; }
+.device-card {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 14px; align-items: start;
+  padding: 18px 20px; border: 1px solid var(--line-2); border-radius: 12px; background: #fafafc;
+}
+.device-ico { color: var(--ok); margin-top: 2px; }
+.device-text { display: grid; gap: 4px; min-width: 0; }
+.device-text .t-small { color: var(--ink-2); overflow-wrap: anywhere; }
+.device-count { background: var(--bg); color: var(--ink-2); border-radius: 6px; padding: 4px 12px; white-space: nowrap; }
+
 /* ---------- đầu trang ---------- */
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; }
 .page-head .t-promo { color: var(--ink-2); margin-top: 6px; max-width: 54em; }
@@ -439,6 +458,7 @@ table.diff tr.changed td { background: var(--warn-bg); }
   .notif.full { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .notif-side { grid-auto-flow: column; justify-content: start; align-items: center; gap: 12px; padding: 0 12px 12px 74px; }
   .day-head { padding: 16px 16px 6px; }
+  .device-grid { grid-template-columns: minmax(0, 1fr); padding: 0 16px 16px; }
   .notif-feed .notif-list { padding: 0 6px; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

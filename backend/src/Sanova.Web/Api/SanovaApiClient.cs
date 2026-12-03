@@ -62,25 +62,31 @@ public sealed partial class SanovaApiClient(
     public Task<T> PutAsync<T>(string path, object body, CancellationToken ct) => SendAsync<T>(HttpMethod.Put, path, body, ct);
     public Task<T> DeleteAsync<T>(string path, CancellationToken ct) => SendAsync<T>(HttpMethod.Delete, path, null, ct);
 
-    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct)
+    /// <summary>Thao tác nhạy cảm: gửi kèm mã xác nhận email (header X-Step-Up: {challengeId}:{mã 6 số}).</summary>
+    public Task<T> SendWithStepUpAsync<T>(HttpMethod method, string path, object? body, string stepUp, CancellationToken ct) =>
+        SendAsync<T>(method, path, body, ct, stepUp);
+
+    private async Task<T> SendAsync<T>(HttpMethod method, string path, object? body, CancellationToken ct, string? stepUp = null)
     {
         var tokens = await session.GetTokensAsync() ?? throw new SessionLostException(SessionLostException.Expired, ExpiredMessage);
         if (tokens.AccessExpiresAt - clock.GetUtcNow() < RefreshSkew) tokens = await RefreshAsync(tokens, ct);
 
-        using (var first = await SendWithTokenAsync(method, path, body, tokens.AccessToken, ct))
+        using (var first = await SendWithTokenAsync(method, path, body, tokens.AccessToken, stepUp, ct))
         {
             if (first.StatusCode != HttpStatusCode.Unauthorized) return await ReadAsync<T>(first, ct);
         }
         tokens = await RefreshAsync(tokens, ct);
-        using var second = await SendWithTokenAsync(method, path, body, tokens.AccessToken, ct);
+        using var second = await SendWithTokenAsync(method, path, body, tokens.AccessToken, stepUp, ct);
         if (second.StatusCode == HttpStatusCode.Unauthorized) throw new SessionLostException(SessionLostException.Expired, ExpiredMessage);
         return await ReadAsync<T>(second, ct);
     }
 
-    private async Task<HttpResponseMessage> SendWithTokenAsync(HttpMethod method, string path, object? body, string accessToken, CancellationToken ct)
+    private async Task<HttpResponseMessage> SendWithTokenAsync(HttpMethod method, string path, object? body, string accessToken, string? stepUp,
+        CancellationToken ct)
     {
         using var msg = new HttpRequestMessage(method, path);
         msg.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        if (stepUp is not null) msg.Headers.Add("X-Step-Up", stepUp);
         if (body is not null) msg.Content = JsonContent.Create(body, body.GetType(), options: Json);
         return await SendRawAsync(msg, ct);
     }

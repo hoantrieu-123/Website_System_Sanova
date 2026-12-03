@@ -27,7 +27,8 @@ public sealed record EventDto(Guid Id, Guid ReceiptId, Guid OperationId, string 
 /// <summary>
 /// Một trang thay đổi cache. Trang luôn kết thúc ở ranh giới commit (cùng ChangeSeq), nên thiết bị áp dụng từng trang
 /// trong một transaction cục bộ mà không trộn nửa giao dịch. Reset=true: cursor của thiết bị vượt máy chủ (ví dụ sau khôi phục backup),
-/// thiết bị phải xóa cache đã xác nhận của kho và tải lại.
+/// thiết bị phải xóa cache đã xác nhận của kho và tải lại. Reset cũng bật khi quản trị đã dọn sạch dữ liệu kho sau lần đồng bộ trước.
+/// DeletedBoxIds/DeletedReceiptIds: box, phiếu quản trị đã xóa (hoàn tác phiếu, xóa phiếu bị từ chối, dọn kho); thiết bị gỡ khỏi máy.
 /// </summary>
 public sealed record ChangesResponse(
     Guid WarehouseId,
@@ -46,7 +47,9 @@ public sealed record ChangesResponse(
     List<ReceiptDto> Receipts,
     List<EventDto> Events,
     List<Guid> DeletedShelfIds,
-    List<Guid> DeletedLocationIds);
+    List<Guid> DeletedLocationIds,
+    List<Guid> DeletedBoxIds,
+    List<Guid> DeletedReceiptIds);
 
 public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IOptions<SanovaOptions> options, ReceiptQueries receipts)
 {
@@ -59,9 +62,11 @@ public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IO
         var warehouse = await db.Warehouses.AsNoTracking().FirstAsync(w => w.Id == wid, ct);
         var now = clock.GetUtcNow();
         var today = BusinessCalendar.ToBusinessDate(now, warehouse.BusinessTimeZone);
-        var counter = await db.WarehouseChangeCounters.AsNoTracking().Where(c => c.WarehouseId == wid)
-            .Select(c => (long?)c.LastSeq).FirstOrDefaultAsync(ct) ?? 0;
-        var reset = since > counter;
+        var counterRow = await db.WarehouseChangeCounters.AsNoTracking().Where(c => c.WarehouseId == wid)
+            .Select(c => new { c.LastSeq, c.ResetBeforeSeq }).FirstOrDefaultAsync(ct);
+        var counter = counterRow?.LastSeq ?? 0;
+        // Cursor vượt máy chủ (khôi phục backup), hoặc máy đồng bộ lần cuối trước khi quản trị dọn sạch dữ liệu kho.
+        var reset = since > counter || (since > 0 && since < (counterRow?.ResetBeforeSeq ?? 0));
         if (since < 0 || reset) since = 0;
         var bootstrap = since == 0;
 
@@ -129,7 +134,9 @@ public sealed class ChangeFeedService(SanovaDbContext db, TimeProvider clock, IO
         return new ChangesResponse(wid, since, upper, hasMore, reset, now, today, products, departments, shelves, locations, boxes,
             issueLines, receiptDtos, events,
             tombstones.Where(t => t.EntityType == TombstoneTypes.Shelf).Select(t => t.EntityId).ToList(),
-            tombstones.Where(t => t.EntityType == TombstoneTypes.Location).Select(t => t.EntityId).ToList());
+            tombstones.Where(t => t.EntityType == TombstoneTypes.Location).Select(t => t.EntityId).ToList(),
+            tombstones.Where(t => t.EntityType == TombstoneTypes.Box).Select(t => t.EntityId).ToList(),
+            tombstones.Where(t => t.EntityType == TombstoneTypes.Receipt).Select(t => t.EntityId).ToList());
     }
 
     public async Task<List<ProductDto>> LoadProductsAsync(CancellationToken ct)

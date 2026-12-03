@@ -1038,6 +1038,10 @@ namespace Sanova.Api.Data.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("server_received_at");
 
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
                     b.Property<string>("Status")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -1082,6 +1086,9 @@ namespace Sanova.Api.Data.Migrations
                     b.HasIndex("WarehouseId", "ServerDisplayNumber")
                         .IsUnique()
                         .HasDatabaseName("ix_receipts_warehouse_id_server_display_number");
+
+                    b.HasIndex("WarehouseId", "SessionId")
+                        .HasDatabaseName("ix_receipts_warehouse_id_session_id");
 
                     b.HasIndex("WarehouseId", "CreatorId", "BusinessDate")
                         .HasDatabaseName("ix_receipts_warehouse_id_creator_id_business_date");
@@ -1609,6 +1616,60 @@ namespace Sanova.Api.Data.Migrations
                     b.ToTable("shelves", (string)null);
                 });
 
+            modelBuilder.Entity("Sanova.Api.Data.StepUpChallenge", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("action");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("integer")
+                        .HasColumnName("attempts");
+
+                    b.Property<string>("CodeHash")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("code_hash");
+
+                    b.Property<DateTimeOffset?>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("TargetId")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("target_id");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_step_up_challenges");
+
+                    b.HasIndex("UserId", "CreatedAt")
+                        .HasDatabaseName("ix_step_up_challenges_user_id_created_at");
+
+                    b.ToTable("step_up_challenges", (string)null);
+                });
+
             modelBuilder.Entity("Sanova.Api.Data.StockMovement", b =>
                 {
                     b.Property<long>("Id")
@@ -1892,6 +1953,10 @@ namespace Sanova.Api.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("last_seq");
 
+                    b.Property<long>("ResetBeforeSeq")
+                        .HasColumnType("bigint")
+                        .HasColumnName("reset_before_seq");
+
                     b.HasKey("WarehouseId")
                         .HasName("pk_warehouse_change_counters");
 
@@ -2120,6 +2185,16 @@ namespace Sanova.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_shelves_warehouses_warehouse_id");
+                });
+
+            modelBuilder.Entity("Sanova.Api.Data.StepUpChallenge", b =>
+                {
+                    b.HasOne("Sanova.Api.Data.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_step_up_challenges_users_user_id");
                 });
 
             modelBuilder.Entity("Sanova.Api.Data.StockMovement", b =>

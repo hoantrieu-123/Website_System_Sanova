@@ -5,6 +5,7 @@ using Sanova.Api.Catalog;
 using Sanova.Api.Common;
 using Sanova.Api.Reconciliation;
 using Sanova.Api.Reports;
+using Sanova.Api.Security;
 using Sanova.Core;
 
 namespace Sanova.Tests;
@@ -159,7 +160,8 @@ public sealed class ReportReconShelfTests(ApiFixture fx) : ApiTestBase(fx)
         Assert.Equal(HttpStatusCode.Forbidden, (await nv.DeleteAsync($"/api/v1/shelves/{shelf.Id}?version={shelf.Version}")).StatusCode);
         var stale = await tl.DeleteAsync($"/api/v1/shelves/{shelf.Id}?version={shelf.Version + 1}");
         Assert.Equal(ErrorCodes.VersionConflict, (await stale.Content.ReadFromJsonAsync<ProblemBody>(JsonOpts))!.Code);
-        Assert.Equal(HttpStatusCode.NoContent, (await tl.DeleteAsync($"/api/v1/shelves/{shelf.Id}?version={shelf.Version}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await CallAsync(tl, HttpMethod.Delete, $"/api/v1/shelves/{shelf.Id}?version={shelf.Version}", null,
+            await StepUpAsync(tl, StepUpActions.ShelfDelete, shelf.Id))).StatusCode);
 
         var delta = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since={before.Cursor}", JsonOpts))!;
         Assert.Contains(shelf.Id, delta.DeletedShelfIds);

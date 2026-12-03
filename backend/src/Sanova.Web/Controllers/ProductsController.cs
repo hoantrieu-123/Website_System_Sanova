@@ -110,6 +110,53 @@ public sealed partial class ProductsController : AppController
         }
     }
 
+    // ------------------------------------------------------------------ xóa (chỉ sản phẩm chưa từng có box/phiếu; cần mã xác nhận email)
+    private static string StatusQs(string? status) => string.IsNullOrEmpty(status) || status == "all" ? "" : "?status=" + Uri.EscapeDataString(status);
+
+    private StepUpViewModel DeleteStepUp(ProductUsage u, string? status, string? challenge, string? to, string? exp, string? error = null) =>
+        StepUpState($"/products/{u.Id}/delete/code{StatusQs(status)}", "Xóa sản phẩm", $"/products{StatusQs(status)}", challenge, to, exp, error,
+            canConfirm: u.Deletable);
+
+    [HttpGet("{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, string? status, string? challenge, string? to, string? exp)
+    {
+        var vm = await LoadAsync(status);
+        vm.Deleting = await Api.ProductUsageAsync(id, Ct);
+        vm.StepUp = DeleteStepUp(vm.Deleting, status, challenge, to, exp);
+        return View("Index", vm);
+    }
+
+    [HttpPost("{id:guid}/delete/code")]
+    public Task<IActionResult> DeleteCode(Guid id, string? status) =>
+        RequestStepUpAsync(StepUpActions.ProductDelete, id, $"/products/{id}/delete{StatusQs(status)}");
+
+    [HttpPost("{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, string? status, string? challenge, string? to, string? exp, string? code)
+    {
+        var vm = await LoadAsync(status);
+        var usage = await Api.ProductUsageAsync(id, Ct);
+        try
+        {
+            await Api.DeleteProductAsync(id, StepUpProof(challenge, code), Ct);
+            Toast($"Đã xóa sản phẩm {usage.Code}.");
+            return Redirect("/products" + StatusQs(status));
+        }
+        catch (ApiException e) when (e is not SessionLostException)
+        {
+            vm.Deleting = usage;
+            if (IsStepUpError(e, out var keep))
+            {
+                vm.StepUp = keep ? DeleteStepUp(usage, status, challenge, to, exp, e.Message) : DeleteStepUp(usage, status, null, null, null, e.Message);
+            }
+            else
+            {
+                vm.FormError = e.SaveMessage;
+                vm.StepUp = DeleteStepUp(usage, status, null, null, null);
+            }
+            return View("Index", vm);
+        }
+    }
+
     private static void Normalize(ProductForm f)
     {
         f.CanonicalCode = (f.CanonicalCode ?? "").Trim().ToUpperInvariant();

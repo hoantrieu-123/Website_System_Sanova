@@ -110,43 +110,39 @@
     }
 </section>
 
+@{
+    // Một thẻ cho mỗi máy của mỗi người dùng; số phiếu và lần gửi gần nhất tính theo phiên đăng nhập đã gửi phiếu.
+    var devices = Model.Devices
+        .SelectMany(u => (u.Devices ?? []).Select(d => (User: u, Device: d)))
+        .OrderByDescending(x => x.Device.LastReceiptAt ?? x.Device.LastSeenAt)
+        .ToList();
+}
 <section class="card">
     <div class="card-head">
         <div>
-            <h2 class="t-promo-em">Người dùng và phiên đăng nhập</h2>
+            <h2 class="t-promo-em">Thiết bị theo các lần gửi đã ghi nhận</h2>
+            <p class="t-small">Thông tin lần gửi không đồng nghĩa thiết bị đang trực tuyến</p>
         </div>
     </div>
-    @if (Model.Devices.Count == 0)
+    @if (devices.Count == 0)
     {
-        <div class="empty"><div class="t-body-em">Kho chưa có người dùng</div></div>
+        <div class="empty">@Icons.Svg("phone", 28)<div class="t-body-em">Chưa có thiết bị nào đăng nhập vào kho</div></div>
     }
     else
     {
-        <div class="table-wrap">
-            <table class="data t-small">
-                <thead><tr><th>Người dùng</th><th>Vai trò</th><th>Lần gửi gần nhất</th><th class="r">Cần xử lý</th><th>Thiết bị / phiên</th></tr></thead>
-                <tbody>
-                    @foreach (var u in Model.Devices)
-                    {
-                        <tr>
-                            <td><b>@u.DisplayName</b>@if (u.Locked) { <text> </text><span class="badge err">Đã khóa</span> }<span class="sub">@u.Username · @u.EmployeeCode</span></td>
-                            <td>@Fmt.Role(u.Role)</td>
-                            <td>
-                                @if (u.LastOperationAt is null) { <span class="sub">Chưa gửi phiếu</span> }
-                                else { @Fmt.DateTime(u.LastOperationAt, tz)<span class="sub">@(u.LastOperationResult switch { "COMMITTED" => "Đã ghi nhận", "REJECTED" => "Bị từ chối", _ => "Đang xử lý" })</span> }
-                            </td>
-                            <td class="r">@if (u.RejectedOpenCount > 0) { <span class="badge warn">@u.RejectedOpenCount</span> } else { <text>0</text> }@if (u.ProcessingCount > 0) { <span class="sub">@u.ProcessingCount đang xử lý</span> }</td>
-                            <td>
-                                @if (u.Sessions.Count == 0) { <span class="sub">Chưa đăng nhập</span> }
-                                @foreach (var x in u.Sessions.Take(3))
-                                {
-                                    <span class="sub">@(x.DeviceName ?? "Thiết bị") <span class="mono">@x.DeviceIdHint</span> · làm mới @Fmt.DateTime(x.LastSeenAt, tz) · @(x.Open ? "phiên còn hiệu lực" : x.RevokedAt is not null ? "đã thu hồi" : "hết hạn")</span>
-                                }
-                            </td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
+        <div class="device-grid">
+            @foreach (var (u, d) in devices)
+            {
+                <article class="device-card">
+                    <span class="device-ico" aria-hidden="true">@Icons.Svg("phone", 24)</span>
+                    <div class="device-text">
+                        <b class="t-body-em">@(d.DeviceName ?? "Thiết bị Android")</b>
+                        <span class="t-small">@u.DisplayName · <span class="mono">@d.DeviceIdHint</span>@if (u.Locked) { <text> · </text><span class="badge err">Đã khóa</span> }</span>
+                        <span class="t-small">@(d.LastReceiptAt is { } last ? "Lần gửi gần nhất: " + Fmt.When(last, tz, Fmt.TodayIn(tz)) : "Chưa gửi phiếu")</span>
+                    </div>
+                    <span class="device-count t-small-em">@Fmt.Num(d.ReceiptCount) phiếu</span>
+                </article>
+            }
         </div>
     }
 </section>

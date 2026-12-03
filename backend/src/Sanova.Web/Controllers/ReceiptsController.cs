@@ -36,7 +36,50 @@ public sealed class ReceiptsController : AppController
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> Detail(Guid id)
+    public async Task<IActionResult> Detail(Guid id, string? delete, string? challenge, string? to, string? exp)
+    {
+        var vm = await LoadDetailAsync(id);
+        if (delete != "1") return View(vm);
+        var deletion = await Api.ReceiptDeletionAsync(id, Ct);
+        return View(vm with { Deletion = deletion, StepUp = DeleteStepUp(deletion, challenge, to, exp) });
+    }
+
+    // ------------------------------------------------------------------ xóa phiếu (cần mã xác nhận email)
+    // Bị từ chối: xóa (không đổi tồn). Đã ghi nhận: hoàn tác nếu là phiếu cuối cùng chạm tới mọi box của nó.
+    private StepUpViewModel DeleteStepUp(ReceiptDeletion d, string? challenge, string? to, string? exp, string? error = null) =>
+        StepUpState($"/receipts/{d.ReceiptId}/delete/code", d.Mode == "UNDO" ? "Hoàn tác và xóa phiếu" : "Xóa phiếu",
+            $"/receipts/{d.ReceiptId}", challenge, to, exp, error, canConfirm: d.Allowed);
+
+    [HttpPost("{id:guid}/delete/code")]
+    public Task<IActionResult> DeleteCode(Guid id) => RequestStepUpAsync(StepUpActions.ReceiptDelete, id, $"/receipts/{id}?delete=1");
+
+    [HttpPost("{id:guid}/delete")]
+    public async Task<IActionResult> Delete(Guid id, string? challenge, string? to, string? exp, string? code)
+    {
+        var deletion = await Api.ReceiptDeletionAsync(id, Ct);
+        try
+        {
+            await Api.DeleteReceiptAsync(id, StepUpProof(challenge, code), Ct);
+            Toast(deletion.Mode == "UNDO" ? $"Đã hoàn tác và xóa phiếu {deletion.Number}." : $"Đã xóa phiếu {deletion.Number}.");
+            return Redirect("/receipts");
+        }
+        catch (ApiException e) when (e is not SessionLostException)
+        {
+            var vm = await LoadDetailAsync(id);
+            StepUpViewModel stepUp;
+            string? error = null;
+            if (IsStepUpError(e, out var keep))
+                stepUp = keep ? DeleteStepUp(deletion, challenge, to, exp, e.Message) : DeleteStepUp(deletion, null, null, null, e.Message);
+            else
+            {
+                error = e.SaveMessage;
+                stepUp = DeleteStepUp(deletion, null, null, null);
+            }
+            return View("Detail", vm with { Deletion = deletion, StepUp = stepUp, DeleteError = error });
+        }
+    }
+
+    private async Task<ReceiptDetailViewModel> LoadDetailAsync(Guid id)
     {
         var r = await Api.ReceiptAsync(id, Ct);
         List<ReceiptEvent>? events = null;
@@ -54,7 +97,7 @@ public sealed class ReceiptsController : AppController
         {
             // Dòng thời gian là phần phụ: vẫn hiện phiếu khi không tải được.
         }
-        return View(new ReceiptDetailViewModel(r, events, replaced));
+        return new ReceiptDetailViewModel(r, events, replaced);
     }
 
     [SkipLayoutData]

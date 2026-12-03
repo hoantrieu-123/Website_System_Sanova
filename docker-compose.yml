@@ -46,6 +46,15 @@ services:
       Auth__SigningKey: ${AUTH_SIGNING_KEY}
       Auth__OfflineGrantHours: ${OFFLINE_GRANT_HOURS:-24}
       SEED_DEMO_PASSWORD: ${SEED_DEMO_PASSWORD:-}
+      # Mã xác nhận 6 số qua email cho đặt mật khẩu, khóa tài khoản, xóa dữ liệu (docs/runbook-email-ses.md).
+      # Chưa cấu hình (mặc định "disabled") thì các thao tác đó bị chặn.
+      Email__Mode: ${EMAIL_MODE:-disabled}
+      Email__SmtpHost: ${EMAIL_SMTP_HOST:-}
+      Email__SmtpPort: ${EMAIL_SMTP_PORT:-587}
+      Email__Username: ${EMAIL_SMTP_USERNAME:-}
+      Email__Password: ${EMAIL_SMTP_PASSWORD:-}
+      Email__From: ${EMAIL_FROM:-}
+      StepUp__Recipient: ${STEP_UP_EMAIL:-}
     ports:
       - "${API_BIND:-0.0.0.0}:${API_PORT:-8080}:8080"
     depends_on:

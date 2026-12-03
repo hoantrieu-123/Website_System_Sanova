@@ -58,6 +58,14 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
 ## 3. Quy tắc nghiệp vụ được giữ
 
 - **Tồn chỉ đổi qua phiếu đã commit**, và phiếu chỉ được tạo từ Android. Web không có API ghi tồn, không sửa phiếu đã ghi nhận, không ép ghi nhận phiếu bị từ chối.
+- **Xóa dữ liệu** (quyết định của chủ hệ thống, 2026-12-01). Mọi thao tác dưới đây cần mã xác nhận email ([runbook-email-ses.md](runbook-email-ses.md)) và được ghi nhật ký:
+  - Sản phẩm, kệ, kho: chỉ xóa khi chưa từng có box hay phiếu. Đã dùng thì vẫn dùng **Ngưng sử dụng**.
+  - Phiếu bị từ chối: xóa ngay, không đổi tồn.
+  - Phiếu đã ghi nhận: chỉ **hoàn tác** được khi không còn phiếu nào sau nó chạm tới box của nó. Tồn, vị trí và chỗ chứa trở lại như trước phiếu; box do phiếu tạo bị xóa. Muốn xóa một box thì hoàn tác phiếu đã tạo ra box đó.
+  - **Dọn sạch dữ liệu một kho** (trang Quản lý kho): xóa mọi phiếu, box và lịch sử; giữ danh mục và tài khoản. Phải gõ lại mã kho.
+  - Sổ chuyển động vẫn chặn sửa/xóa bằng trigger. Chỉ hai thao tác hoàn tác và dọn kho được vượt qua, trong đúng giao dịch của chúng.
+  - Điện thoại tự gỡ box, phiếu và sản phẩm đã xóa ở lần đồng bộ kế tiếp; sau khi dọn kho, điện thoại tải lại toàn bộ dữ liệu kho.
+- **Mã xác nhận email** còn bắt buộc khi đặt mật khẩu tạm và khi khóa/mở khóa tài khoản.
 - **Quy cách sản phẩm:**
   - Sửa quy cách không làm đổi `pack_size_snapshot` của box hay phiếu cũ (có test kiểm chứng).
   - Mã sản phẩm, tiền tố box và mã ngắn không đổi được sau khi tạo, vì đã in trên QR/box và Android dùng để nhận diện.

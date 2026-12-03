@@ -23,10 +23,16 @@ public sealed class FakeApi : HttpMessageHandler
     public static readonly Guid EventSaved = Guid.Parse("88888888-8888-8888-8888-888888888888");
     /// <summary>Thông báo "cần xử lý" đã đọc.</summary>
     public static readonly Guid EventRejected = Guid.Parse("99999999-9999-9999-9999-999999999999");
+    /// <summary>Tài khoản nhân viên (khóa/mở khóa) và mã phiên xác nhận email; mã đúng là 123456.</summary>
+    public static readonly Guid UserId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+    public static readonly Guid ChallengeId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+    public const string GoodCode = "123456";
 
     public ConcurrentQueue<string> Calls { get; } = new();
     /// <summary>Nội dung JSON của lệnh POST gần nhất theo đường dẫn (trừ đăng nhập/làm mới token).</summary>
     public ConcurrentDictionary<string, string> Bodies { get; } = new();
+    /// <summary>"đường-dẫn giá-trị-X-Step-Up" của các lệnh gọi có mã xác nhận.</summary>
+    public ConcurrentQueue<string> StepUps { get; } = new();
     public string ValidAccess { get; set; } = "at-1";
     public string ValidRefresh { get; set; } = "rt-1";
     public int RefreshCount;
@@ -58,6 +64,8 @@ public sealed class FakeApi : HttpMessageHandler
         }
         if (token != ValidAccess) return Problem(401, "UNAUTHORIZED", "Chưa đăng nhập.");
         if (method == "POST") Bodies[path] = body;
+        var stepUp = request.Headers.TryGetValues("X-Step-Up", out var su) ? su.First() : null;
+        if (stepUp is not null) StepUps.Enqueue($"{path} {stepUp}");
 
         return (method, path) switch
         {
@@ -69,8 +77,25 @@ public sealed class FakeApi : HttpMessageHandler
             _ when path.EndsWith("/insights/stock") => Ok(new { warehouseId = Sanova, groupBy = "product", asOf = DateTimeOffset.UtcNow, cursor = 12, totals = Totals(), rows = new[] { new { key = "p1", productId = ProductId, productCode = "LAVENDER", productName = "Lavender", defaultPackSize = 48, boxes = 5, pcs = 240, looseBoxes = 0, places = new[] { "T001" }, products = Array.Empty<string>() } } }),
             _ when path.EndsWith("/insights/shelves") => Ok(Array.Empty<object>()),
             _ when path.EndsWith("/receipts") => Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null }),
-            _ when path.EndsWith("/insights/devices") => Ok(new[] { new { userId = CreatorId, username = "nv.kho01", displayName = "Nguyễn Văn A", employeeCode = "NV01", role = "EMPLOYEE", locked = false, lastOperationAt = (DateTimeOffset?)null, lastOperationResult = (string?)null, processingCount = 0, rejectedOpenCount = 1, sessions = Array.Empty<object>() } }),
+            _ when path.EndsWith("/insights/devices") => Ok(new[] { new { userId = CreatorId, username = "nv.kho01", displayName = "Nguyễn Văn A", employeeCode = "NV01", role = "EMPLOYEE", locked = false, lastOperationAt = (DateTimeOffset?)null, lastOperationResult = (string?)null, processingCount = 0, rejectedOpenCount = 1, sessions = Array.Empty<object>(),
+                devices = new[] { new { deviceIdHint = "…a1b2c3", deviceName = "Galaxy A10", receiptCount = 6, lastReceiptAt = DateTimeOffset.UtcNow.AddMinutes(-30), lastSeenAt = DateTimeOffset.UtcNow.AddMinutes(-5), open = true } },
+                unattributedReceipts = 0 } }),
             _ when path.EndsWith("/notifications") => Ok(Notifications()),
+            ("POST", "step-up") => Ok(new { challengeId = ChallengeId, expiresAt = DateTimeOffset.UtcNow.AddMinutes(10), sentTo = "ow***er@sanova.test", codeLength = 6 }),
+            ("GET", "admin/users") => Ok(new[] { User() }),
+            _ when method == "POST" && path == $"admin/users/{UserId}/lock" => stepUp switch
+            {
+                null => Problem(403, "STEP_UP_REQUIRED", "Thao tác này cần mã xác nhận 6 số gửi qua email."),
+                var v when v == $"{ChallengeId}:{GoodCode}" => Ok(User()),
+                _ => Problem(403, "STEP_UP_INVALID", "Mã xác nhận không đúng. Còn 4 lần thử."),
+            },
+            _ when path.EndsWith("/insights/intake") => Ok(new { items = Array.Empty<object>(), nextCursor = (string?)null, summary = new { committed = 6, rejected = 0, processing = 0, rejectedOpen = 0 } }),
+            ("GET", var p) when p == $"receipts/{ReceiptId}" => Ok(Receipt()),
+            ("GET", var p) when p == $"receipts/{ReceiptId}/deletion" => Ok(new
+            {
+                receiptId = ReceiptId, number = "NK-0012", type = "INBOUND", status = "SYNCED", mode = "UNDO", allowed = true, blockers = Array.Empty<string>(),
+                boxes = new[] { new { boxCode = "LA001", effect = "DELETE", detail = "Xóa box (phiếu này tạo), trả chỗ ở T001-L1" } },
+            }),
             ("POST", "notifications/read") => new HttpResponseMessage(HttpStatusCode.NoContent),
             _ when method == "POST" && path.EndsWith("/notifications/read-all") => Ok(new { marked = 2 }),
             _ when path == $"receipts/{ReceiptId}/events" => Ok(new[]
@@ -159,6 +184,22 @@ public sealed class FakeApi : HttpMessageHandler
     {
         id, receiptId, operationId = Guid.NewGuid(), eventType, statusVersion, receiptType, receiptNumber, creatorId = CreatorId, creatorName = "Nguyễn Văn A",
         summaryCode, summary, totalPcs, serverAt, clientReportedAt = (DateTimeOffset?)null, readAt, changeSeq,
+    };
+
+    private static object User() => new
+    {
+        id = UserId, username = "nv.kho01", displayName = "Nguyễn Văn A", employeeCode = "NV01", isAdmin = false, active = true, locked = false,
+        lockoutUntil = (DateTimeOffset?)null, version = 3, createdAt = DateTimeOffset.UtcNow.AddDays(-30), lastSeenAt = (DateTimeOffset?)null, openSessions = 1,
+        roles = new[] { new { warehouseId = Sanova, warehouseCode = "SANOVA", role = "EMPLOYEE" } },
+    };
+
+    private static object Receipt() => new
+    {
+        id = ReceiptId, operationId = Guid.NewGuid(), localDisplayNumber = "NK-L-1", serverDisplayNumber = "NK-0012", warehouseId = Sanova, type = "INBOUND",
+        status = "SYNCED", creatorName = "Nguyễn Văn A", creatorCode = "NV01", businessDate = "2026-11-25", clientCreatedAt = DateTimeOffset.UtcNow.AddHours(-1),
+        serverReceivedAt = DateTimeOffset.UtcNow.AddMinutes(-50), committedAt = DateTimeOffset.UtcNow.AddMinutes(-50), departmentName = (string?)null,
+        reason = "Nhận hàng", note = (string?)null, totalPcs = 48, lineCount = 1, replacesOperationId = (Guid?)null, errors = Array.Empty<object>(),
+        lines = Array.Empty<object>(),
     };
 
     private static HttpResponseMessage Ok(object value) =>

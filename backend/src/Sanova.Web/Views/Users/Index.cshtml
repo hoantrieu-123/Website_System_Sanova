@@ -163,7 +163,7 @@
             </form>
         </div>
     }
-    else if (Model.Locking is { } lk)
+    else if (Model.Locking is { } lk && Model.StepUp is { } lsu)
     {
         <div class="modal-backdrop">
             <form class="modal narrow" method="post" asp-antiforgery="true" action="/users/@lk.Id/lock@(qs)" role="dialog" aria-modal="true" aria-labelledby="lt">
@@ -181,14 +181,11 @@
                 }
                 <input type="hidden" name="locked" value="@(lk.Locked ? "false" : "true")">
                 <input type="hidden" name="version" value="@lk.Version">
-                <div class="modal-foot">
-                    <a class="btn plain" href="/users@(qs)" data-cancel>Hủy</a>
-                    <button class="btn primary @(lk.Locked ? "" : "danger")" type="submit" data-busy-text="Đang lưu…">@(lk.Locked ? "Mở khóa" : "Tạm khóa")</button>
-                </div>
+                <partial name="_StepUp" model="lsu" />
             </form>
         </div>
     }
-    else if (Model.Resetting is { } rs)
+    else if (Model.Resetting is { } rs && Model.StepUp is { } psu)
     {
         <div class="modal-backdrop">
             <form class="modal narrow" method="post" asp-antiforgery="true" action="/users/@rs.Id/password@(qs)" role="dialog" aria-modal="true" aria-labelledby="pt">
@@ -201,12 +198,12 @@
                     <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.FormError</div></div>
                 }
                 <input type="hidden" name="Version" value="@rs.Version">
-                <div class="field"><label for="rp1">Mật khẩu tạm</label><input id="rp1" name="Password" type="password" autocomplete="new-password" maxlength="128"></div>
-                <div class="field"><label for="rp2">Nhập lại</label><input id="rp2" name="Confirm" type="password" autocomplete="new-password" maxlength="128"></div>
-                <div class="modal-foot">
-                    <a class="btn plain" href="/users@(qs)" data-cancel>Hủy</a>
-                    <button class="btn primary" type="submit" data-busy-text="Đang lưu…">Đặt mật khẩu</button>
-                </div>
+                @if (psu.HasChallenge)
+                {
+                    <div class="field"><label for="rp1">Mật khẩu tạm</label><input id="rp1" name="Password" type="password" autocomplete="new-password" maxlength="128"></div>
+                    <div class="field"><label for="rp2">Nhập lại</label><input id="rp2" name="Confirm" type="password" autocomplete="new-password" maxlength="128"></div>
+                }
+                <partial name="_StepUp" model="psu" />
             </form>
         </div>
     }

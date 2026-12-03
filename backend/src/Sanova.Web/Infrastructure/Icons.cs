@@ -18,6 +18,7 @@ public static class Icons
         ["refresh"] = "<path d='M20 12a8 8 0 1 1-2.3-5.6'/><path d='M20 4v4h-4'/>",
         ["users"] = "<circle cx='9' cy='8' r='3.5'/><path d='M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.5 3.5 5.5'/>",
         ["history"] = "<circle cx='12' cy='12' r='8.5'/><path d='M12 7v5l3 2'/>",
+        ["phone"] = "<rect x='7' y='2.5' width='10' height='19' rx='2.2'/><path d='M11 18.5h2'/>",
         ["bell"] = "<path d='M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z'/><path d='M10 20.5a2 2 0 0 0 4 0'/>",
         ["search"] = "<circle cx='11' cy='11' r='7'/><path d='m20 20-3.5-3.5'/>",
         ["warehouse"] = "<path d='M3 21V9l9-5 9 5v12'/><path d='M7 21v-8h10v8M7 17h10'/>",

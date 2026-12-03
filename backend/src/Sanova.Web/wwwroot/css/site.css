@@ -228,8 +228,8 @@ ul.plain-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
   padding: 18px 20px; border: 1px solid var(--line-2); border-radius: 12px; background: #fafafc;
 }
 a.device-card { color: var(--ink); text-decoration: none; transition: border-color .15s, background-color .15s; }
-a.device-card:hover { border-color: var(--line); background: var(--surface); }
-a.device-card:hover b { text-decoration: underline; }
+a.device-card[href]:hover { border-color: var(--line); background: var(--surface); }
+a.device-card[href]:hover b { text-decoration: underline; }
 .device-ico { color: var(--ok); margin-top: 2px; }
 .device-text { display: grid; gap: 4px; min-width: 0; }
 .device-text .t-small { color: var(--ink-2); overflow-wrap: anywhere; }

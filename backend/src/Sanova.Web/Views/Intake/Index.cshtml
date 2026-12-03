@@ -148,7 +148,8 @@
                 // Phiếu ngày nghiệp vụ có thể sớm hơn ngày máy chủ nhận (lập khi mất mạng), nên lùi mốc lọc 30 ngày.
                 var href = d.Name.Length == 0 ? null : Query.Build("/receipts", ("device", d.Name),
                     ("from", d.First is { } first ? Fmt.AddDays(Fmt.LocalDay(first, tz), -30) : Fmt.AddDays(today, -29)), ("to", today));
-                <a class="device-card" href="@(href ?? "/receipts")" aria-label="Phiếu đã gửi từ @(d.Name.Length == 0 ? "thiết bị không rõ tên" : d.Name)">
+                // Không có tên máy thì không lọc được: thẻ chỉ để xem, không bấm được (Razor bỏ thuộc tính null).
+                <a class="device-card" href="@href" aria-label="@(href is null ? null : "Phiếu đã gửi từ " + d.Name)">
                     <span class="device-ico" aria-hidden="true">@Icons.Svg("phone", 24)</span>
                     <span class="device-text">
                         <b class="t-body-em">@(d.Name.Length == 0 ? "Thiết bị không rõ tên" : d.Name)</b>

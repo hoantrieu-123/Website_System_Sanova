@@ -12,20 +12,21 @@ namespace Sanova.Web.Controllers;
 [Route("receipts")]
 public sealed class ReceiptsController : AppController
 {
-    private ReceiptFilter Filter(string? from, string? to, string? type, string? status, string? productId, string? creatorId)
+    private ReceiptFilter Filter(string? from, string? to, string? type, string? status, string? productId, string? creatorId, string? device)
     {
         var today = Today;
         var t = Fmt.DayOr(to, today);
         var f = Fmt.DayOr(from, Fmt.AddDays(t, -29));
         return new ReceiptFilter(f, t, Fmt.ReceiptTypes.Any(x => x.Value == type) ? type : null, status is "SYNCED" or "REJECTED" ? status : null,
-            G(productId), G(creatorId));
+            G(productId), G(creatorId), Clean(device));
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? from, string? to, string? type, string? status, string? productId, string? creatorId, string? cursor)
+    public async Task<IActionResult> Index(string? from, string? to, string? type, string? status, string? productId, string? creatorId, string? device,
+        string? cursor)
     {
         var w = Wh;
-        var f = Filter(from, to, type, status, productId, creatorId);
+        var f = Filter(from, to, type, status, productId, creatorId, device);
         var products = await Api.ProductsAsync(Ct);
         var people = await Api.DevicesAsync(w.Id, Ct);
         var page = await Api.ReceiptsAsync(w.Id, f, Clean(cursor), SanovaApiClient.PageSize, Ct);
@@ -102,10 +103,10 @@ public sealed class ReceiptsController : AppController
 
     [SkipLayoutData]
     [HttpGet("export")]
-    public async Task<IActionResult> Export(string? from, string? to, string? type, string? status, string? productId, string? creatorId)
+    public async Task<IActionResult> Export(string? from, string? to, string? type, string? status, string? productId, string? creatorId, string? device)
     {
         var w = Wh;
-        var f = Filter(from, to, type, status, productId, creatorId);
+        var f = Filter(from, to, type, status, productId, creatorId, device);
         var (all, truncated) = await SanovaApiClient.FetchAllAsync(c => Api.ReceiptsAsync(w.Id, f, c, SanovaApiClient.ExportPageSize, Ct));
         var tz = w.BusinessTimeZone;
         return Csv.File($"phieu-{w.Code}-{f.From}-{f.To}.csv",

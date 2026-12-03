@@ -1,11 +1,14 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Sanova.Api.Admin;
 using Sanova.Api.Catalog;
 using Sanova.Api.Common;
 using Sanova.Api.Data;
+using Sanova.Api.Identity;
 using Sanova.Api.Receipts;
 using Sanova.Api.Security;
 using Sanova.Api.Seed;
@@ -274,13 +277,23 @@ public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
         Assert.False(await db.UserWarehouseRoles.AnyAsync(r => r.WarehouseId == W.OtherWid));
     }
 
-    [Fact]
-    public async Task Devices_report_receipts_per_device()
+    private async Task<HttpClient> LoginOnAsync(string username, string deviceId, string deviceName)
     {
-        var phoneA = await LoginAsync("nv1", "device-aaaaaa111111");
+        var client = Fx.Factory.CreateClient();
+        var res = await client.PostAsJsonAsync("/api/v1/auth/login", new LoginRequest(username, TestConstants.Password, deviceId, deviceName), JsonOpts);
+        res.EnsureSuccessStatusCode();
+        var session = (await res.Content.ReadFromJsonAsync<SessionResponse>(JsonOpts))!;
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
+        return client;
+    }
+
+    [Fact]
+    public async Task Devices_report_receipts_per_device_and_receipts_filter_by_device_name()
+    {
+        var phoneA = await LoginOnAsync("nv1", "device-aaaaaa111111", "Galaxy A10");
         await CommitOkAsync(phoneA, Inbound("LAVENDER", "LA001", 1, "T001-L1"));
         await CommitOkAsync(phoneA, Inbound("LAVENDER", "LA002", 1, "T001-L1"));
-        var phoneB = await LoginAsync("nv1", "device-bbbbbb222222");
+        var phoneB = await LoginOnAsync("nv1", "device-bbbbbb222222", "Redmi 13");
         await CommitOkAsync(phoneB, Inbound("LAVENDER", "LA003", 1, "T001-L1"));
 
         var tl = await LoginAsync("tl");
@@ -289,6 +302,14 @@ public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
         Assert.Equal(2, nv1.Devices.Single(d => d.DeviceIdHint == "…111111").ReceiptCount);
         Assert.Equal(1, nv1.Devices.Single(d => d.DeviceIdHint == "…222222").ReceiptCount);
         Assert.All(nv1.Devices, d => Assert.NotNull(d.LastReceiptAt));
+        Assert.All(nv1.Devices, d => Assert.NotNull(d.FirstReceiptAt));
         Assert.Equal(0, nv1.UnattributedReceipts);
+
+        async Task<int> CountFor(string device) =>
+            (await tl.GetFromJsonAsync<JsonElement>($"/api/v1/warehouses/{W.Wid}/receipts?device={Uri.EscapeDataString(device)}", JsonOpts))
+                .GetProperty("items").GetArrayLength();
+        Assert.Equal(2, await CountFor("Galaxy A10"));
+        Assert.Equal(1, await CountFor("Redmi 13"));
+        Assert.Equal(0, await CountFor("Không có máy này"));
     }
 }

@@ -3,7 +3,11 @@
     ViewData["Title"] = "Phiếu kho";
     var f = Model.Filter;
     var tz = Web.TimeZone;
-    var exportUrl = Query.Build("/receipts/export", ("from", f.From), ("to", f.To), ("type", f.Type), ("status", f.Status), ("productId", f.ProductId), ("creatorId", f.CreatorId));
+    var exportUrl = Query.Build("/receipts/export", ("from", f.From), ("to", f.To), ("type", f.Type), ("status", f.Status), ("productId", f.ProductId),
+        ("creatorId", f.CreatorId), ("device", f.Device));
+    var deviceNames = Model.People.SelectMany(u => u.Devices ?? []).Select(d => d.DeviceName?.Trim())
+        .Where(n => !string.IsNullOrEmpty(n)).Select(n => n!).Distinct().Order().ToList();
+    if (f.Device is not null && !deviceNames.Contains(f.Device)) deviceNames.Insert(0, f.Device);
 }
 <div class="page-head">
     <div>
@@ -43,6 +47,13 @@
             <select id="rc" name="creatorId" data-autosubmit>
                 <option value="">Tất cả</option>
                 @foreach (var u in Model.People) { <option value="@u.UserId" selected="@(u.UserId == f.CreatorId)">@u.DisplayName</option> }
+            </select>
+        </div>
+        <div class="field">
+            <label for="rd">Thiết bị</label>
+            <select id="rd" name="device" data-autosubmit>
+                <option value="">Tất cả</option>
+                @foreach (var n in deviceNames) { <option value="@n" selected="@(n == f.Device)">@n</option> }
             </select>
         </div>
         <noscript><button class="btn sm" type="submit">Lọc</button></noscript>

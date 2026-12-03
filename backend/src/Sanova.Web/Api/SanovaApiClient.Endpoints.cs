@@ -3,7 +3,8 @@ using System.Globalization;
 namespace Sanova.Web.Api;
 
 /// <summary>Bộ lọc danh sách (giữ nguyên tên tham số query của API).</summary>
-public sealed record ReceiptFilter(string? From, string? To, string? Type, string? Status, Guid? ProductId, Guid? CreatorId);
+/// <summary>Device: tên máy đã gửi phiếu (thẻ thiết bị ở Tiếp nhận thiết bị).</summary>
+public sealed record ReceiptFilter(string? From, string? To, string? Type, string? Status, Guid? ProductId, Guid? CreatorId, string? Device = null);
 public sealed record BoxFilter(string? Q, Guid? ProductId, Guid? ShelfId, Guid? LocationId, string State);
 public sealed record IntakeFilter(string From, string To, string? Result, Guid? UserId, Guid? OperationId);
 /// <summary>Bộ lọc thông báo. Result: SYNCED / REJECTED / CANCELLED (eventType của API).</summary>
@@ -55,7 +56,7 @@ public sealed partial class SanovaApiClient
     // ----- phiếu -----
     public Task<Page<Receipt>> ReceiptsAsync(Guid wid, ReceiptFilter f, string? cursor, int limit, CancellationToken ct) =>
         GetAsync<Page<Receipt>>(Query.Build($"warehouses/{wid}/receipts", ("from", f.From), ("to", f.To), ("type", f.Type), ("status", f.Status),
-            ("productId", f.ProductId), ("creatorId", f.CreatorId), ("cursor", cursor), ("limit", limit)), ct);
+            ("productId", f.ProductId), ("creatorId", f.CreatorId), ("device", f.Device), ("cursor", cursor), ("limit", limit)), ct);
 
     public Task<Receipt> ReceiptAsync(Guid id, CancellationToken ct) => GetAsync<Receipt>($"receipts/{id}", ct);
     public Task<List<ReceiptEvent>> ReceiptEventsAsync(Guid id, CancellationToken ct) => GetAsync<List<ReceiptEvent>>($"receipts/{id}/events", ct);

@@ -87,11 +87,12 @@ public static class Endpoints
                 CancellationToken ct) => Results.Ok(await s.CancelAsync(await cu.GetAsync(ct), id, req.WarehouseId, ct)))
             .WithTags("Receipts").WithSummary("Hủy có bảo đảm (chỉ khi chưa có kết quả); trả kết quả hiện có nếu đã xử lý.");
         api.MapGet("/warehouses/{wid:guid}/receipts", async (Guid wid, DateOnly? from, DateOnly? to, string? type, string? status, Guid? productId,
-                Guid? creatorId, string? cursor, int? limit, CurrentUser cu, ReceiptQueries q, CancellationToken ct) =>
+                Guid? creatorId, string? cursor, int? limit, string? device, CurrentUser cu, ReceiptQueries q, CancellationToken ct) =>
             {
                 var user = await cu.GetAsync(ct);
                 if (!user.HasAccess(wid)) throw ApiException.Forbidden();
-                return Results.Ok(await q.ListAsync(user, wid, new ReceiptFilter(from, to, type, status, productId, creatorId, cursor, limit), ct));
+                return Results.Ok(await q.ListAsync(user, wid,
+                    new ReceiptFilter(from, to, type, status, productId, creatorId, cursor, limit, device), ct));
             }).WithTags("Receipts");
         api.MapGet("/receipts/{id:guid}", async (Guid id, CurrentUser cu, ReceiptQueries q, CancellationToken ct) =>
             Results.Ok(await q.GetAsync(await cu.GetAsync(ct), id, ct))).WithTags("Receipts");

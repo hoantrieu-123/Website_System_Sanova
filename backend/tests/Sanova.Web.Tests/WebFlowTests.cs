@@ -312,10 +312,27 @@ public partial class WebFlowTests
         await LoginAsync(client, "tl.kho01");
         var html = await client.GetStringAsync("/intake");
         Assert.Contains("Thiết bị theo các lần gửi đã ghi nhận", html);
-        Assert.Contains("Galaxy A10", html);
-        Assert.Contains("Nguyễn Văn A · <span class=\"mono\">…a1b2c3</span>", html);
+        // Cùng tên máy → một thẻ: cộng số phiếu, liệt kê mọi người dùng máy đó.
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "<b class=\"t-body-em\">Galaxy A10</b>"));
+        Assert.Contains("Nguyễn Văn A · Trần Thị B", html);
+        Assert.Contains("8 phiếu", html);
+        Assert.Contains("<b class=\"t-body-em\">Redmi 13</b>", html);
         Assert.Contains("Lần gửi gần nhất:", html);
-        Assert.Contains("6 phiếu", html);
+        // Bấm thẻ: danh sách phiếu máy đó đã gửi.
+        Assert.Contains("href=\"/receipts?device=Galaxy%20A10&amp;from=", html);
+    }
+
+    [Fact]
+    public async Task Receipts_can_be_filtered_by_the_device_that_sent_them()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var res = await client.GetAsync("/receipts?device=Galaxy%20A10&from=2026-11-01&to=2026-11-30");
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var html = await res.Content.ReadAsStringAsync();
+        Assert.Contains("<option value=\"Galaxy A10\" selected=\"selected\">Galaxy A10</option>", html);
+        Assert.Contains(api.Calls, c => c.StartsWith($"GET warehouses/{FakeApi.Sanova}/receipts?from=2026-11-01&to=2026-11-30") && c.Contains("device=Galaxy%20A10"));
     }
 
     [Fact]

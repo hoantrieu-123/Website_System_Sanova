@@ -15,7 +15,9 @@ public sealed record ReceiptFilter(
     Guid? ProductId,
     Guid? CreatorId,
     string? Cursor,
-    int? Limit);
+    int? Limit,
+    /// <summary>Tên máy đã gửi phiếu (theo phiên đăng nhập lúc gửi), ví dụ "SM-A105G".</summary>
+    string? Device = null);
 
 /// <summary>Đọc phiếu theo quyền: NV chỉ phiếu của mình; TL tất cả phiếu máy chủ đã nhận trong kho được cấp (D07).</summary>
 public sealed class ReceiptQueries(SanovaDbContext db, IOptions<SanovaOptions> options)
@@ -36,6 +38,11 @@ public sealed class ReceiptQueries(SanovaDbContext db, IOptions<SanovaOptions> o
         if (f.CreatorId is { } creator) q = q.Where(r => r.CreatorId == creator);
         if (f.ProductId is { } pid)
             q = q.Where(r => db.ReceiptLines.Any(l => l.ReceiptId == r.Id && l.ProductId == pid));
+        if (!string.IsNullOrWhiteSpace(f.Device))
+        {
+            var device = f.Device.Trim();
+            q = q.Where(r => r.SessionId != null && db.UserSessions.Any(s => s.Id == r.SessionId && s.DeviceName == device));
+        }
         if (SeqCursor.Decode(f.Cursor) is { } cur)
         {
             var seq = cur.Seq;

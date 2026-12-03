@@ -96,7 +96,8 @@ public sealed record DeviceSession(
     Guid SessionId, string? DeviceName, string DeviceIdHint, DateTimeOffset CreatedAt, DateTimeOffset LastSeenAt, DateTimeOffset RefreshExpiresAt,
     DateTimeOffset? RevokedAt, bool Open);
 /// <summary>Một máy (gom các phiên cùng mã máy) của người dùng, kèm số phiếu máy chủ đã nhận từ máy đó trong kho.</summary>
-public sealed record DeviceStat(string DeviceIdHint, string? DeviceName, int ReceiptCount, DateTimeOffset? LastReceiptAt, DateTimeOffset LastSeenAt, bool Open);
+public sealed record DeviceStat(string DeviceIdHint, string? DeviceName, int ReceiptCount, DateTimeOffset? LastReceiptAt, DateTimeOffset LastSeenAt, bool Open,
+    DateTimeOffset? FirstReceiptAt = null);
 public sealed record DeviceUser(
     Guid UserId, string Username, string DisplayName, string EmployeeCode, string Role, bool Locked, DateTimeOffset? LastOperationAt,
     string? LastOperationResult, int ProcessingCount, int RejectedOpenCount, List<DeviceSession> Sessions,

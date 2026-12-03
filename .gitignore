@@ -17,7 +17,7 @@ backend/**/TestResults/
 *.user
 .vs/
 
-# App Android: repo riêng hoantrieu-123/App_System_Sanova. Trên máy dev, android/ là một repo git độc lập.
+# App Android: repo riêng hoantrieu-123/App_Sanova. Trên máy dev, android/ là một repo git độc lập.
 /android/
 
 # Generated import/dry-run reports (may contain business data)

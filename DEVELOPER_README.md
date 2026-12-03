@@ -86,7 +86,7 @@ dotnet tool restore && dotnet ef migrations add <Ten> -p src/Sanova.Api   # khi 
 
 ## 3. App Android
 
-Mã app nằm ở repo riêng [hoantrieu-123/App_System_Sanova](https://github.com/hoantrieu-123/App_System_Sanova).
+Mã app nằm ở repo riêng [hoantrieu-123/App_Sanova](https://github.com/hoantrieu-123/App_Sanova).
 - Trên máy dev, app vẫn ở thư mục `android/`. Đó là một repo git độc lập; repo này bỏ qua thư mục đó.
 - Push lên `main` của repo app thì GitHub build APK và đăng lên Releases. App trên điện thoại tự báo bản mới và cài đè.
 - Xem README của repo app.

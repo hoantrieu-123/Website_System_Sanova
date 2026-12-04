@@ -4,34 +4,25 @@ Tài liệu cho lập trình viên/vận hành. Quyết định nghiệp vụ n�
 
 ## 1. Thành phần
 
-```mermaid
-flowchart LR
-  subgraph Phone[Android — Kotlin/Compose]
-    UI[Compose UI\nNV / TL] --> VM[ViewModel]
-    VM --> Room[(Room\ncache đã xác nhận\n+ phiếu cục bộ + outbox)]
-    VM --> Repo[Repositories]
-    Repo --> Room
-    Worker[SyncWorker\nWorkManager] --> Room
-    Worker --> Api
-    Repo --> Api[Retrofit/OkHttp\nJWT + refresh]
-  end
-  Api -- HTTPS JSON --> Kestrel
-  subgraph Server[ASP.NET Core .NET 10]
-    Kestrel[Minimal API\n/api/v1] --> Auth[JWT + phân quyền theo kho/vai trò]
-    Auth --> Commit[ReceiptCommitService\nidempotent, khóa theo thứ tự]
-    Auth --> Feed[ChangeFeed\nchange_seq theo kho]
-    Auth --> Reports[Report / Reconciliation]
-    Auth --> Catalog[Shelf / Location]
-  end
-  Commit --> PG[(PostgreSQL 17)]
-  Feed --> PG
-  Reports --> PG
-  Catalog --> PG
-  CLI[CLI cùng image:\nmigrate, seed, import-*] --> PG
-```
+![Sơ đồ thành phần SANOVA WMS](component-diagram/sanova-components.png)
+
+Sơ đồ UML ở mức cơ bản. Bản vector và mã dựng nằm trong [component-diagram/](component-diagram/README.md).
+
+| Thành phần | Công nghệ | Vai trò | Liên kết với |
+|---|---|---|---|
+| App SANOVA Kho | Kotlin, Jetpack Compose (MVVM), Room, WorkManager, CameraX + ML Kit | NV/TL quét QR, lập phiếu kể cả khi mất mạng, gửi khi có mạng | API qua Caddy: HTTPS, REST/JSON `/api/v1`, JWT (phiếu, change feed, heartbeat). GitHub Releases: tải bản app mới |
+| Trình duyệt web | Chrome, Edge… | TL và quản trị dùng web quản trị | Caddy: HTTPS, cookie đăng nhập |
+| Caddy | Caddy 2 | HTTPS (Let's Encrypt), một tên miền cho cả web và API | `/api/*`, `/health/*`, `/openapi/*` → API; đường dẫn khác → Web |
+| Web quản trị | ASP.NET Core MVC, Razor (`Sanova.Web`) | Trang quản trị dựng sẵn trên máy chủ | API nội bộ `http://api:8080`, dùng token của người đang đăng nhập |
+| API nghiệp vụ | ASP.NET Core, .NET 10 (`Sanova.Api`) + `Sanova.Core` | Nguồn sự thật: xác thực, commit phiếu, change feed, danh mục, báo cáo, đối soát, thông báo, quản trị, nhập dữ liệu | PostgreSQL (EF Core, Npgsql). Amazon SES (SMTP 587): mã xác nhận 6 số |
+| PostgreSQL 17 | Docker volume | Toàn bộ dữ liệu: 31 bảng (mục 5, 6) | — |
+| migrate / CLI | Cùng image với API | Migration, seed, import Excel/CSV, tạo tài khoản | PostgreSQL |
+| Tác vụ vận hành | systemd timer, cron trên máy chủ | Tự triển khai bản mới, sao lưu hằng ngày, cập nhật DNS | GHCR, Amazon S3, DuckDNS |
+| GitHub | Actions, GHCR, Releases | `Website_System_Sanova`: test, build image API/Web. `App_Sanova`: build, ký APK, phát hành | Máy chủ kéo image; app tải APK |
 
 * **Máy chủ là nguồn sự thật về tồn.** Điện thoại không bao giờ ghi tồn trực tiếp. Điện thoại gửi *operation* (phiếu hoàn chỉnh). Máy chủ kiểm tra rồi áp dụng nguyên khối hoặc từ chối nguyên khối.
 * **Offline-first trên điện thoại.** UI đọc Room. Tồn hiển thị = cache đã xác nhận (kéo từ change feed) + *projection* các phiếu chờ trên máy. Mọi chỗ hiển thị projection đều ghi rõ "dự kiến".
+* **Web quản trị không truy cập CSDL.** Mọi đọc/ghi đi qua API với quyền của người đang đăng nhập, như app.
 * **Một image cho API và CLI.** `docker compose run --rm api <lệnh>` chạy migrate/seed/import với cùng cấu hình.
 
 ## 2. Luồng commit một phiếu

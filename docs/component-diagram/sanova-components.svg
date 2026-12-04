@@ -1,0 +1,254 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1640" height="1125" viewBox="0 0 1640 1125" font-family="'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d1d1f"/></marker><marker id="arrow-ops" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6e6e73"/></marker></defs>
+<rect width="1640" height="1125" fill="#ffffff"/>
+<text x="30" y="46" font-size="26" font-weight="700" fill="#1d1d1f" text-anchor="start">SANOVA WMS — Sơ đồ thành phần</text>
+<text x="30" y="72" font-size="14" font-weight="400" fill="#6e6e73" text-anchor="start">Các thành phần chính của hệ thống và cách chúng liên kết với nhau · cập nhật 12/2026</text>
+<circle cx="55" cy="150" r="10" stroke="#424245" stroke-width="1.6" fill="none"/>
+<path d="M55,160 V188 M39,170 H71 M55,188 L42,208 M55,188 L68,208" stroke="#424245" stroke-width="1.6" fill="none"/>
+<text x="55" y="228" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">Quản trị /</text>
+<text x="55" y="244" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">Team Leader</text>
+<path d="M110,118 L120,108 L380,108 L380,230 L370,240 Z" fill="#ececf0" stroke="#6e6e73" stroke-width="1.2"/>
+<path d="M370,118 L380,108" stroke="#6e6e73" stroke-width="1.2"/>
+<rect x="110" y="118" width="260" height="122" rx="0" fill="#fbfbfd" stroke="#6e6e73" stroke-width="1.2"/>
+<text x="124" y="140" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«device»</text>
+<text x="179.6" y="140" font-size="14" font-weight="700" fill="#1d1d1f" text-anchor="start">Máy tính</text>
+<rect x="130" y="150" width="220" height="75" rx="10" fill="#f5f5f7" stroke="#86868b" stroke-width="1.3"/>
+<rect x="324" y="160" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<rect x="319" y="164" width="10" height="4" rx="1" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<rect x="319" y="171" width="10" height="4" rx="1" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<text x="144" y="170" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="144" y="189" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Trình duyệt web</text>
+<text x="144" y="208" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Chrome, Edge…</text>
+<circle cx="55" cy="430" r="10" stroke="#424245" stroke-width="1.6" fill="none"/>
+<path d="M55,440 V468 M39,450 H71 M55,468 L42,488 M55,468 L68,488" stroke="#424245" stroke-width="1.6" fill="none"/>
+<text x="55" y="508" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">Nhân viên kho /</text>
+<text x="55" y="524" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="middle">Team Leader</text>
+<path d="M110,290 L120,280 L380,280 L380,830 L370,840 Z" fill="#ececf0" stroke="#6e6e73" stroke-width="1.2"/>
+<path d="M370,290 L380,280" stroke="#6e6e73" stroke-width="1.2"/>
+<rect x="110" y="290" width="260" height="550" rx="0" fill="#fbfbfd" stroke="#6e6e73" stroke-width="1.2"/>
+<text x="124" y="312" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«device»</text>
+<text x="179.6" y="312" font-size="14" font-weight="700" fill="#1d1d1f" text-anchor="start">Điện thoại Android</text>
+<rect x="125" y="322" width="230" height="500" rx="10" fill="#f5f5f7" stroke="#86868b" stroke-width="1.3"/>
+<rect x="329" y="332" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<rect x="324" y="336" width="10" height="4" rx="1" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<rect x="324" y="343" width="10" height="4" rx="1" fill="#ffffff" stroke="#86868b" stroke-width="1.2"/>
+<text x="139" y="342" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="139" y="361" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">App SANOVA Kho</text>
+<text x="139" y="380" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Kotlin · Android</text>
+<rect x="140" y="392" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="410" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Giao diện + ViewModel</text>
+<text x="150" y="426" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">Jetpack Compose, MVVM</text>
+<rect x="140" y="444" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="462" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Repository</text>
+<text x="150" y="478" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">phiếu, danh mục, đồng bộ</text>
+<rect x="140" y="496" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="514" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Room DB</text>
+<text x="150" y="530" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">dữ liệu offline + hàng đợi gửi</text>
+<rect x="140" y="548" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="566" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">SyncWorker</text>
+<text x="150" y="582" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">gửi phiếu nền (WorkManager)</text>
+<rect x="140" y="600" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="618" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Quét QR</text>
+<text x="150" y="634" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">CameraX + ML Kit</text>
+<rect x="140" y="652" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="670" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">SessionManager</text>
+<text x="150" y="686" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">JWT, PIN offline, heartbeat</text>
+<rect x="140" y="704" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="722" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Retrofit / OkHttp</text>
+<text x="150" y="738" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">gọi REST API</text>
+<rect x="140" y="756" width="200" height="44" rx="7" fill="#ffffff" stroke="#c7c7cc" stroke-width="1.1"/>
+<text x="150" y="774" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">AppUpdater</text>
+<text x="150" y="790" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">tải bản mới, kiểm SHA-256</text>
+<path d="M420,110 L430,100 L1340,100 L1340,900 L1330,910 Z" fill="#ececf0" stroke="#6e6e73" stroke-width="1.2"/>
+<path d="M1330,110 L1340,100" stroke="#6e6e73" stroke-width="1.2"/>
+<rect x="420" y="110" width="910" height="800" rx="0" fill="#fbfbfd" stroke="#6e6e73" stroke-width="1.2"/>
+<text x="434" y="132" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«node»</text>
+<text x="477.2" y="132" font-size="14" font-weight="700" fill="#1d1d1f" text-anchor="start">Máy chủ AWS EC2</text>
+<text x="434" y="150" font-size="12" font-weight="400" fill="#6e6e73" text-anchor="start">Ubuntu 24.04 · Docker Compose · mỗi thành phần là một container</text>
+<rect x="450" y="420" width="180" height="160" rx="10" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<rect x="604" y="430" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="599" y="434" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="599" y="441" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<text x="464" y="440" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="464" y="459" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Caddy</text>
+<text x="464" y="478" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Reverse proxy</text>
+<text x="464" y="495" font-size="12" font-weight="400" fill="#424245" text-anchor="start">HTTPS (Let&#x27;s Encrypt)</text>
+<text x="464" y="512" font-size="12" font-weight="400" fill="#424245" text-anchor="start">sanova-wms.duckdns.org</text>
+<rect x="720" y="160" width="390" height="420" rx="10" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<rect x="1084" y="170" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1079" y="174" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1079" y="181" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<text x="734" y="180" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="734" y="199" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">API nghiệp vụ</text>
+<text x="734" y="218" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Sanova.Api · ASP.NET Core · .NET 10</text>
+<text x="734" y="235" font-size="12" font-weight="400" fill="#424245" text-anchor="start">REST /api/v1 · JWT</text>
+<rect x="735" y="245" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="745" y="263" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Xác thực &amp; phiên</text>
+<text x="745" y="279" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">JWT, refresh, trực tuyến</text>
+<rect x="920" y="245" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="930" y="263" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Phiếu kho</text>
+<text x="930" y="279" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">commit nguyên khối</text>
+<rect x="735" y="303" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="745" y="321" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Change feed</text>
+<text x="745" y="337" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">đồng bộ dữ liệu về máy</text>
+<rect x="920" y="303" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="930" y="321" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Danh mục</text>
+<text x="930" y="337" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">kho, kệ, vị trí, sản phẩm</text>
+<rect x="735" y="361" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="745" y="379" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Báo cáo &amp; đối soát</text>
+<text x="745" y="395" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">tồn, nhập–xuất</text>
+<rect x="920" y="361" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="930" y="379" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Thông báo</text>
+<text x="930" y="395" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">diễn biến phiếu</text>
+<rect x="735" y="419" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="745" y="437" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Quản trị</text>
+<text x="745" y="453" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">tài khoản, xóa, mã xác nhận</text>
+<rect x="920" y="419" width="175" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="930" y="437" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Nhập dữ liệu</text>
+<text x="930" y="453" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">Excel/CSV, chạy thử</text>
+<rect x="735" y="485" width="360" height="48" rx="7" fill="#ffffff" stroke="#9cc3f5" stroke-width="1.1"/>
+<text x="745" y="503" font-size="12.5" font-weight="600" fill="#1d1d1f" text-anchor="start">Sanova.Core (thư viện dùng chung)</text>
+<text x="745" y="519" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start">đọc QR, mã box, quy tắc nghiệp vụ</text>
+<path d="M1160,264 A70.0,14 0 0 1 1300,264 L1300,406 A70.0,14 0 0 1 1160,406 Z" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<path d="M1160,264 A70.0,14 0 0 0 1300,264" fill="none" stroke="#0071e3" stroke-width="1.3"/>
+<text x="1230.0" y="298" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="middle">PostgreSQL 17</text>
+<text x="1230.0" y="318" font-size="12" font-weight="400" fill="#424245" text-anchor="middle">31 bảng</text>
+<text x="1230.0" y="335" font-size="12" font-weight="400" fill="#424245" text-anchor="middle">Docker volume</text>
+<rect x="1160" y="470" width="140" height="110" rx="10" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<rect x="1274" y="480" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1269" y="484" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1269" y="491" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<text x="1174" y="490" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="1174" y="509" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">migrate / CLI</text>
+<text x="1174" y="528" font-size="12" font-weight="400" fill="#424245" text-anchor="start">migrate, seed,</text>
+<text x="1174" y="545" font-size="12" font-weight="400" fill="#424245" text-anchor="start">import, create-user</text>
+<rect x="720" y="630" width="390" height="110" rx="10" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<rect x="1084" y="640" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1079" y="644" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<rect x="1079" y="651" width="10" height="4" rx="1" fill="#ffffff" stroke="#0071e3" stroke-width="1.2"/>
+<text x="734" y="650" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="734" y="669" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Web quản trị</text>
+<text x="734" y="688" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Sanova.Web · ASP.NET Core MVC · Razor</text>
+<text x="734" y="705" font-size="12" font-weight="400" fill="#424245" text-anchor="start">đăng nhập bằng cookie, gọi API thay người dùng</text>
+<rect x="720" y="785" width="185" height="95" rx="10" fill="#ecf7ef" stroke="#1a7f37" stroke-width="1.3"/>
+<rect x="879" y="795" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="874" y="799" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="874" y="806" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="734" y="805" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="734" y="824" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Tự triển khai</text>
+<text x="734" y="843" font-size="12" font-weight="400" fill="#424245" text-anchor="start">systemd, mỗi phút: kéo</text>
+<text x="734" y="860" font-size="12" font-weight="400" fill="#424245" text-anchor="start">image, sao lưu, chạy lại</text>
+<rect x="925" y="785" width="185" height="95" rx="10" fill="#ecf7ef" stroke="#1a7f37" stroke-width="1.3"/>
+<rect x="1084" y="795" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1079" y="799" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1079" y="806" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="939" y="805" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="939" y="824" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Sao lưu</text>
+<text x="939" y="843" font-size="12" font-weight="400" fill="#424245" text-anchor="start">cron hằng ngày:</text>
+<text x="939" y="860" font-size="12" font-weight="400" fill="#424245" text-anchor="start">pg_dump → S3</text>
+<rect x="1130" y="785" width="170" height="95" rx="10" fill="#ecf7ef" stroke="#1a7f37" stroke-width="1.3"/>
+<rect x="1274" y="795" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1269" y="799" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<rect x="1269" y="806" width="10" height="4" rx="1" fill="#ffffff" stroke="#1a7f37" stroke-width="1.2"/>
+<text x="1144" y="805" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«component»</text>
+<text x="1144" y="824" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Cập nhật DNS</text>
+<text x="1144" y="843" font-size="12" font-weight="400" fill="#424245" text-anchor="start">cron: báo IP mới</text>
+<text x="1144" y="860" font-size="12" font-weight="400" fill="#424245" text-anchor="start">cho DuckDNS</text>
+<rect x="1375" y="140" width="235" height="100" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="1584" y="150" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1579" y="154" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1579" y="161" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="1389" y="160" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="1389" y="179" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Amazon SES</text>
+<text x="1389" y="198" font-size="12" font-weight="400" fill="#424245" text-anchor="start">gửi email qua SMTP</text>
+<rect x="1375" y="300" width="235" height="90" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="1584" y="310" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1579" y="314" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1579" y="321" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="1389" y="320" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="1389" y="339" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Hộp thư quản trị</text>
+<text x="1389" y="358" font-size="12" font-weight="400" fill="#424245" text-anchor="start">nhận mã xác nhận 6 số</text>
+<rect x="110" y="970" width="260" height="115" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="344" y="980" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="339" y="984" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="339" y="991" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="124" y="990" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="124" y="1009" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">GitHub · App_Sanova</text>
+<text x="124" y="1028" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Actions: build, ký APK</text>
+<text x="124" y="1045" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Releases: APK + version.json</text>
+<rect x="640" y="970" width="330" height="115" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="944" y="980" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="939" y="984" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="939" y="991" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="654" y="990" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="654" y="1009" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">GitHub · Website_System_Sanova</text>
+<text x="654" y="1028" font-size="12" font-weight="400" fill="#424245" text-anchor="start">push main → Actions: test, build</text>
+<text x="654" y="1045" font-size="12" font-weight="400" fill="#424245" text-anchor="start">GHCR: image API + Web</text>
+<rect x="990" y="970" width="160" height="115" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="1124" y="980" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1119" y="984" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1119" y="991" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="1004" y="990" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="1004" y="1009" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">Amazon S3</text>
+<text x="1004" y="1028" font-size="12" font-weight="400" fill="#424245" text-anchor="start">bản sao lưu DB</text>
+<rect x="1170" y="970" width="160" height="115" rx="10" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<rect x="1304" y="980" width="15" height="19" rx="1.5" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1299" y="984" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<rect x="1299" y="991" width="10" height="4" rx="1" fill="#ffffff" stroke="#c98a2b" stroke-width="1.2"/>
+<text x="1184" y="990" font-size="11" font-weight="400" fill="#6e6e73" text-anchor="start" font-style="italic">«dịch vụ ngoài»</text>
+<text x="1184" y="1009" font-size="15" font-weight="700" fill="#1d1d1f" text-anchor="start">DuckDNS</text>
+<text x="1184" y="1028" font-size="12" font-weight="400" fill="#424245" text-anchor="start">DNS động cho</text>
+<text x="1184" y="1045" font-size="12" font-weight="400" fill="#424245" text-anchor="start">sanova-wms.duckdns.org</text>
+<path d="M77,175 H130 M77,455 H125" stroke="#424245" stroke-width="1.3"/>
+<polyline points="350,188 540,188 540,420" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="448" y="180" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">HTTPS · trang web, cookie</text>
+<polyline points="340,730 618,730 618,580" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="430" y="722" font-size="12" font-weight="600" fill="#1d1d1f" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">HTTPS · REST/JSON /api/v1 · JWT</text>
+<text x="430" y="750" font-size="11.5" font-weight="400" fill="#6e6e73" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">phiếu, change feed, heartbeat</text>
+<polyline points="630,470 720,470" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="638" y="462" font-size="11.5" font-weight="600" fill="#1d1d1f" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">/api/*</text>
+<polyline points="630,540 675,540 675,685 720,685" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="638" y="532" font-size="11.5" font-weight="600" fill="#1d1d1f" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">còn lại</text>
+<polyline points="915,630 915,580" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="924" y="610" font-size="11.5" font-weight="400" fill="#424245" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">REST nội bộ (http://api:8080)</text>
+<polyline points="1110,335 1160,335" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1114" y="327" font-size="11.5" font-weight="600" fill="#1d1d1f" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">SQL</text>
+<polyline points="1230,470 1230,420" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<polyline points="1110,190 1375,190" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1124" y="182" font-size="11.5" font-weight="400" fill="#424245" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">SMTP 587 · mã xác nhận khi xóa, khóa</text>
+<polyline points="1492,240 1492,300" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1500" y="275" font-size="11.5" font-weight="400" fill="#424245" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">email</text>
+<polyline points="240,803 240,970" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="248" y="905" font-size="11.5" font-weight="400" fill="#424245" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">HTTPS · version.json + APK</text>
+<polyline points="812,880 812,970" fill="none" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow-ops)"/>
+<text x="820" y="930" font-size="11.5" font-weight="400" fill="#6e6e73" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">kéo image mới</text>
+<polyline points="1017,880 1017,970" fill="none" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow-ops)"/>
+<text x="1025" y="930" font-size="11.5" font-weight="400" fill="#6e6e73" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">tải bản sao lưu</text>
+<polyline points="1215,880 1215,970" fill="none" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow-ops)"/>
+<text x="1223" y="930" font-size="11.5" font-weight="400" fill="#6e6e73" text-anchor="start" stroke="#ffffff" stroke-width="4" stroke-linejoin="round" paint-order="stroke">cập nhật IP</text>
+<rect x="1375" y="440" width="235" height="250" rx="10" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.3"/>
+<text x="1391" y="465" font-size="14" font-weight="700" fill="#1d1d1f" text-anchor="start">Chú giải</text>
+<rect x="1391" y="480" width="26" height="18" rx="4" fill="#f5f5f7" stroke="#86868b" stroke-width="1.3"/>
+<text x="1427" y="494" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Thành phần trên thiết bị</text>
+<rect x="1391" y="510" width="26" height="18" rx="4" fill="#eaf3ff" stroke="#0071e3" stroke-width="1.3"/>
+<text x="1427" y="524" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Thành phần trên máy chủ</text>
+<rect x="1391" y="540" width="26" height="18" rx="4" fill="#ecf7ef" stroke="#1a7f37" stroke-width="1.3"/>
+<text x="1427" y="554" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Tác vụ vận hành trên máy chủ</text>
+<rect x="1391" y="570" width="26" height="18" rx="4" fill="#fdf3e2" stroke="#c98a2b" stroke-width="1.3"/>
+<text x="1427" y="584" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Dịch vụ bên ngoài</text>
+<polyline points="1391,609 1430,609" fill="none" stroke="#1d1d1f" stroke-width="1.6" marker-end="url(#arrow)"/>
+<text x="1440" y="613" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Gọi / gửi dữ liệu khi chạy</text>
+<polyline points="1391,637 1430,637" fill="none" stroke="#6e6e73" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow-ops)"/>
+<text x="1440" y="641" font-size="12" font-weight="400" fill="#424245" text-anchor="start">Vận hành: triển khai, sao lưu</text>
+<text x="1391" y="670" font-size="12" font-weight="400" fill="#6e6e73" text-anchor="start">«node», «device»: máy chủ, thiết bị</text>
+<rect x="1375" y="715" width="235" height="190" rx="10" fill="#ffffff" stroke="#d2d2d7" stroke-width="1.3"/>
+<text x="1391" y="740" font-size="14" font-weight="700" fill="#1d1d1f" text-anchor="start">Luồng chính</text>
+<text x="1391" y="763" font-size="12" font-weight="400" fill="#424245" text-anchor="start">① App lưu phiếu offline (Room),</text>
+<text x="1408" y="780" font-size="12" font-weight="400" fill="#424245" text-anchor="start">gửi lên API khi có mạng.</text>
+<text x="1391" y="797" font-size="12" font-weight="400" fill="#424245" text-anchor="start">② API kiểm tra, ghi phiếu vào</text>
+<text x="1408" y="814" font-size="12" font-weight="400" fill="#424245" text-anchor="start">PostgreSQL; app kéo change</text>
+<text x="1408" y="831" font-size="12" font-weight="400" fill="#424245" text-anchor="start">feed để cập nhật tồn trên máy.</text>
+<text x="1391" y="848" font-size="12" font-weight="400" fill="#424245" text-anchor="start">③ Web quản trị gọi cùng API.</text>
+<text x="1391" y="865" font-size="12" font-weight="400" fill="#424245" text-anchor="start">④ Xóa dữ liệu, khóa tài khoản</text>
+<text x="1408" y="882" font-size="12" font-weight="400" fill="#424245" text-anchor="start">cần mã 6 số gửi qua email.</text>
+</svg>

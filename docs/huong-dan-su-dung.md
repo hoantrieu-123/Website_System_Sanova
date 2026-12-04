@@ -24,7 +24,7 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 2. Chọn **Sản phẩm**, hoặc bấm **Quét nhãn box đầu**. App lấy mã, sản phẩm và ngày trên nhãn cũ làm gợi ý; hãy kiểm tra lại "Ngày nhập lô".
 3. Điền *Ngày nhập lô*, *Ngày lên kệ*, *Số box*, *Mã box đầu*. App tự tính *Mã box cuối* (ví dụ LA040 + 4 box → LA043).
 4. Chọn **Kệ → Tầng**. Kệ hoặc tầng không đủ chỗ cho số box nhập, hoặc không nhận sản phẩm này, sẽ bị mờ và có ghi lý do. Chọn Tầng **Tất cả** khi muốn xếp số box lần lượt từ tầng 1 lên các tầng trên của kệ (đầy tầng này mới sang tầng sau).
-5. Kiểm tra *Quy cách (PCS/box)*, nhập *Lý do nhập* nếu cần (không bắt buộc), xem khung **Xem trước**, rồi bấm **Sinh chi tiết**.
+5. Kiểm tra *Quy cách (PCS/box)*: app điền sẵn quy cách của sản phẩm; chạm mũi tên ▾ để chọn nhanh **48** hoặc **50**, hoặc chọn *Nhập số khác* (hay gõ thẳng vào ô) cho quy cách khác. Nhập *Lý do nhập* nếu cần (không bắt buộc), xem khung **Xem trước**, rồi bấm **Sinh chi tiết**. App hiện bảng tóm tắt mọi thông tin vừa nhập (sản phẩm, ngày, số box, mã box đầu và cuối, vị trí nhận, quy cách, tổng dự kiến). Bấm **Xác nhận sinh** để sinh chi tiết, hoặc **Kiểm tra lại** để quay về sửa.
 6. Ở màn xem lại: box nào lẻ thì bấm vào dòng đó để sửa **PCS thực tế**. Box lẻ không có trong dải thì dùng **Thêm box lẻ**. Muốn thêm sản phẩm hoặc dải khác thì bấm **Thêm nhóm**.
 7. Bấm **Lưu phiếu nhập**. Phiếu chuyển sang *Chờ đồng bộ*.
 
@@ -33,13 +33,13 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 1. *Trang chủ → Xuất kho.*
 2. Tick các box cần xuất, hoặc bấm biểu tượng quét để **quét nhiều box** liên tục. Chỉ box đang trên kệ và chưa nằm trong phiếu chờ khác mới được nhận.
 3. **Tiếp tục**, rồi chọn *Bộ phận nhận* (ví dụ Pre-Packing), *Ngày xuất* và *Lý do xuất*.
-4. **Xem lại**, rồi **Lưu phiếu xuất**. Mỗi box xuất nguyên thùng, với số PCS thực tế của thùng đó.
+4. **Xem lại**, rồi **Lưu phiếu xuất**. App hiện bảng tóm tắt phiếu: bộ phận nhận, người lập, ngày giao, lý do, vị trí nguồn, tổng lượng và từng box. Phiếu chỉ được lưu vào điện thoại khi bạn bấm **Xác nhận lưu**. Mỗi box xuất nguyên thùng, với số PCS thực tế của thùng đó.
 
 ## 5. Điều chuyển
 
-1. *Trang chủ → Điều chuyển.* Chọn **Vị trí nguồn**, rồi chọn hoặc quét các box tại vị trí đó.
+1. *Trang chủ → Điều chuyển.* Chọn **Vị trí nguồn**, rồi chọn hoặc quét các box tại vị trí đó. Mỗi thẻ vị trí ghi số box theo từng quy cách, mỗi quy cách một dòng (ví dụ "5 box × 48 PCS", dòng dưới "7 box × 50 PCS").
 2. **Chọn vị trí đích.** Danh sách hiện số chỗ còn trống. Bạn cũng có thể **Quét vị trí** trên nhãn kệ.
-3. Nhập *Lý do điều chuyển*, kiểm tra số chỗ "hiện tại → dự kiến" ở cả nguồn và đích, rồi **Lưu phiếu điều chuyển**.
+3. Nhập *Lý do điều chuyển*, kiểm tra số chỗ "hiện tại → dự kiến" ở cả nguồn và đích, rồi **Lưu điều chuyển**. App hiện bảng tóm tắt phiếu (nguồn, đích, lý do, tổng lượng và từng box); bấm **Xác nhận lưu** để lưu vào điện thoại.
 
 ## 6. Hoàn hàng
 
@@ -50,7 +50,7 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
    * **Hàng lẻ**: nhập số PCS hoàn, rồi chọn thùng nhận:
      * *Thùng gốc*: chỉ chọn được khi thùng gốc không còn ở trên kệ.
      * *Gộp vào thùng đang trên kệ*: cùng sản phẩm, cùng lô; không dùng thêm chỗ.
-     * *Thùng mới*: nhập mã box mới đúng tiền tố sản phẩm; dùng 1 chỗ.
+     * *Thùng mới*: nhập mã box mới đúng tiền tố sản phẩm; dùng 1 chỗ. Ô *Quy cách thùng mới* điền sẵn quy cách thùng gốc; chọn **48** / **50** hoặc nhập số khác nếu thùng mới khác loại. Số PCS hoàn không được vượt quy cách này.
 4. Chọn *Kệ nhận → Tầng nhận* (thùng gộp thì lấy luôn vị trí của thùng đó). Thẻ **Thông tin box** cập nhật ngay theo dữ liệu đã nhập. Mỗi phiếu hoàn một box.
 5. Bấm **Đối chiếu**; ô nào còn thiếu sẽ báo lỗi và hết lỗi ngay khi sửa xong. Sau đó **Lưu phiếu hoàn**.
 

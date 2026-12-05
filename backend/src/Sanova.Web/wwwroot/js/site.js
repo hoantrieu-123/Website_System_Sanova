@@ -16,9 +16,46 @@
     var t = e.target;
     if (!t || !t.closest) return;
     if (t.closest("a, button, input, select, label, summary, textarea")) return;
+    var pick = t.closest("td.pick");
+    if (pick) {
+      var box = pick.querySelector("input[type=checkbox]");
+      if (box) box.click();
+      return;
+    }
     var row = t.closest("tr[data-href]");
     if (row) window.location.href = row.getAttribute("data-href");
   });
+
+  // Chọn nhiều dòng để xóa (danh sách phiếu, box): ô "chọn cả trang" ở đầu bảng; nút Xóa hiện số dòng đã chọn và tắt khi chưa chọn dòng nào.
+  // Không có JavaScript: ô chọn cả trang ẩn, nút luôn bấm được (chưa chọn gì thì hộp thoại nhắc).
+  if (document.getElementById("bulk")) {
+    var picks = function () { return Array.prototype.slice.call(document.querySelectorAll('input[type=checkbox][form="bulk"]')); };
+    var all = document.querySelector("[data-check-all]");
+    var showPicked = function () {
+      var list = picks();
+      var n = list.filter(function (c) { return c.checked; }).length;
+      if (all) {
+        all.checked = n > 0 && n === list.length;
+        all.indeterminate = n > 0 && n < list.length;
+      }
+      document.querySelectorAll("[data-bulk-button]").forEach(function (b) {
+        b.disabled = n === 0;
+        var count = b.querySelector("[data-bulk-count]");
+        if (count) count.textContent = n > 0 ? " (" + n + ")" : "";
+      });
+    };
+    if (all) {
+      all.closest("label").hidden = false;
+      all.addEventListener("change", function () {
+        picks().forEach(function (c) { c.checked = all.checked; });
+        showPicked();
+      });
+    }
+    document.addEventListener("change", function (e) {
+      if (e.target && e.target.matches && e.target.matches('input[type=checkbox][form="bulk"]')) showPicked();
+    });
+    showPicked();
+  }
 
   // Thông báo ngắn tự ẩn.
   var toast = document.querySelector("[data-toast]");

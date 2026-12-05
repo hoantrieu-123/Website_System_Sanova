@@ -15,8 +15,13 @@ public sealed class BoxesController : AppController
     private static Dictionary<Guid, string> LocationCodes(IEnumerable<ShelfOverview> shelves) =>
         shelves.SelectMany(s => s.Tiers).GroupBy(t => t.Id).ToDictionary(g => g.Key, g => g.First().Code);
 
+    /// <summary>
+    /// Danh sách box. ?delete=bulk&amp;boxIds=… mở hộp thoại xóa các box đã đánh dấu: box chỉ xóa được bằng cách hoàn tác các phiếu đã ghi nhận
+    /// trên box, nên hộp thoại liệt kê các phiếu đó.
+    /// </summary>
     [HttpGet("")]
-    public async Task<IActionResult> Index(string? q, string? productId, string? shelfId, string? locationId, string? state, string? cursor)
+    public async Task<IActionResult> Index(string? q, string? productId, string? shelfId, string? locationId, string? state, string? cursor,
+        [FromQuery] BulkDeleteQuery bulkQuery)
     {
         var w = Wh;
         var f = Filter(q, productId, shelfId, locationId, state);
@@ -26,7 +31,8 @@ public sealed class BoxesController : AppController
         var pager = new PagerModel(
             page.NextCursor is null ? null : Links.With(Request, ("cursor", page.NextCursor)),
             Clean(cursor) is null ? null : Links.With(Request, ("cursor", null)));
-        return View(new BoxesViewModel(page.Items, pager, f, products, shelves, LocationCodes(shelves)));
+        var bulk = await BulkDeleteDialogAsync(bulkQuery);
+        return View(new BoxesViewModel(page.Items, pager, f, products, shelves, LocationCodes(shelves), bulk));
     }
 
     [HttpGet("{id:guid}")]

@@ -8,13 +8,21 @@
     var deviceNames = Model.People.SelectMany(u => u.Devices ?? []).Select(d => d.DeviceName?.Trim())
         .Where(n => !string.IsNullOrEmpty(n)).Select(n => n!).Distinct().Order().ToList();
     if (f.Device is not null && !deviceNames.Contains(f.Device)) deviceNames.Insert(0, f.Device);
+    var picked = Model.Bulk?.Selected ?? new HashSet<Guid>();
 }
 <div class="page-head">
     <div>
         <h1 class="t-tile">Phiếu kho</h1>
     </div>
-    <div class="actions"><a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất danh sách</a></div>
+    <div class="actions">
+        @if (Model.Items.Count > 0)
+        {
+            <button class="btn plain" type="submit" form="bulk" data-bulk-button>@Icons.Svg("trash", 18) <span>Xóa phiếu đã chọn<span data-bulk-count></span></span></button>
+        }
+        <a class="btn primary" href="@exportUrl">@Icons.Svg("download", 18) Xuất danh sách</a>
+    </div>
 </div>
+<partial name="_BulkForm" />
 
 <section class="card">
     <form class="toolbar" method="get" action="/receipts">
@@ -66,11 +74,12 @@
     {
         <div class="table-wrap">
             <table class="data t-small">
-                <thead><tr><th>Mã phiếu</th><th>Loại phiếu</th><th>Ngày nghiệp vụ</th><th>Người lập</th><th class="r">Dòng</th><th class="r">PCS</th><th>Truyền nhận</th><th>Nghiệp vụ</th></tr></thead>
+                <thead><tr><th class="pick"><label hidden><input type="checkbox" data-check-all aria-label="Chọn mọi phiếu trên trang này"></label></th><th>Mã phiếu</th><th>Loại phiếu</th><th>Ngày nghiệp vụ</th><th>Người lập</th><th class="r">Dòng</th><th class="r">PCS</th><th>Truyền nhận</th><th>Nghiệp vụ</th></tr></thead>
                 <tbody>
                     @foreach (var r in Model.Items)
                     {
                         <tr data-href="/receipts/@r.Id">
+                            <td class="pick"><label><input type="checkbox" form="bulk" name="ids" value="@r.Id" checked="@picked.Contains(r.Id)" aria-label="Chọn phiếu @r.Number"></label></td>
                             <td><a class="strong nowrap" href="/receipts/@r.Id">@r.Number</a>@if (r.ReplacesOperationId is not null) { <span class="sub">Phiếu thay thế</span> }</td>
                             <td>@Fmt.ReceiptType(r.Type)</td>
                             <td class="nowrap">@Fmt.Day(r.BusinessDate)</td>
@@ -87,3 +96,10 @@
         <partial name="_Pager" model="Model.Pager" />
     }
 </section>
+
+@section Overlay {
+    @if (Model.Bulk is { } bulk)
+    {
+        <partial name="_BulkDelete" model="bulk" />
+    }
+}

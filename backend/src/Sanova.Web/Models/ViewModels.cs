@@ -124,13 +124,38 @@ public sealed record LabelsViewModel(ShelfOverview Shelf, List<LabelItem> Labels
 // ============================================================ box
 public sealed record BoxesViewModel(
     List<BoxDto> Items, PagerModel Pager, BoxFilter Filter, List<ProductDto> Products, List<ShelfOverview> Shelves,
-    IReadOnlyDictionary<Guid, string> LocationCodes);
+    IReadOnlyDictionary<Guid, string> LocationCodes, BulkDeleteViewModel? Bulk = null);
 
 public sealed record BoxDetailViewModel(BoxDetail Data);
 
 // ============================================================ phiếu
 public sealed record ReceiptsViewModel(
-    List<Receipt> Items, PagerModel Pager, ReceiptFilter Filter, List<ProductDto> Products, List<DeviceUser> People);
+    List<Receipt> Items, PagerModel Pager, ReceiptFilter Filter, List<ProductDto> Products, List<DeviceUser> People, BulkDeleteViewModel? Bulk = null);
+
+/// <summary>
+/// Tham số query của hộp thoại xóa nhiều phiếu trên danh sách phiếu/box: delete=bulk, ids/boxIds (ô đánh dấu lặp lại hoặc nối bằng dấu phẩy),
+/// challenge/sentTo/exp sau khi xin mã. Gắn theo tên thuộc tính, không tiền tố.
+/// </summary>
+public sealed class BulkDeleteQuery
+{
+    public string? Delete { get; set; }
+    public string[]? Ids { get; set; }
+    public string[]? BoxIds { get; set; }
+    public string? Challenge { get; set; }
+    public string? SentTo { get; set; }
+    public string? Exp { get; set; }
+}
+
+/// <summary>
+/// Hộp thoại xóa nhiều phiếu (mở bằng ?delete=bulk&amp;ids=…, hoặc &amp;boxIds=… từ danh sách box). Preview null khi không xem trước được (Error).
+/// BackUrl: danh sách đang xem (giữ bộ lọc), dùng cho nút Hủy và sau khi xóa. Selected: dòng đánh dấu sẵn trên danh sách phía sau.
+/// </summary>
+public sealed record BulkDeleteViewModel(BulkReceiptDeletion? Preview, StepUpViewModel StepUp, List<Guid> ReceiptIds, List<Guid> BoxIds, string BackUrl,
+    string? Error)
+{
+    public bool ForBoxes => BoxIds.Count > 0;
+    public IReadOnlySet<Guid> Selected => (ForBoxes ? BoxIds : ReceiptIds).ToHashSet();
+}
 
 /// <summary>Deletion/StepUp: hộp thoại xóa phiếu (xóa phiếu bị từ chối hoặc hoàn tác phiếu cuối) khi mở bằng ?delete=1.</summary>
 public sealed record ReceiptDetailViewModel(Receipt Receipt, List<ReceiptEvent>? Events, bool Replaced, ReceiptDeletion? Deletion = null,

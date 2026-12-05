@@ -45,8 +45,8 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
 | W05 | Thêm/sửa sản phẩm (hộp thoại) | `POST /admin/products`, `PUT /admin/products/{id}` | Quản trị | Kiểm tra trùng mã/tiền tố/mã ngắn, quy cách là số nguyên dương, `version`, chặn đóng khi chưa lưu, xác nhận khi ngưng dùng |
 | W06 | Kho và kệ (`/shelves`) | `GET …/insights/shelves`, `POST /warehouses/{wid}/shelves` | TL hoặc quản trị | Đổi kho ở thanh trên cùng (SANOVA/FBB) |
 | W07 | Chi tiết kệ (`/shelves/{id}`) | `PUT /shelves/{id}`, `DELETE /shelves/{id}?version`, `POST /shelves/{id}/locations`, `PUT /locations/{id}`, `GET /locations/{id}/label` | TL hoặc quản trị | Nhãn QR dùng **đúng payload máy chủ trả về**. Không giảm được sức chứa xuống dưới mức đang dùng |
-| W08 | Lô hàng và box (`/boxes`, `/boxes/{id}`) | `GET /warehouses/{wid}/boxes`, `GET /boxes/{id}` | TL hoặc quản trị (NV chỉ trên Android) | Có lịch sử theo phiếu. Vị trí lúc giao dịch tách khỏi vị trí hiện tại |
-| W09 | Phiếu kho (`/receipts`) | `GET /warehouses/{wid}/receipts` | TL hoặc quản trị | Hai cột riêng: truyền nhận ("Máy chủ đã nhận") và nghiệp vụ (Đã ghi nhận / Cần xử lý). Chỉ phiếu máy chủ đã có |
+| W08 | Lô hàng và box (`/boxes`, `/boxes/{id}`) | `GET /warehouses/{wid}/boxes`, `GET /boxes/{id}`; xóa box đã chọn: `POST /receipts/bulk-deletion/preview {boxIds}`, `POST /step-up`, `POST /receipts/bulk-deletion` | TL hoặc quản trị (NV chỉ trên Android) | Có lịch sử theo phiếu. Vị trí lúc giao dịch tách khỏi vị trí hiện tại. Ô đánh dấu đầu dòng để xóa nhiều box (mục 3) |
+| W09 | Phiếu kho (`/receipts`) | `GET /warehouses/{wid}/receipts`; xóa phiếu đã chọn: `POST /receipts/bulk-deletion/preview {receiptIds}`, `POST /step-up`, `POST /receipts/bulk-deletion` | TL hoặc quản trị | Hai cột riêng: truyền nhận ("Máy chủ đã nhận") và nghiệp vụ (Đã ghi nhận / Cần xử lý). Chỉ phiếu máy chủ đã có. Ô đánh dấu đầu dòng để xóa nhiều phiếu (mục 3) |
 | W10 | Chi tiết phiếu (`/receipts/{id}`) | `GET /receipts/{id}`, `GET /receipts/{id}/events`, `GET …/insights/intake?operationId=` | TL hoặc quản trị | Lỗi nghiệp vụ dẫn tới box liên quan. Không có nút ép ghi nhận hay sửa phiếu |
 | W11 | Đối soát (`/reconciliation`) | `GET/POST /warehouses/{wid}/reconciliations`, `GET /reconciliations/{id}`, `POST /reconciliations/{id}/save` | TL hoặc quản trị | Ghi chú không đổi tồn. Thiếu tồn đầu kỳ thì báo "Chưa đủ dữ liệu", không ghi 0 |
 | W12 | Tiếp nhận thiết bị (`/intake`) | `GET …/insights/intake`, `GET …/insights/devices` | TL hoặc quản trị | Có tra cứu theo mã operation. Thẻ thiết bị gộp theo tên máy, có trạng thái Trực tuyến/Ngoại tuyến (`devices[].online`) và lần hoạt động cuối; khối thẻ tự tải lại mỗi 30 giây khi tab đang hiển thị (`GET /intake/devices`) |
@@ -62,6 +62,12 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
   - Sản phẩm, kệ, kho: chỉ xóa khi chưa từng có box hay phiếu. Đã dùng thì vẫn dùng **Ngưng sử dụng**.
   - Phiếu bị từ chối: xóa ngay, không đổi tồn.
   - Phiếu đã ghi nhận: chỉ **hoàn tác** được khi không còn phiếu nào sau nó chạm tới box của nó. Tồn, vị trí và chỗ chứa trở lại như trước phiếu; box do phiếu tạo bị xóa. Muốn xóa một box thì hoàn tác phiếu đã tạo ra box đó.
+  - **Xóa nhiều phiếu hoặc nhiều box một lần** (trang Phiếu kho, trang Lô hàng và box). Đánh dấu ô ở đầu dòng, hoặc ô ở đầu bảng để chọn cả trang, rồi bấm **Xóa phiếu đã chọn** hay **Xóa box đã chọn**.
+    - Hộp thoại cho xem trước kết quả mà máy chủ đã chạy thử rồi hoàn lại: phiếu nào bị xóa hay hoàn tác, box nào bị xóa hay khôi phục, phiếu nào được giữ lại và vì sao.
+    - Máy chủ xử lý từ phiếu mới nhất trở về trước, theo đúng quy tắc của xóa từng phiếu. Vì vậy, chọn cả phiếu nhập lẫn các phiếu sau nó trên cùng box thì xóa được trong một lần.
+    - Phiếu vẫn bị chặn thì được giữ lại; các phiếu khác vẫn được xóa.
+    - Xóa box nghĩa là hoàn tác mọi phiếu đã ghi nhận trên box đó. Hoàn tác phiếu nhập sẽ xóa mọi box do phiếu ấy tạo, kể cả box không được chọn.
+    - Mỗi lần tối đa 200 phiếu, và chỉ cần một mã xác nhận cho cả tập phiếu. Mã chỉ dùng được cho đúng tập đã xem trước; tập phiếu đổi thì phải xin mã mới. Nhật ký ghi `BULK_DELETE` cho cả lần xóa và `UNDO`/`DELETE` cho từng phiếu.
   - **Dọn sạch dữ liệu một kho** (trang Quản lý kho): xóa mọi phiếu, box và lịch sử; giữ danh mục và tài khoản. Phải gõ lại mã kho.
   - Sổ chuyển động vẫn chặn sửa/xóa bằng trigger. Chỉ hai thao tác hoàn tác và dọn kho được vượt qua, trong đúng giao dịch của chúng.
   - Điện thoại tự gỡ box, phiếu và sản phẩm đã xóa ở lần đồng bộ kế tiếp; sau khi dọn kho, điện thoại tải lại toàn bộ dữ liệu kho.

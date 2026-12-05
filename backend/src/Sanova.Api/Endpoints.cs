@@ -110,6 +110,25 @@ public static class Endpoints
                 await d.DeleteReceiptAsync(user, id, ct);
                 return Results.NoContent();
             }).WithTags("Receipts").WithSummary("Xóa phiếu bị từ chối hoặc hoàn tác phiếu cuối cùng của các box (cần mã xác nhận email).");
+        // Xóa nhiều phiếu (và xóa box qua các phiếu đã ghi nhận trên box): xem trước bằng cách chạy thử rồi hoàn lại; xóa thật cần mã cho đúng tập phiếu.
+        api.MapPost("/receipts/bulk-deletion/preview", async (Admin.BulkReceiptDeletionRequest req, CurrentUser cu, Admin.DeletionService d,
+                CancellationToken ct) =>
+            Results.Ok(await d.DeleteManyAsync(await cu.GetAsync(ct), req.ReceiptIds ?? [], req.BoxIds ?? [], commit: false, ct)))
+            .WithTags("Receipts").WithSummary("Xem trước xóa nhiều phiếu: phiếu nào xóa/hoàn tác, box nào bị xóa/khôi phục, phiếu nào giữ lại và vì sao.");
+        api.MapPost("/receipts/bulk-deletion", async (Admin.BulkReceiptDeletionRequest req, HttpContext http, CurrentUser cu, Admin.DeletionService d,
+                StepUpService stepUp, CancellationToken ct) =>
+            {
+                var user = await cu.GetAsync(ct);
+                if (req.BoxIds is { Count: > 0 })
+                    throw ApiException.Validation("Gửi danh sách phiếu đã xem trước (receiptIds), không gửi box.");
+                var ids = req.ReceiptIds ?? [];
+                var preview = await d.DeleteManyAsync(user, ids, [], commit: false, ct);
+                if (preview.Deleted == 0)
+                    throw ApiException.Conflict(ErrorCodes.NotDeletable, "Không phiếu nào trong danh sách xóa được.",
+                        new { blockers = preview.Items.SelectMany(i => i.Blockers).Distinct().ToList() });
+                await stepUp.VerifyAsync(user, StepUpActions.ReceiptBulkDelete, preview.SetId, http.StepUpProof(), ct);
+                return Results.Ok(await d.DeleteManyAsync(user, ids, [], commit: true, ct));
+            }).WithTags("Receipts").WithSummary("Xóa nhiều phiếu (cần mã xác nhận email cho đúng tập phiếu): mới nhất trước, phiếu bị chặn được giữ lại.");
         api.MapGet("/receipts/{id:guid}/events", async (Guid id, CurrentUser cu, NotificationService n, CancellationToken ct) =>
             Results.Ok(await n.TimelineAsync(await cu.GetAsync(ct), id, ct))).WithTags("Notifications");
 

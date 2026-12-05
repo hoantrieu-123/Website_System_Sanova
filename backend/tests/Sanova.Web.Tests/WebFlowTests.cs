@@ -370,4 +370,113 @@ public partial class WebFlowTests
         Assert.Contains("<span class=\"badge err\">Xóa box</span>", html);
         Assert.Contains($"formaction=\"/receipts/{FakeApi.ReceiptId}/delete/code\"", html);
     }
+
+    [Fact]
+    public async Task Picked_receipts_are_deleted_together_with_one_emailed_code()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        const string list = "/receipts?from=2026-11-01&to=2026-11-30";
+        // Các ô đánh dấu gửi lặp lại tham số ids (biểu mẫu GET id="bulk").
+        var dialog = await client.GetStringAsync($"{list}&delete=bulk&ids={FakeApi.ReceiptId}&ids={FakeApi.RejectedReceiptId}");
+        Assert.Contains("Xóa 2 phiếu đã chọn?", dialog);
+        Assert.Contains("<span class=\"badge err\">Hoàn tác và xóa</span>", dialog);
+        Assert.Contains("<span class=\"badge err\">Xóa phiếu</span>", dialog);
+        Assert.Contains("Sẽ xóa 2 phiếu và xóa 1 box.", dialog);
+        Assert.Contains("Xóa 1 box: <span class=\"mono\">LA001</span>", dialog);
+        Assert.Contains($"name=\"set\" value=\"{FakeApi.BulkSetId}\"", dialog);
+        Assert.Contains("name=\"back\" value=\"/receipts?from=2026-11-01&amp;to=2026-11-30\"", dialog);
+        Assert.Contains("formaction=\"/receipts/bulk-delete/code\"", dialog);
+        Assert.DoesNotContain("name=\"code\"", dialog);
+        var preview = api.Bodies["receipts/bulk-deletion/preview"];
+        Assert.Contains(FakeApi.ReceiptId.ToString(), preview);
+        Assert.Contains(FakeApi.RejectedReceiptId.ToString(), preview);
+        var token = WebUtility.HtmlDecode(AntiforgeryRx().Match(dialog).Groups[1].Value);
+        var ids = $"{FakeApi.ReceiptId},{FakeApi.RejectedReceiptId}";
+
+        var send = await client.PostAsync("/receipts/bulk-delete/code",
+            Form(token, ("ids", ids), ("boxIds", ""), ("set", FakeApi.BulkSetId.ToString()), ("back", list)));
+        Assert.Equal(HttpStatusCode.Redirect, send.StatusCode);
+        var back = send.Headers.Location!.ToString();
+        Assert.StartsWith($"{list}&delete=bulk&ids=", back);
+        Assert.Contains($"challenge={FakeApi.ChallengeId}", back);
+        Assert.DoesNotContain(FakeApi.GoodCode, back);
+        // Mã gắn với đúng tập phiếu đã xem trước.
+        var stepUp = api.Bodies["step-up"];
+        Assert.Contains("\"action\":\"RECEIPT_BULK_DELETE\"", stepUp);
+        Assert.Contains($"\"targetId\":\"{FakeApi.BulkSetId}\"", stepUp);
+        Assert.Contains(FakeApi.RejectedReceiptId.ToString(), stepUp);
+
+        var withCode = await client.GetStringAsync(back);
+        Assert.Contains("Mã xác nhận gửi tới ow***er@sanova.test", withCode);
+        Assert.Contains("name=\"code\"", withCode);
+        // Địa chỉ nhận mã đi trong "sentTo": bộ lọc Đến ngày ("to") giữ nguyên.
+        Assert.Contains("name=\"to\" value=\"2026-11-30\"", withCode);
+
+        (string, string)[] Fields(string code) =>
+            [("ids", ids), ("boxIds", ""), ("set", FakeApi.BulkSetId.ToString()), ("back", list), ("challenge", FakeApi.ChallengeId.ToString()),
+             ("to", "ow***er@sanova.test"), ("exp", DateTimeOffset.UtcNow.AddMinutes(10).ToString("O")), ("code", code)];
+        var wrong = await client.PostAsync("/receipts/bulk-delete", Form(token, Fields("000000")));
+        Assert.Equal(HttpStatusCode.Redirect, wrong.StatusCode);
+        var retry = await client.GetStringAsync(wrong.Headers.Location!.ToString());
+        Assert.Contains("Mã xác nhận không đúng. Còn 4 lần thử.", retry);
+        Assert.Contains("name=\"code\"", retry); // vẫn ở bước nhập mã
+
+        var ok = await client.PostAsync("/receipts/bulk-delete", Form(token, Fields(FakeApi.GoodCode)));
+        Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
+        Assert.Equal(list, ok.Headers.Location!.ToString());
+        Assert.Contains($"receipts/bulk-deletion {FakeApi.ChallengeId}:{FakeApi.GoodCode}", api.StepUps);
+        Assert.Contains("Đã xóa 2 phiếu (xóa 1 box).", await client.GetStringAsync(list));
+    }
+
+    [Fact]
+    public async Task Deleting_picked_boxes_lists_the_receipts_that_will_be_undone()
+    {
+        var (app, client, api) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var list = await client.GetStringAsync("/boxes");
+        Assert.Contains("<form id=\"bulk\" method=\"get\" action=\"/boxes\" hidden>", list);
+        Assert.Contains($"<input type=\"checkbox\" form=\"bulk\" name=\"boxIds\" value=\"{FakeApi.BoxId}\" aria-label=\"Chọn box LA001\">", list);
+        Assert.Contains("Xóa box đã chọn", list);
+
+        var dialog = await client.GetStringAsync($"/boxes?state=ON_SHELF&delete=bulk&boxIds={FakeApi.BoxId}");
+        Assert.Contains("Xóa 1 box đã chọn?", dialog);
+        Assert.Contains("Các box đã chọn có trên 1 phiếu.", dialog);
+        Assert.Contains("kể cả box không được chọn", dialog);
+        // Phiếu cần hoàn tác đi trong biểu mẫu; dòng box vẫn được đánh dấu phía sau hộp thoại.
+        Assert.Contains($"name=\"ids\" value=\"{FakeApi.ReceiptId}\"", dialog);
+        Assert.Contains($"value=\"{FakeApi.BoxId}\" checked=\"checked\"", dialog);
+        Assert.Contains(FakeApi.BoxId.ToString(), api.Bodies["receipts/bulk-deletion/preview"]);
+        var token = WebUtility.HtmlDecode(AntiforgeryRx().Match(dialog).Groups[1].Value);
+
+        var send = await client.PostAsync("/receipts/bulk-delete/code", Form(token, ("ids", FakeApi.ReceiptId.ToString()),
+            ("boxIds", FakeApi.BoxId.ToString()), ("set", FakeApi.BulkSetId.ToString()), ("back", "/boxes?state=ON_SHELF")));
+        var back = send.Headers.Location!.ToString();
+        // Đường dẫn chỉ mang mã box (phiếu được tính lại từ box).
+        Assert.StartsWith($"/boxes?state=ON_SHELF&delete=bulk&boxIds={FakeApi.BoxId}", back);
+        Assert.DoesNotContain("&ids=", back);
+        Assert.Contains("Mã xác nhận gửi tới ow***er@sanova.test", await client.GetStringAsync(back));
+    }
+
+    [Fact]
+    public async Task Bulk_delete_with_nothing_picked_explains_and_only_returns_to_local_lists()
+    {
+        var (app, client, _) = Start();
+        using var _app = app;
+        await LoginAsync(client, "tl.kho01");
+        var dialog = await client.GetStringAsync("/receipts?delete=bulk");
+        Assert.Contains("Chưa chọn dòng nào.", dialog);
+        Assert.DoesNotContain("Gửi mã xác nhận", dialog);
+        Assert.Contains(">Đóng</a>", dialog);
+
+        var token = WebUtility.HtmlDecode(AntiforgeryRx().Match(dialog).Groups[1].Value);
+        var ok = await client.PostAsync("/receipts/bulk-delete", Form(token, ("ids", FakeApi.RejectedReceiptId.ToString()), ("back", "//evil.example/x"),
+            ("challenge", FakeApi.ChallengeId.ToString()), ("code", FakeApi.GoodCode)));
+        Assert.Equal("/receipts", ok.Headers.Location!.ToString());
+        var settings = await client.PostAsync("/receipts/bulk-delete", Form(token, ("ids", FakeApi.RejectedReceiptId.ToString()), ("back", "/users"),
+            ("challenge", FakeApi.ChallengeId.ToString()), ("code", FakeApi.GoodCode)));
+        Assert.Equal("/receipts", settings.Headers.Location!.ToString());
+    }
 }

@@ -1,3 +1,4 @@
+using Sanova.Api.Admin;
 using Sanova.Api.DataImport;
 using Sanova.Core;
 
@@ -122,5 +123,15 @@ public sealed class CoreTests
         Assert.Equal(2, rows.Count);
         Assert.Equal("x, y", rows[1][0]);
         Assert.Equal("he said \"hi\"", rows[1][1]);
+    }
+
+    [Fact]
+    public void Receipt_set_id_ignores_order_and_duplicates_but_changes_with_the_set()
+    {
+        Guid a = Guid.NewGuid(), b = Guid.NewGuid(), c = Guid.NewGuid();
+        var id = ReceiptSets.IdOf([a, b, c]);
+        Assert.Equal(id, ReceiptSets.IdOf([c, a, b, a]));
+        Assert.NotEqual(id, ReceiptSets.IdOf([a, b]));
+        Assert.NotEqual(id, ReceiptSets.IdOf([a, b, Guid.NewGuid()]));
     }
 }

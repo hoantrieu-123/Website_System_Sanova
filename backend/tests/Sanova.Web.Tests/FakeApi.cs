@@ -27,6 +27,9 @@ public sealed class FakeApi : HttpMessageHandler
     public static readonly Guid UserId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     public static readonly Guid ChallengeId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     public const string GoodCode = "123456";
+    /// <summary>Box LA001 (do phiếu NK-0012 tạo) và mã tập phiếu của hộp thoại xóa nhiều phiếu.</summary>
+    public static readonly Guid BoxId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
+    public static readonly Guid BulkSetId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
 
     public ConcurrentQueue<string> Calls { get; } = new();
     /// <summary>Nội dung JSON của lệnh POST gần nhất theo đường dẫn (trừ đăng nhập/làm mới token).</summary>
@@ -104,6 +107,14 @@ public sealed class FakeApi : HttpMessageHandler
                 receiptId = ReceiptId, number = "NK-0012", type = "INBOUND", status = "SYNCED", mode = "UNDO", allowed = true, blockers = Array.Empty<string>(),
                 boxes = new[] { new { boxCode = "LA001", effect = "DELETE", detail = "Xóa box (phiếu này tạo), trả chỗ ở T001-L1" } },
             }),
+            _ when path.EndsWith("/boxes") => Ok(new { items = new[] { Box() }, nextCursor = (string?)null }),
+            ("POST", "receipts/bulk-deletion/preview") => Ok(BulkDeletion(body, committed: false)),
+            ("POST", "receipts/bulk-deletion") => stepUp switch
+            {
+                null => Problem(403, "STEP_UP_REQUIRED", "Thao tác này cần mã xác nhận 6 số gửi qua email."),
+                var v when v == $"{ChallengeId}:{GoodCode}" => Ok(BulkDeletion(body, committed: true)),
+                _ => Problem(403, "STEP_UP_INVALID", "Mã xác nhận không đúng. Còn 4 lần thử."),
+            },
             ("POST", "notifications/read") => new HttpResponseMessage(HttpStatusCode.NoContent),
             _ when method == "POST" && path.EndsWith("/notifications/read-all") => Ok(new { marked = 2 }),
             _ when path == $"receipts/{ReceiptId}/events" => Ok(new[]
@@ -209,6 +220,44 @@ public sealed class FakeApi : HttpMessageHandler
         reason = "Nhận hàng", note = (string?)null, totalPcs = 48, lineCount = 1, replacesOperationId = (Guid?)null, errors = Array.Empty<object>(),
         lines = Array.Empty<object>(),
     };
+
+    private static object Box() => new
+    {
+        id = BoxId, boxCode = "LA001", productId = ProductId, productCode = "LAVENDER", receivedDate = "2026-11-25", externalBatchCode = (string?)null,
+        expiryDate = (string?)null, shelvedDate = "2026-11-25", packSize = 48, state = "ON_SHELF", locationId = (Guid?)null, onShelfPcs = 48, version = 1,
+        lastOperationId = (Guid?)null, updatedAt = DateTimeOffset.UtcNow,
+    };
+
+    private sealed record FakeBoxEffect(string BoxCode, string Effect, string Detail);
+    private sealed record FakeBulkItem(Guid ReceiptId, string Number, string Type, string Status, string Outcome, string[] Blockers, FakeBoxEffect[] Boxes);
+
+    /// <summary>
+    /// Xem trước / kết quả xóa nhiều phiếu: NK-0012 (đã ghi nhận) được hoàn tác, xóa box LA001; PX-0007 (bị từ chối) bị xóa; phiếu khác bị giữ lại.
+    /// Chọn box LA001 = chọn phiếu NK-0012 (phiếu đã ghi nhận trên box).
+    /// </summary>
+    private static object BulkDeletion(string body, bool committed)
+    {
+        using var doc = JsonDocument.Parse(body);
+        var ids = Guids(doc.RootElement, "receiptIds");
+        if (Guids(doc.RootElement, "boxIds").Contains(BoxId)) ids.Add(ReceiptId);
+        var items = ids.Distinct().Select(id => id switch
+        {
+            _ when id == ReceiptId => new FakeBulkItem(id, "NK-0012", "INBOUND", "SYNCED", "UNDO", [],
+                [new FakeBoxEffect("LA001", "DELETE", "Xóa box (phiếu này tạo), trả chỗ ở T001-L1")]),
+            _ when id == RejectedReceiptId => new FakeBulkItem(id, "PX-0007", "ISSUE", "REJECTED", "DELETE", [], []),
+            _ => new FakeBulkItem(id, "PC-0003", "TRANSFER", "SYNCED", "KEEP", ["Box LA002 còn phiếu PX-0009 ghi nhận sau phiếu này."], []),
+        }).ToList();
+        var done = items.Where(i => i.Outcome != "KEEP").ToList();
+        return new
+        {
+            setId = BulkSetId, committed, receiptIds = items.Select(i => i.ReceiptId).ToList(), deleted = done.Count, kept = items.Count - done.Count,
+            boxesDeleted = done.Sum(i => i.Boxes.Count(b => b.Effect == "DELETE")), boxesRestored = 0,
+            items = done.Concat(items.Where(i => i.Outcome == "KEEP")).ToList(),
+        };
+    }
+
+    private static List<Guid> Guids(JsonElement root, string name) =>
+        root.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array ? [.. a.EnumerateArray().Select(e => e.GetGuid())] : [];
 
     private static HttpResponseMessage Ok(object value) =>
         new(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(value, Json), Encoding.UTF8, "application/json") };

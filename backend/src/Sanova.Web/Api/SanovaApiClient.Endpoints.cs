@@ -135,6 +135,13 @@ public sealed partial class SanovaApiClient
     public Task<ReceiptDeletion> ReceiptDeletionAsync(Guid id, CancellationToken ct) => GetAsync<ReceiptDeletion>($"receipts/{id}/deletion", ct);
     public Task<NoContent> DeleteReceiptAsync(Guid id, string stepUp, CancellationToken ct) =>
         SendWithStepUpAsync<NoContent>(HttpMethod.Delete, $"receipts/{id}", null, stepUp, ct);
+    /// <summary>Xem trước xóa nhiều phiếu; boxIds: box chọn để xóa (máy chủ thêm các phiếu đã ghi nhận trên box).</summary>
+    public Task<BulkReceiptDeletion> PreviewReceiptsDeletionAsync(IReadOnlyCollection<Guid> receiptIds, IReadOnlyCollection<Guid> boxIds, CancellationToken ct) =>
+        PostAsync<BulkReceiptDeletion>("receipts/bulk-deletion/preview", new { receiptIds, boxIds }, ct);
+    public Task<StepUpChallenge> RequestReceiptsStepUpAsync(Guid setId, IReadOnlyCollection<Guid> receiptIds, CancellationToken ct) =>
+        PostAsync<StepUpChallenge>("step-up", new { action = StepUpActions.ReceiptBulkDelete, targetId = setId.ToString(), targetIds = receiptIds }, ct);
+    public Task<BulkReceiptDeletion> DeleteReceiptsAsync(IReadOnlyCollection<Guid> receiptIds, string stepUp, CancellationToken ct) =>
+        SendWithStepUpAsync<BulkReceiptDeletion>(HttpMethod.Post, "receipts/bulk-deletion", new { receiptIds }, stepUp, ct);
 
     public Task<Page<AuditEntry>> AuditAsync(AuditFilter f, string? cursor, int limit, CancellationToken ct) =>
         GetAsync<Page<AuditEntry>>(Query.Build("admin/audit", ("from", f.From), ("to", f.To), ("entityType", f.EntityType), ("action", f.Action),

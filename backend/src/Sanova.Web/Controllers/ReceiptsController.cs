@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc;
 using Sanova.Web.Api;
 using Sanova.Web.Infrastructure;
@@ -21,9 +22,10 @@ public sealed class ReceiptsController : AppController
             G(productId), G(creatorId), Clean(device));
     }
 
+    /// <summary>Danh sách phiếu. ?delete=bulk&amp;ids=… mở hộp thoại xóa các phiếu đã đánh dấu (challenge/sentTo/exp: sau khi xin mã).</summary>
     [HttpGet("")]
     public async Task<IActionResult> Index(string? from, string? to, string? type, string? status, string? productId, string? creatorId, string? device,
-        string? cursor)
+        string? cursor, [FromQuery] BulkDeleteQuery bulkQuery)
     {
         var w = Wh;
         var f = Filter(from, to, type, status, productId, creatorId, device);
@@ -33,7 +35,8 @@ public sealed class ReceiptsController : AppController
         var pager = new PagerModel(
             page.NextCursor is null ? null : Links.With(Request, ("cursor", page.NextCursor)),
             Clean(cursor) is null ? null : Links.With(Request, ("cursor", null)));
-        return View(new ReceiptsViewModel(page.Items, pager, f, products, people));
+        var bulk = await BulkDeleteDialogAsync(bulkQuery);
+        return View(new ReceiptsViewModel(page.Items, pager, f, products, people, bulk));
     }
 
     [HttpGet("{id:guid}")]
@@ -78,6 +81,68 @@ public sealed class ReceiptsController : AppController
             }
             return View("Detail", vm with { Deletion = deletion, StepUp = stepUp, DeleteError = error });
         }
+    }
+
+    // ------------------------------------------------------------------ xóa nhiều phiếu (từ danh sách phiếu hoặc danh sách box)
+    // Một mã xác nhận cho cả tập phiếu đã xem trước. Máy chủ xóa phiếu mới nhất trước; phiếu còn bị chặn được giữ lại.
+    /// <summary>Danh sách để quay về sau khi xóa hoặc khi bấm Hủy: chỉ trang phiếu hoặc trang box của web này.</summary>
+    private static string BulkBack(string? back)
+    {
+        var url = Links.SafeLocal(back, "/receipts");
+        return url.StartsWith("/receipts", StringComparison.OrdinalIgnoreCase) || url.StartsWith("/boxes", StringComparison.OrdinalIgnoreCase)
+            ? url : "/receipts";
+    }
+
+    [HttpPost("bulk-delete/code")]
+    public async Task<IActionResult> BulkDeleteCode(string[]? ids, string[]? boxIds, string? set, string? back)
+    {
+        var receiptIds = Ids(ids);
+        var boxes = Ids(boxIds);
+        var list = BulkBack(back);
+        try
+        {
+            var c = await Api.RequestReceiptsStepUpAsync(G(set) ?? Guid.Empty, receiptIds, Ct);
+            return Redirect(BulkDeleteUrl(list, receiptIds, boxes, c.ChallengeId.ToString(), c.SentTo,
+                c.ExpiresAt.ToString("O", CultureInfo.InvariantCulture)));
+        }
+        catch (ApiException e) when (e is not SessionLostException)
+        {
+            TempData["stepUpError"] = e.Message;
+            return Redirect(BulkDeleteUrl(list, receiptIds, boxes));
+        }
+    }
+
+    /// <summary>Xóa các phiếu đã xem trước. <paramref name="to"/>: địa chỉ nhận mã (ô ẩn của bước nhập mã).</summary>
+    [HttpPost("bulk-delete")]
+    public async Task<IActionResult> BulkDelete(string[]? ids, string[]? boxIds, string? back, string? challenge, string? to, string? exp, string? code)
+    {
+        var receiptIds = Ids(ids);
+        var boxes = Ids(boxIds);
+        var list = BulkBack(back);
+        try
+        {
+            Toast(BulkSummary(await Api.DeleteReceiptsAsync(receiptIds, StepUpProof(challenge, code), Ct)));
+            return Redirect(list);
+        }
+        catch (ApiException e) when (e is not SessionLostException)
+        {
+            if (IsStepUpError(e, out var keep))
+            {
+                TempData["stepUpError"] = e.Message;
+                return Redirect(keep ? BulkDeleteUrl(list, receiptIds, boxes, challenge, to, exp) : BulkDeleteUrl(list, receiptIds, boxes));
+            }
+            TempData["bulkError"] = e.SaveMessage;
+            return Redirect(BulkDeleteUrl(list, receiptIds, boxes));
+        }
+    }
+
+    public static string BulkSummary(BulkReceiptDeletion r)
+    {
+        var boxes = new List<string>();
+        if (r.BoxesDeleted > 0) boxes.Add($"xóa {r.BoxesDeleted} box");
+        if (r.BoxesRestored > 0) boxes.Add($"khôi phục {r.BoxesRestored} box");
+        var text = $"Đã xóa {r.Deleted} phiếu" + (boxes.Count > 0 ? $" ({string.Join(", ", boxes)})" : "") + ".";
+        return r.Kept > 0 ? $"{text} Giữ lại {r.Kept} phiếu vì vẫn còn phiếu khác phụ thuộc." : text;
     }
 
     private async Task<ReceiptDetailViewModel> LoadDetailAsync(Guid id)

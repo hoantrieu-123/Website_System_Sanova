@@ -1,0 +1,18 @@
+@*
+    Biểu mẫu ẩn của danh sách có ô đánh dấu đầu dòng (phiếu, box). Các ô form="bulk" và nút "Xóa … đã chọn" gửi về chính danh sách kèm
+    delete=bulk để mở hộp thoại xóa; bộ lọc và trang đang xem được giữ nguyên.
+*@
+@{
+    string[] dialogKeys = ["delete", "ids", "boxIds", "challenge", "sentTo", "exp"];
+}
+<form id="bulk" method="get" action="@Context.Request.Path" hidden>
+    @foreach (var (key, values) in Context.Request.Query)
+    {
+        if (dialogKeys.Contains(key, StringComparer.OrdinalIgnoreCase)) continue;
+        foreach (var value in values)
+        {
+            <input type="hidden" name="@key" value="@value">
+        }
+    }
+    <input type="hidden" name="delete" value="bulk">
+</form>

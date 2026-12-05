@@ -216,6 +216,122 @@ public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
         }
     }
 
+    private async Task<BulkReceiptDeletionDto> BulkPreviewAsync(HttpClient c, List<Guid>? receiptIds, List<Guid>? boxIds = null)
+    {
+        var res = await c.PostAsJsonAsync("/api/v1/receipts/bulk-deletion/preview", new BulkReceiptDeletionRequest(receiptIds, boxIds), JsonOpts);
+        Assert.True(res.IsSuccessStatusCode, $"preview HTTP {(int)res.StatusCode} {await res.Content.ReadAsStringAsync()}");
+        return (await res.Content.ReadFromJsonAsync<BulkReceiptDeletionDto>(JsonOpts))!;
+    }
+
+    /// <summary>Xin mã cho đúng tập phiếu đã xem trước (mã tập = SetId, kèm danh sách phiếu).</summary>
+    private async Task<string> BulkStepUpAsync(HttpClient c, BulkReceiptDeletionDto preview)
+    {
+        var res = await c.PostAsJsonAsync("/api/v1/step-up",
+            new StepUpRequest(StepUpActions.ReceiptBulkDelete, preview.SetId.ToString(), preview.ReceiptIds), JsonOpts);
+        Assert.True(res.IsSuccessStatusCode, $"step-up HTTP {(int)res.StatusCode} {await res.Content.ReadAsStringAsync()}");
+        var challenge = (await res.Content.ReadFromJsonAsync<StepUpChallengeDto>(JsonOpts))!;
+        return $"{challenge.ChallengeId}:{Fx.Mail.LastCode}";
+    }
+
+    private static Task<HttpResponseMessage> BulkDeleteAsync(HttpClient c, List<Guid> receiptIds, string? stepUp) =>
+        CallAsync(c, HttpMethod.Post, "/api/v1/receipts/bulk-deletion", new BulkReceiptDeletionRequest(receiptIds, null), stepUp);
+
+    [Fact]
+    public async Task Bulk_delete_previews_without_changes_then_removes_newest_first_with_one_code()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 2, "T001-L1"));
+        var (a, b) = (inbound.AffectedBoxes[0], inbound.AffectedBoxes[1]);
+        var transfer = await CommitOkAsync(nv, Transfer("LAVENDER", [a], "T002-L1"));
+        var issue = await CommitOkAsync(nv, Issue("LAVENDER", [b]));
+        var (_, rejected, _) = await SendAsync(nv, Inbound("LAVENDER", "LA001", 1, "T001-L1")); // trùng mã box → bị từ chối
+        Assert.Equal(OperationResults.Rejected, rejected!.Result);
+        List<Guid> ids = [inbound.ReceiptId!.Value, transfer.ReceiptId!.Value, issue.ReceiptId!.Value, rejected.ReceiptId!.Value];
+
+        var forbidden = await nv.PostAsJsonAsync("/api/v1/receipts/bulk-deletion/preview", new BulkReceiptDeletionRequest(ids, null), JsonOpts);
+        Assert.Equal(HttpStatusCode.Forbidden, forbidden.StatusCode);
+
+        // Xem trước: chạy thử rồi hoàn lại, dữ liệu giữ nguyên.
+        var before = await TotalsAsync();
+        var preview = await BulkPreviewAsync(admin, ids);
+        Assert.Equal(before, await TotalsAsync());
+        await using (var db = Fx.NewDb()) Assert.Equal(4, await db.Receipts.CountAsync(r => ids.Contains(r.Id)));
+        Assert.False(preview.Committed);
+        Assert.Equal((4, 0, 2), (preview.Deleted, preview.Kept, preview.BoxesDeleted));
+        Assert.Equal(BulkOutcomes.Delete, preview.Items.Single(i => i.ReceiptId == rejected.ReceiptId).Outcome);
+        Assert.All(preview.Items.Where(i => i.ReceiptId != rejected.ReceiptId), i => Assert.Equal(BulkOutcomes.Undo, i.Outcome));
+        // Phiếu sau trên cùng box được hoàn tác trước, nên phiếu nhập không còn bị chặn.
+        var order = preview.Items.Select(i => i.ReceiptId).ToList();
+        Assert.True(order.IndexOf(issue.ReceiptId!.Value) < order.IndexOf(inbound.ReceiptId!.Value));
+        Assert.True(order.IndexOf(transfer.ReceiptId!.Value) < order.IndexOf(inbound.ReceiptId!.Value));
+
+        var proof = await BulkStepUpAsync(admin, preview);
+        Assert.Contains("Xóa nhiều phiếu · 4 phiếu", Fx.Mail.Sent.Last().Body);
+        // Mã gắn với đúng tập phiếu: tập khác (bớt một phiếu) không dùng được.
+        Assert.Equal(ErrorCodes.StepUpInvalid, await CodeOf(await BulkDeleteAsync(admin, [.. ids.Take(3)], proof)));
+
+        var res = await BulkDeleteAsync(admin, ids, proof);
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var done = (await res.Content.ReadFromJsonAsync<BulkReceiptDeletionDto>(JsonOpts))!;
+        Assert.True(done.Committed);
+        Assert.Equal(4, done.Deleted);
+        Assert.Equal(ErrorCodes.StepUpExpired, await CodeOf(await BulkDeleteAsync(admin, ids, proof))); // mã chỉ dùng một lần
+
+        await using (var db = Fx.NewDb())
+        {
+            Assert.False(await db.Receipts.AnyAsync(r => ids.Contains(r.Id)));
+            Assert.Equal(0, await db.Boxes.CountAsync());
+            Assert.Equal(0, await db.StockMovements.CountAsync());
+            Assert.Equal(0, await db.IssueLineBalances.CountAsync());
+            Assert.Equal(0, await db.LocationOccupancies.SumAsync(o => o.OccupiedSlots));
+            Assert.Contains(await db.AdminAuditLogs.Select(x => x.Action + ":" + x.EntityType).ToListAsync(), x => x == "BULK_DELETE:RECEIPT");
+        }
+        var feed = (await nv.GetFromJsonAsync<ChangesResponse>($"/api/v1/warehouses/{W.Wid}/changes?since=0", JsonOpts))!;
+        Assert.Equal(ids.Order(), feed.DeletedReceiptIds.Order());
+        Assert.Equal(new[] { a.BoxId, b.BoxId }.Order(), feed.DeletedBoxIds.Order());
+    }
+
+    [Fact]
+    public async Task Deleting_a_box_undoes_the_receipts_on_it_and_keeps_those_still_blocked()
+    {
+        var admin = await AdminAsync();
+        var nv = await LoginAsync("nv1");
+        var inbound = await CommitOkAsync(nv, Inbound("LAVENDER", "LA001", 2, "T001-L1"));
+        var (a, b) = (inbound.AffectedBoxes[0], inbound.AffectedBoxes[1]);
+        var transfer = await CommitOkAsync(nv, Transfer("LAVENDER", [a], "T002-L1"));
+        var issue = await CommitOkAsync(nv, Issue("LAVENDER", [b]));
+
+        // Chỉ chọn phiếu nhập: còn phiếu sau trên box nên không phiếu nào xóa được; chưa gửi mã.
+        var sentBefore = Fx.Mail.Sent.Count;
+        Assert.Equal(ErrorCodes.NotDeletable, await CodeOf(await BulkDeleteAsync(admin, [inbound.ReceiptId!.Value], null)));
+        Assert.Equal(sentBefore, Fx.Mail.Sent.Count);
+
+        // Chọn box a = phiếu nhập (tạo a và b) + phiếu điều chuyển a. Phiếu xuất b không có trên box a nên phiếu nhập vẫn bị chặn.
+        var preview = await BulkPreviewAsync(admin, null, [a.BoxId]);
+        Assert.Equal(new[] { inbound.ReceiptId!.Value, transfer.ReceiptId!.Value }.Order(), preview.ReceiptIds.Order());
+        Assert.Equal((1, 1, 0, 1), (preview.Deleted, preview.Kept, preview.BoxesDeleted, preview.BoxesRestored));
+        var kept = preview.Items.Single(i => i.Outcome == BulkOutcomes.Keep);
+        Assert.Equal(inbound.ReceiptId, kept.ReceiptId);
+        Assert.Contains(kept.Blockers, x => x.Contains(b.BoxCode));
+        Assert.Equal(BulkOutcomes.Undo, preview.Items.Single(i => i.ReceiptId == transfer.ReceiptId).Outcome);
+        // Xóa thật nhận danh sách phiếu đã xem trước, không nhận box.
+        var withBoxes = await CallAsync(admin, HttpMethod.Post, "/api/v1/receipts/bulk-deletion", new BulkReceiptDeletionRequest(preview.ReceiptIds, [a.BoxId]));
+        Assert.Equal(ErrorCodes.ValidationFailed, await CodeOf(withBoxes));
+
+        var res = await BulkDeleteAsync(admin, preview.ReceiptIds, await BulkStepUpAsync(admin, preview));
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var done = (await res.Content.ReadFromJsonAsync<BulkReceiptDeletionDto>(JsonOpts))!;
+        Assert.Equal((1, 1), (done.Deleted, done.Kept));
+
+        await using var db = Fx.NewDb();
+        Assert.True(await db.Receipts.AnyAsync(r => r.Id == inbound.ReceiptId));
+        Assert.True(await db.Receipts.AnyAsync(r => r.Id == issue.ReceiptId));
+        Assert.False(await db.Receipts.AnyAsync(r => r.Id == transfer.ReceiptId));
+        Assert.Equal(W.Loc["T001-L1"], (await db.BoxStates.SingleAsync(s => s.BoxId == a.BoxId)).CurrentLocationId);
+        Assert.Equal(2, await db.Boxes.CountAsync());
+    }
+
     [Fact]
     public async Task Purge_clears_one_warehouse_and_asks_devices_to_reload()
     {

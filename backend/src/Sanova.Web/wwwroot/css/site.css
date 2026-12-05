@@ -286,6 +286,11 @@ table.data tr[data-href]:hover td { background: #fafafc; }
 .inner-table { border: 1px solid var(--line-2); border-radius: 12px; }
 .inner-table table.data th:first-child, .inner-table table.data td:first-child { padding-left: 14px; }
 .inner-table table.data th:last-child, .inner-table table.data td:last-child { padding-right: 14px; }
+/* Ô đánh dấu đầu dòng (chọn nhiều phiếu/box để xóa). Bấm trong ô chỉ đánh dấu, không mở trang chi tiết. */
+table.data .pick { width: 1%; padding-right: 0; }
+.pick label { display: flex; padding: 8px; margin: -8px; cursor: pointer; }
+.pick label[hidden] { display: none; }
+.pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--btn); cursor: pointer; }
 
 /* ---------- nhãn trạng thái, chip ---------- */
 .badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 980px; white-space: nowrap; font: 600 12px/1.33337 var(--font-text); letter-spacing: -0.01em; vertical-align: middle; }

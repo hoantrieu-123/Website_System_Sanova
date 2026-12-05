@@ -161,6 +161,11 @@ public sealed record BoxEffect(string BoxCode, string Effect, string Detail);
 /// <summary>Mode: REJECTED (xóa phiếu bị từ chối) hoặc UNDO (hoàn tác phiếu đã ghi nhận).</summary>
 public sealed record ReceiptDeletion(Guid ReceiptId, string Number, string Type, string Status, string Mode, bool Allowed, List<string> Blockers,
     List<BoxEffect> Boxes);
+/// <summary>Outcome: DELETE (xóa phiếu bị từ chối), UNDO (hoàn tác và xóa), KEEP (giữ lại, lý do ở Blockers).</summary>
+public sealed record BulkReceiptItem(Guid ReceiptId, string Number, string Type, string Status, string Outcome, List<string> Blockers, List<BoxEffect> Boxes);
+/// <summary>Xem trước (Committed = false) hoặc kết quả xóa nhiều phiếu. SetId: mã của tập ReceiptIds, dùng để xin mã xác nhận.</summary>
+public sealed record BulkReceiptDeletion(Guid SetId, bool Committed, List<Guid> ReceiptIds, int Deleted, int Kept, int BoxesDeleted, int BoxesRestored,
+    List<BulkReceiptItem> Items);
 
 /// <summary>Thao tác cần mã xác nhận email (khớp StepUpActions của API).</summary>
 public static class StepUpActions
@@ -170,6 +175,7 @@ public static class StepUpActions
     public const string ProductDelete = "PRODUCT_DELETE";
     public const string ShelfDelete = "SHELF_DELETE";
     public const string ReceiptDelete = "RECEIPT_DELETE";
+    public const string ReceiptBulkDelete = "RECEIPT_BULK_DELETE";
     public const string WarehouseDelete = "WAREHOUSE_DELETE";
     public const string WarehousePurge = "WAREHOUSE_PURGE";
 }

@@ -60,4 +60,53 @@ public abstract class AppController : Controller
         keep = e.Code == "STEP_UP_INVALID";
         return e.Code is "STEP_UP_INVALID" or "STEP_UP_EXPIRED" or "STEP_UP_REQUIRED" or "STEP_UP_UNAVAILABLE";
     }
+
+    // ------------------------------------------------------------------ xóa nhiều phiếu (danh sách phiếu, danh sách box)
+    /// <summary>Danh sách id từ query/form: tham số lặp lại (ô đánh dấu) hoặc nối bằng dấu phẩy (đường dẫn sau khi xin mã).</summary>
+    protected static List<Guid> Ids(string[]? values) =>
+        (values ?? []).SelectMany(v => (v ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            .Select(G).OfType<Guid>().Distinct().ToList();
+
+    /// <summary>
+    /// Đường dẫn mở hộp thoại xóa nhiều phiếu trên danh sách <paramref name="back"/> (kèm mã phiên xác nhận nếu đã xin mã).
+    /// Địa chỉ nhận mã đi trong tham số "sentTo" vì "to" là bộ lọc Đến ngày của trang phiếu. Xóa box: chỉ mang mã box, phiếu được tính lại
+    /// từ box (50 box có thể kéo theo tới 200 phiếu, quá dài cho một đường dẫn).
+    /// </summary>
+    protected static string BulkDeleteUrl(string back, IReadOnlyCollection<Guid> receiptIds, IReadOnlyCollection<Guid> boxIds,
+        string? challenge = null, string? to = null, string? exp = null) =>
+        Links.Append(back, ("delete", "bulk"), ("ids", receiptIds.Count == 0 || boxIds.Count > 0 ? null : string.Join(',', receiptIds)),
+            ("boxIds", boxIds.Count == 0 ? null : string.Join(',', boxIds)), ("challenge", challenge), ("sentTo", to), ("exp", exp));
+
+    /// <summary>
+    /// Hộp thoại xóa nhiều phiếu trên danh sách đang xem (?delete=bulk). Máy chủ chạy thử việc xóa rồi hoàn lại để báo trước chính xác phiếu nào
+    /// được xóa, box nào bị xóa/khôi phục, phiếu nào phải giữ lại. Trả về null khi không mở hộp thoại.
+    /// </summary>
+    protected async Task<BulkDeleteViewModel?> BulkDeleteDialogAsync(BulkDeleteQuery? q)
+    {
+        if (q?.Delete != "bulk") return null;
+        var receiptIds = Ids(q.Ids);
+        var boxes = Ids(q.BoxIds);
+        // "sentTo" (không phải "to"): trang phiếu đã dùng "to" cho bộ lọc Đến ngày.
+        var back = Links.With(Request, ("delete", null), ("ids", null), ("boxIds", null), ("challenge", null), ("sentTo", null), ("exp", null));
+        var error = TempData["bulkError"] as string;
+        BulkReceiptDeletion? preview = null;
+        if (receiptIds.Count == 0 && boxes.Count == 0)
+            error ??= "Chưa chọn dòng nào. Đánh dấu ô ở đầu các dòng cần xóa rồi bấm lại nút Xóa.";
+        else
+        {
+            try
+            {
+                preview = await Api.PreviewReceiptsDeletionAsync(receiptIds, boxes, Ct);
+            }
+            catch (ApiException e) when (e is not SessionLostException)
+            {
+                error ??= e.Message;
+            }
+        }
+        var verb = preview?.Items.Exists(i => i.Outcome == "UNDO") == true ? "Hoàn tác và xóa" : "Xóa";
+        var confirm = preview is null ? verb : $"{verb} {preview.Deleted} phiếu";
+        var stepUp = StepUpState("/receipts/bulk-delete/code", confirm, back, preview is null ? null : q.Challenge, q.SentTo, q.Exp,
+            canConfirm: preview is { Deleted: > 0 });
+        return new BulkDeleteViewModel(preview, stepUp, preview?.ReceiptIds ?? receiptIds, boxes, back, error);
+    }
 }

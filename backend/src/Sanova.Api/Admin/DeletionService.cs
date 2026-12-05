@@ -1,5 +1,7 @@
 using System.Data;
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
@@ -21,6 +23,43 @@ public sealed record BoxEffectDto(string BoxCode, string Effect, string Detail);
 public sealed record ReceiptDeletionDto(Guid ReceiptId, string Number, string Type, string Status, string Mode, bool Allowed,
     List<string> Blockers, List<BoxEffectDto> Boxes);
 
+/// <summary>Xóa nhiều phiếu: ReceiptIds là phiếu chọn trực tiếp; BoxIds là box chọn để xóa (máy chủ thêm mọi phiếu đã ghi nhận trên các box đó).</summary>
+public sealed record BulkReceiptDeletionRequest(List<Guid>? ReceiptIds, List<Guid>? BoxIds);
+/// <summary>Kết quả của từng phiếu khi xóa nhiều phiếu.</summary>
+public static class BulkOutcomes
+{
+    /// <summary>Phiếu bị từ chối: xóa, tồn không đổi.</summary>
+    public const string Delete = "DELETE";
+    /// <summary>Phiếu đã ghi nhận: hoàn tác rồi xóa.</summary>
+    public const string Undo = "UNDO";
+    /// <summary>Không xóa được (lý do ở Blockers); phiếu và box giữ nguyên.</summary>
+    public const string Keep = "KEEP";
+}
+
+/// <summary>Outcome: xem <see cref="BulkOutcomes"/>. Boxes: box sẽ bị xóa/khôi phục khi phiếu được xóa.</summary>
+public sealed record BulkReceiptItemDto(Guid ReceiptId, string Number, string Type, string Status, string Outcome, List<string> Blockers,
+    List<BoxEffectDto> Boxes);
+/// <summary>
+/// Kết quả xóa nhiều phiếu (Committed = false: chỉ xem trước, dữ liệu không đổi). SetId định danh đúng tập phiếu ReceiptIds để gắn mã xác nhận email.
+/// Items theo thứ tự xử lý (phiếu mới nhất trước). BoxesDeleted/BoxesRestored đếm mã box bị xóa / trở lại trạng thái trước phiếu.
+/// </summary>
+public sealed record BulkReceiptDeletionDto(Guid SetId, bool Committed, List<Guid> ReceiptIds, int Deleted, int Kept, int BoxesDeleted, int BoxesRestored,
+    List<BulkReceiptItemDto> Items);
+
+/// <summary>Tập phiếu của một lần xóa nhiều phiếu.</summary>
+public static class ReceiptSets
+{
+    /// <summary>Số phiếu tối đa mỗi lần (mỗi phiếu được kiểm tra và hoàn tác trong cùng một giao dịch).</summary>
+    public const int MaxCount = 200;
+
+    /// <summary>Định danh cố định của một tập phiếu (không phụ thuộc thứ tự): mã xác nhận email chỉ dùng được cho đúng tập này.</summary>
+    public static Guid IdOf(IEnumerable<Guid> receiptIds)
+    {
+        var text = string.Join(',', receiptIds.Distinct().Order().Select(id => id.ToString("N")));
+        return new Guid(SHA256.HashData(Encoding.ASCII.GetBytes("sanova-receipt-set:" + text)).AsSpan(0, 16));
+    }
+}
+
 /// <summary>
 /// Xóa dữ liệu theo quyết định của chủ hệ thống (2026-12-01). Mọi thao tác cần mã xác nhận email (StepUpService) và ghi nhật ký quản trị.
 /// - Sản phẩm, kho: chỉ xóa khi chưa từng có box hay phiếu. Đã dùng thì vẫn có "Ngưng dùng".
@@ -32,6 +71,9 @@ public sealed record ReceiptDeletionDto(Guid ReceiptId, string Number, string Ty
 /// </summary>
 public sealed class DeletionService(SanovaDbContext db, TimeProvider clock)
 {
+    private const string EffectDelete = "DELETE";
+    private const string EffectRestore = "RESTORE";
+
     // ------------------------------------------------------------------ sản phẩm
     public async Task<ProductUsageDto> ProductUsageAsync(Guid id, CancellationToken ct)
     {
@@ -201,7 +243,113 @@ public sealed class DeletionService(SanovaDbContext db, TimeProvider clock)
         var plan = await PlanAsync(r, ct);
         if (!plan.Allowed)
             throw ApiException.Conflict(ErrorCodes.NotDeletable, string.Join(" ", plan.Blockers), new { blockers = plan.Blockers });
-        var now = clock.GetUtcNow();
+        await RemoveAsync(user, r, plan, seq, clock.GetUtcNow(), ct);
+        await tx.CommitAsync(ct);
+    }
+
+    /// <summary>
+    /// Xóa nhiều phiếu trong một giao dịch, theo đúng quy tắc của xóa từng phiếu. Phiếu mới nhất xử lý trước, nên phiếu sau trên cùng box được
+    /// hoàn tác trước và phiếu trước nó không còn bị chặn. Phiếu vẫn bị chặn thì giữ lại kèm lý do; phiếu khác vẫn được xóa.
+    /// commit = false: chạy thử rồi hoàn lại toàn bộ (xem trước chính xác, kể cả chỗ chứa thay đổi giữa các phiếu).
+    /// </summary>
+    public async Task<BulkReceiptDeletionDto> DeleteManyAsync(UserContext user, IReadOnlyCollection<Guid> receiptIds, IReadOnlyCollection<Guid> boxIds,
+        bool commit, CancellationToken ct)
+    {
+        var ids = (await ResolveAsync(receiptIds, boxIds, ct)).ToArray();
+        if (ids.Length == 0)
+            throw ApiException.Validation(boxIds.Count > 0 ? "Các box đã chọn chưa có phiếu nào đã ghi nhận." : "Chưa chọn phiếu nào để xóa.");
+        if (ids.Length > ReceiptSets.MaxCount)
+            throw ApiException.Validation($"Mỗi lần xóa tối đa {ReceiptSets.MaxCount} phiếu (đang có {ids.Length}). Chọn bớt rồi thử lại.");
+
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+        try
+        {
+            // Khóa phiếu theo thứ tự id: hai lần xóa nhiều chạy cùng lúc không khóa chéo nhau.
+            var receipts = await db.Receipts.FromSqlInterpolated($"SELECT * FROM receipts WHERE id = ANY({ids}) ORDER BY id FOR UPDATE").ToListAsync(ct);
+            if (receipts.Count < ids.Length)
+                throw ApiException.NotFound($"{ids.Length - receipts.Count} phiếu đã chọn không còn trên máy chủ (có thể vừa bị xóa). Tải lại danh sách rồi chọn lại.");
+            if (receipts.Any(r => !user.CanManage(r.WarehouseId))) throw ApiException.Forbidden();
+            // Khóa bộ đếm từng kho tới hết giao dịch: không phiếu mới nào được ghi nhận chen vào giữa lúc kiểm tra và hoàn tác.
+            var seqs = new Dictionary<Guid, long>();
+            foreach (var wid in receipts.Select(r => r.WarehouseId).Distinct().Order()) seqs[wid] = await NextSeqAsync(wid, ct);
+
+            var (done, kept) = await RemoveNewestFirstAsync(user, receipts, seqs, clock.GetUtcNow(), ct);
+            var effects = done.SelectMany(i => i.Boxes).ToList();
+            var deletedBoxes = effects.Where(b => b.Effect == EffectDelete).Select(b => b.BoxCode).ToHashSet();
+            var restoredBoxes = effects.Where(b => b.Effect == EffectRestore && !deletedBoxes.Contains(b.BoxCode)).Select(b => b.BoxCode).ToHashSet();
+            var setId = ReceiptSets.IdOf(ids);
+            if (commit && done.Count > 0)
+            {
+                var warehouses = receipts.Select(r => r.WarehouseId).Distinct().ToList();
+                Audit(user, "BULK_DELETE", "RECEIPT", setId.ToString(), $"{done.Count} phiếu", warehouses.Count == 1 ? warehouses[0] : null,
+                    new { deleted = done.Select(i => i.Number).ToList(), kept = kept.Select(i => i.Number).ToList(),
+                          boxesDeleted = deletedBoxes.Count, boxesRestored = restoredBoxes.Count });
+                await db.SaveChangesAsync(ct);
+            }
+            if (commit) await tx.CommitAsync(ct);
+            else await tx.RollbackAsync(ct);
+            return new BulkReceiptDeletionDto(setId, commit, [.. ids], done.Count, kept.Count, deletedBoxes.Count, restoredBoxes.Count, [.. done, .. kept]);
+        }
+        finally
+        {
+            // Chạy thử (hoặc lỗi giữa chừng): bỏ mọi thực thể đang theo dõi, chúng không còn khớp với cơ sở dữ liệu.
+            if (!commit) db.ChangeTracker.Clear();
+        }
+    }
+
+    /// <summary>
+    /// Xóa lần lượt, phiếu mới nhất trước. Lượt sau xét lại các phiếu còn bị chặn nếu lượt trước có phiếu được xóa
+    /// (phiếu chặn nó có thể vừa bị xóa). Trả về phiếu đã xóa theo thứ tự xử lý và phiếu giữ lại kèm lý do mới nhất.
+    /// </summary>
+    private async Task<(List<BulkReceiptItemDto> Done, List<BulkReceiptItemDto> Kept)> RemoveNewestFirstAsync(UserContext user, List<Receipt> receipts,
+        Dictionary<Guid, long> seqs, DateTimeOffset now, CancellationToken ct)
+    {
+        var done = new List<BulkReceiptItemDto>();
+        var kept = new Dictionary<Guid, BulkReceiptItemDto>();
+        var pending = receipts.OrderByDescending(r => r.ChangeSeq).ThenByDescending(r => r.ServerReceivedAt).ToList();
+        var progress = true;
+        while (progress && pending.Count > 0)
+        {
+            progress = false;
+            foreach (var r in pending.ToList())
+            {
+                var plan = await PlanAsync(r, ct);
+                if (!plan.Allowed)
+                {
+                    kept[r.Id] = new BulkReceiptItemDto(r.Id, plan.Number, r.Type, r.Status, BulkOutcomes.Keep, plan.Blockers, plan.Boxes);
+                    continue;
+                }
+                await RemoveAsync(user, r, plan, seqs[r.WarehouseId], now, ct);
+                done.Add(new BulkReceiptItemDto(r.Id, plan.Number, r.Type, r.Status,
+                    plan.Mode == "UNDO" ? BulkOutcomes.Undo : BulkOutcomes.Delete, [], plan.Boxes));
+                kept.Remove(r.Id);
+                pending.Remove(r);
+                progress = true;
+            }
+        }
+        return (done, [.. pending.Select(r => kept[r.Id])]);
+    }
+
+    /// <summary>Phiếu chọn trực tiếp + mọi phiếu có chuyển động trên các box đã chọn (xóa box = hoàn tác các phiếu đã ghi nhận trên box).</summary>
+    private async Task<List<Guid>> ResolveAsync(IReadOnlyCollection<Guid> receiptIds, IReadOnlyCollection<Guid> boxIds, CancellationToken ct)
+    {
+        var ids = new HashSet<Guid>(receiptIds);
+        if (boxIds.Count > 0)
+        {
+            var boxes = boxIds.Distinct().ToArray();
+            if (boxes.Length > ReceiptSets.MaxCount)
+                throw ApiException.Validation($"Mỗi lần xóa tối đa {ReceiptSets.MaxCount} box (đang chọn {boxes.Length}).");
+            var found = await db.Boxes.CountAsync(b => boxes.Contains(b.Id), ct);
+            if (found < boxes.Length)
+                throw ApiException.NotFound($"{boxes.Length - found} box đã chọn không còn trên máy chủ (có thể vừa bị xóa). Tải lại danh sách rồi chọn lại.");
+            ids.UnionWith(await db.StockMovements.AsNoTracking().Where(m => boxes.Contains(m.BoxId)).Select(m => m.ReceiptId).Distinct().ToListAsync(ct));
+        }
+        return [.. ids.Order()];
+    }
+
+    /// <summary>Xóa phiếu đã khóa và đã kiểm tra (Allowed): hoàn tác nếu đã ghi nhận, báo thiết bị qua tombstone, ghi nhật ký quản trị.</summary>
+    private async Task RemoveAsync(UserContext user, Receipt r, ReceiptDeletionDto plan, long seq, DateTimeOffset now, CancellationToken ct)
+    {
         var deletedBoxes = r.Status == ReceiptStatuses.Synced ? await UndoAsync(r, seq, now, ct) : [];
 
         var eventIds = await db.ReceiptEvents.Where(e => e.ReceiptId == r.Id).Select(e => e.Id).ToListAsync(ct);
@@ -214,7 +362,6 @@ public sealed class DeletionService(SanovaDbContext db, TimeProvider clock)
         Audit(user, r.Status == ReceiptStatuses.Synced ? "UNDO" : "DELETE", "RECEIPT", r.Id.ToString(), plan.Number, r.WarehouseId,
             new { r.Type, r.Status, r.TotalPcs, boxes = plan.Boxes.Select(b => new { b.BoxCode, b.Effect }).ToList() });
         await db.SaveChangesAsync(ct);
-        await tx.CommitAsync(ct);
     }
 
     /// <summary>Đưa box, chỗ chứa, số đã giao/hoàn về trạng thái trước phiếu; trả về box do phiếu tạo (đã xóa).</summary>
@@ -373,10 +520,10 @@ public sealed class DeletionService(SanovaDbContext db, TimeProvider clock)
     {
         var pcs = l.ActualPcs.ToString("N0", CultureInfo.GetCultureInfo("vi-VN"));
         if (l.BoxId is { } id && created.Contains(id))
-            return new BoxEffectDto(l.BoxCode, "DELETE", type == ReceiptTypes.Inbound
+            return new BoxEffectDto(l.BoxCode, EffectDelete, type == ReceiptTypes.Inbound
                 ? $"Xóa box (phiếu này tạo), trả chỗ ở {l.DestinationLocationCode}"
                 : $"Xóa thùng mới (phiếu này tạo), trả chỗ ở {l.DestinationLocationCode}");
-        return new BoxEffectDto(l.BoxCode, "RESTORE", type switch
+        return new BoxEffectDto(l.BoxCode, EffectRestore, type switch
         {
             ReceiptTypes.Issue => $"Trở lại {l.SourceLocationCode} với {pcs} PCS",
             ReceiptTypes.Transfer => $"Về lại {l.SourceLocationCode}, rời {l.DestinationLocationCode}",

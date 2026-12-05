@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Sanova.Api.Admin;
 using Sanova.Api.Common;
 using Sanova.Api.Data;
 using Sanova.Api.Identity;
@@ -92,6 +93,8 @@ public static class StepUpActions
     public const string ProductDelete = "PRODUCT_DELETE";
     public const string ShelfDelete = "SHELF_DELETE";
     public const string ReceiptDelete = "RECEIPT_DELETE";
+    /// <summary>Xóa nhiều phiếu một lần: đối tượng là mã của đúng tập phiếu (ReceiptSets.IdOf), danh sách phiếu gửi kèm TargetIds.</summary>
+    public const string ReceiptBulkDelete = "RECEIPT_BULK_DELETE";
     public const string WarehouseDelete = "WAREHOUSE_DELETE";
     public const string WarehousePurge = "WAREHOUSE_PURGE";
 
@@ -102,13 +105,15 @@ public static class StepUpActions
         ProductDelete => "Xóa sản phẩm",
         ShelfDelete => "Xóa kệ",
         ReceiptDelete => "Xóa phiếu",
+        ReceiptBulkDelete => "Xóa nhiều phiếu",
         WarehouseDelete => "Xóa kho",
         WarehousePurge => "Dọn sạch dữ liệu kho",
         _ => action,
     };
 }
 
-public sealed record StepUpRequest(string Action, string TargetId);
+/// <summary>TargetIds: chỉ dùng cho RECEIPT_BULK_DELETE (danh sách phiếu; TargetId phải là ReceiptSets.IdOf của danh sách).</summary>
+public sealed record StepUpRequest(string Action, string TargetId, List<Guid>? TargetIds = null);
 public sealed record StepUpChallengeDto(Guid ChallengeId, DateTimeOffset ExpiresAt, string SentTo, int CodeLength);
 
 /// <summary>
@@ -125,7 +130,7 @@ public sealed class StepUpService(SanovaDbContext db, IEmailSender email, IOptio
     public async Task<StepUpChallengeDto> RequestAsync(UserContext user, StepUpRequest req, CancellationToken ct)
     {
         var o = options.Value;
-        var label = await AuthorizeAsync(user, req.Action, req.TargetId, ct);
+        var label = await AuthorizeAsync(user, req, ct);
         if (string.IsNullOrWhiteSpace(o.Recipient) || !email.Configured)
             throw new ApiException(StatusCodes.Status503ServiceUnavailable, ErrorCodes.StepUpUnavailable,
                 "Máy chủ chưa cấu hình gửi email nên chưa gửi được mã xác nhận (docs/runbook-email-ses.md).");
@@ -217,10 +222,10 @@ public sealed class StepUpService(SanovaDbContext db, IEmailSender email, IOptio
     }
 
     /// <summary>Quyền xin mã giống quyền làm thao tác; trả về tên đối tượng để ghi vào email và nhật ký.</summary>
-    private async Task<string> AuthorizeAsync(UserContext user, string action, string targetId, CancellationToken ct)
+    private async Task<string> AuthorizeAsync(UserContext user, StepUpRequest req, CancellationToken ct)
     {
-        if (!Guid.TryParse(targetId, out var id)) throw ApiException.Validation("Đối tượng không hợp lệ.");
-        switch (action)
+        if (!Guid.TryParse(req.TargetId, out var id)) throw ApiException.Validation("Đối tượng không hợp lệ.");
+        switch (req.Action)
         {
             case StepUpActions.UserPassword or StepUpActions.UserLock:
                 RequireAdmin(user);
@@ -245,9 +250,29 @@ public sealed class StepUpService(SanovaDbContext db, IEmailSender email, IOptio
                               ?? throw ApiException.NotFound("Không tìm thấy phiếu.");
                 if (!user.CanManage(receipt.WarehouseId)) throw ApiException.Forbidden();
                 return "Phiếu " + receipt.Number;
+            case StepUpActions.ReceiptBulkDelete:
+                return await ReceiptSetLabelAsync(user, id, req.TargetIds, ct);
             default:
                 throw ApiException.Validation("Thao tác không cần hoặc không hỗ trợ mã xác nhận.");
         }
+    }
+
+    /// <summary>Tập phiếu của lần xóa nhiều phiếu: đúng mã tập, phiếu còn trên máy chủ, người xin mã quản lý được mọi kho của chúng.</summary>
+    private async Task<string> ReceiptSetLabelAsync(UserContext user, Guid setId, List<Guid>? targetIds, CancellationToken ct)
+    {
+        var set = (targetIds ?? []).Distinct().ToList();
+        if (set.Count == 0 || set.Count > ReceiptSets.MaxCount)
+            throw ApiException.Validation($"Chọn từ 1 đến {ReceiptSets.MaxCount} phiếu để xóa.");
+        if (ReceiptSets.IdOf(set) != setId)
+            throw ApiException.Validation("Danh sách phiếu không khớp với hộp thoại xóa. Mở lại hộp thoại rồi xin mã mới.");
+        var found = await db.Receipts.AsNoTracking().Where(r => set.Contains(r.Id))
+            .Select(r => new { Number = r.ServerDisplayNumber ?? r.LocalDisplayNumber, r.WarehouseId }).ToListAsync(ct);
+        if (found.Count < set.Count)
+            throw ApiException.NotFound("Có phiếu đã chọn không còn trên máy chủ (có thể vừa bị xóa). Tải lại danh sách rồi chọn lại.");
+        if (found.Exists(r => !user.CanManage(r.WarehouseId))) throw ApiException.Forbidden();
+        var shown = found.Select(r => r.Number).Order(StringComparer.Ordinal).Take(5).ToList();
+        var more = set.Count - shown.Count;
+        return $"{set.Count} phiếu: {string.Join(", ", shown)}" + (more > 0 ? $" và {more} phiếu khác" : "");
     }
 
     private static void RequireAdmin(UserContext user)

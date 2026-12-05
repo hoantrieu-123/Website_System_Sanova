@@ -1,0 +1,110 @@
+@model BulkDeleteViewModel
+@*
+    Hộp thoại xóa nhiều phiếu: mở từ danh sách phiếu, hoặc từ danh sách box (xóa box = hoàn tác các phiếu đã ghi nhận trên box).
+    Máy chủ đã chạy thử việc xóa nên bảng cho biết chính xác phiếu nào bị xóa hay hoàn tác, box nào bị xóa hay khôi phục, phiếu nào phải giữ lại
+    và vì sao. Một mã xác nhận email dùng cho cả tập phiếu đã xem trước.
+*@
+@functions {
+    private const int CodesShown = 6;
+
+    private static string Codes(List<string> codes) => codes.Count <= CodesShown
+        ? string.Join(", ", codes)
+        : $"{string.Join(", ", codes.Take(CodesShown))} và {codes.Count - CodesShown} box khác";
+
+    private static string Summary(BulkReceiptDeletion p)
+    {
+        var parts = new List<string> { $"xóa {p.Deleted} phiếu" };
+        if (p.BoxesDeleted > 0) parts.Add($"xóa {p.BoxesDeleted} box");
+        if (p.BoxesRestored > 0) parts.Add($"khôi phục {p.BoxesRestored} box");
+        var text = parts.Count == 1 ? parts[0] : $"{string.Join(", ", parts.Take(parts.Count - 1))} và {parts[^1]}";
+        return $"Sẽ {text}.";
+    }
+}
+@{
+    var p = Model.Preview;
+    var title = Model.ForBoxes ? $"Xóa {Model.BoxIds.Count} box đã chọn?" : $"Xóa {Model.ReceiptIds.Count} phiếu đã chọn?";
+    var intro = Model.ForBoxes
+        ? "Box chỉ xóa được bằng cách hoàn tác các phiếu đã ghi nhận trên box. Máy chủ hoàn tác từ phiếu mới nhất trở về trước: hoàn tác phiếu nhập "
+          + "thì mọi box do phiếu đó tạo bị xóa, kể cả box không được chọn; phiếu khác đưa box về như trước phiếu."
+        : "Máy chủ xử lý từ phiếu mới nhất trở về trước. Phiếu bị từ chối chưa làm đổi tồn nên chỉ bị xóa; phiếu đã ghi nhận được hoàn tác: "
+          + "tồn, vị trí và chỗ chứa trở lại như trước phiếu, box do phiếu tạo bị xóa.";
+}
+<div class="modal-backdrop">
+    <form class="modal wide" method="post" asp-antiforgery="true" action="/receipts/bulk-delete" role="dialog" aria-modal="true" aria-labelledby="bdt">
+        <input type="hidden" name="ids" value="@string.Join(',', Model.ReceiptIds)">
+        <input type="hidden" name="boxIds" value="@string.Join(',', Model.BoxIds)">
+        <input type="hidden" name="set" value="@p?.SetId">
+        <input type="hidden" name="back" value="@Model.BackUrl">
+        <div class="modal-head">
+            <h2 class="t-subhead" id="bdt">@title</h2>
+            <p class="t-small">@intro Điện thoại gỡ các phiếu và box này ở lần đồng bộ kế tiếp.</p>
+        </div>
+        @if (p is not null)
+        {
+            if (p.Deleted == 0)
+            {
+                <div class="callout warn t-small">@Icons.Svg("alert", 18)<div class="grow">Không phiếu nào trong danh sách xóa được. Lý do ở từng dòng bên dưới.</div></div>
+            }
+            else
+            {
+                <div class="callout t-small">
+                    @Icons.Svg("info", 18)
+                    <div class="grow">
+                        @if (Model.ForBoxes) { <text>Các box đã chọn có trên @p.Items.Count phiếu. </text> }
+                        @Summary(p)
+                        @if (p.Kept > 0) { <text> Giữ lại @p.Kept phiếu không xóa được (lý do ở từng dòng).</text> }
+                    </div>
+                </div>
+            }
+            <div class="table-wrap inner-table">
+                <table class="data t-small">
+                    <thead><tr><th>Phiếu</th><th>Kết quả</th><th>Box bị ảnh hưởng hoặc lý do giữ lại</th></tr></thead>
+                    <tbody>
+                        @foreach (var i in p.Items)
+                        {
+                            var deleted = i.Boxes.Where(b => b.Effect == "DELETE").Select(b => b.BoxCode).ToList();
+                            var restored = i.Boxes.Where(b => b.Effect != "DELETE").Select(b => b.BoxCode).ToList();
+                            <tr>
+                                <td><span class="strong nowrap">@i.Number</span><span class="sub">@Fmt.ReceiptType(i.Type)</span></td>
+                                <td>
+                                    @switch (i.Outcome)
+                                    {
+                                        case "UNDO":
+                                            <span class="badge err">Hoàn tác và xóa</span>
+                                            break;
+                                        case "DELETE":
+                                            <span class="badge err">Xóa phiếu</span>
+                                            break;
+                                        default:
+                                            <span class="badge mute">Giữ lại</span>
+                                            break;
+                                    }
+                                </td>
+                                <td>
+                                    @if (i.Outcome == "KEEP")
+                                    {
+                                        <ul class="plain-list">@foreach (var b in i.Blockers) { <li>@b</li> }</ul>
+                                    }
+                                    else if (deleted.Count + restored.Count == 0)
+                                    {
+                                        <span class="sub">@(i.Status == "REJECTED" ? "Phiếu bị từ chối, không đổi tồn" : "Không đổi box nào")</span>
+                                    }
+                                    else
+                                    {
+                                        if (deleted.Count > 0) { <div>Xóa @deleted.Count box: <span class="mono">@Codes(deleted)</span></div> }
+                                        if (restored.Count > 0) { <div>Khôi phục @restored.Count box: <span class="mono">@Codes(restored)</span></div> }
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        @if (Model.Error is not null)
+        {
+            <div class="callout err t-small" role="alert">@Icons.Svg("alert", 18)<div class="grow">@Model.Error</div></div>
+        }
+        <partial name="_StepUp" model="Model.StepUp" />
+    </form>
+</div>

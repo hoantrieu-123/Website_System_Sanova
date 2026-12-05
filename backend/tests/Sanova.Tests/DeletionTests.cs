@@ -276,7 +276,8 @@ public sealed class DeletionTests(ApiFixture fx) : ApiTestBase(fx)
         var done = (await res.Content.ReadFromJsonAsync<BulkReceiptDeletionDto>(JsonOpts))!;
         Assert.True(done.Committed);
         Assert.Equal(4, done.Deleted);
-        Assert.Equal(ErrorCodes.StepUpExpired, await CodeOf(await BulkDeleteAsync(admin, ids, proof))); // mã chỉ dùng một lần
+        // Gửi lại sau khi đã xóa: máy chủ báo phiếu không còn (xem trước chạy trước bước kiểm tra mã).
+        Assert.Equal(ErrorCodes.NotFound, await CodeOf(await BulkDeleteAsync(admin, ids, proof)));
 
         await using (var db = Fx.NewDb())
         {

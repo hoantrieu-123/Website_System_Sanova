@@ -14,7 +14,7 @@ Sơ đồ UML ở mức cơ bản. Bản vector và mã dựng nằm trong [comp
 | Trình duyệt web | Chrome, Edge… | TL và quản trị dùng web quản trị | Caddy: HTTPS, cookie đăng nhập |
 | Caddy | Caddy 2 | HTTPS (Let's Encrypt), một tên miền cho cả web và API | `/api/*`, `/health/*`, `/openapi/*` → API; đường dẫn khác → Web |
 | Web quản trị | ASP.NET Core MVC, Razor (`Sanova.Web`) | Trang quản trị dựng sẵn trên máy chủ | API nội bộ `http://api:8080`, dùng token của người đang đăng nhập |
-| API nghiệp vụ | ASP.NET Core, .NET 10 (`Sanova.Api`) + `Sanova.Core` | Nguồn sự thật: xác thực, commit phiếu, change feed, danh mục, báo cáo, đối soát, thông báo, quản trị, nhập dữ liệu | PostgreSQL (EF Core, Npgsql). Amazon SES (SMTP 587): mã xác nhận 6 số |
+| API nghiệp vụ | ASP.NET Core, .NET 10 (`Sanova.Api`) + `Sanova.Core` | Nguồn sự thật: xác thực, commit phiếu, change feed, danh mục, báo cáo, kiểm kê, thông báo, quản trị, nhập dữ liệu | PostgreSQL (EF Core, Npgsql). Amazon SES (SMTP 587): mã xác nhận 6 số |
 | PostgreSQL 17 | Docker volume | Toàn bộ dữ liệu: 31 bảng (mục 5, 6) | — |
 | migrate / CLI | Cùng image với API | Migration, seed, import Excel/CSV, tạo tài khoản | PostgreSQL |
 | Tác vụ vận hành | systemd timer, cron trên máy chủ | Tự triển khai bản mới, sao lưu hằng ngày, cập nhật DNS | GHCR, Amazon S3, DuckDNS |
@@ -65,7 +65,7 @@ Thứ tự khóa cố định (`issue_lines → box_states → location_occupanc
 | Phiếu cục bộ | `receipts` (phân vùng `ownerAccountId`), `receipt_lines`, `inbound_groups`, `local_events` | Người dùng khác đăng nhập trên cùng máy không thấy. |
 | Gửi | `outbox`, `sync_batches`, `sync_batch_items` | Payload bất biến sau lần gửi đầu, có hash. |
 | Thông báo | `notifications`, `pending_reads` | Đánh dấu đã đọc khi offline được xếp hàng. |
-| Cache chỉ đọc | `kv_cache` | Báo cáo, đối soát, chi tiết box, nhãn — luôn kèm mốc thời gian tải. |
+| Cache chỉ đọc | `kv_cache` | Báo cáo, kiểm kê, chi tiết box, nhãn — luôn kèm mốc thời gian tải. |
 
 ## 5. Mô hình dữ liệu máy chủ (ERD rút gọn)
 
@@ -117,12 +117,12 @@ Tên cột theo snake_case (EFCore.NamingConventions). Bảng và cột đầy �
 | `receipt_events`, `notification_reads` | Diễn biến phiếu / thông báo | Phạm vi xem: NV thấy phiếu của mình, TL thấy cả kho. |
 | `warehouse_change_counters`, `receipt_number_counters` | Bộ đếm | `change_seq` theo kho; số phiếu theo loại + năm. |
 | `catalog_audit_logs` | Nhật ký sửa kệ/tầng | Ai, khi nào, giá trị cũ/mới. |
-| `reconciliation_runs`, `reconciliation_items` | Đối soát chỉ đọc | `watermark` = change_seq lúc chạy; lưu ghi chú bị chặn nếu có chuyển động mới trong phạm vi (`SNAPSHOT_CHANGED`). |
+| `reconciliation_runs`, `reconciliation_items` | Kiểm kê chỉ đọc | `watermark` = change_seq lúc chạy; lưu ghi chú bị chặn nếu có chuyển động mới trong phạm vi (`SNAPSHOT_CHANGED`). |
 | `import_batches`, `import_rows` | Dry-run/stage/commit dữ liệu Excel/CSV | Checksum file nguồn; không bao giờ sửa file gốc. |
 
 ## 7. Bất biến được kiểm thử
 
-* Tổng `stock_movements.delta_pcs` của một box = `box_states.on_shelf_pcs` (đối soát `BOX_BALANCE`).
+* Tổng `stock_movements.delta_pcs` của một box = `box_states.on_shelf_pcs` (kiểm kê `BOX_BALANCE`).
 * `location_occupancy.occupied_slots` = số box ON_SHELF tại vị trí, và ≤ `capacity_slots` sau mỗi commit.
 * Gửi lại cùng operationId không tạo chuyển động mới. Payload khác → 409.
 * Hoàn hàng không vượt `issued_pcs − returned_pcs`. Nguyên box chỉ khi hoàn đủ về thùng gốc.

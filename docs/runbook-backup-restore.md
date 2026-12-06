@@ -46,7 +46,7 @@ Nên diễn tập ít nhất mỗi tháng. Kết quả lần diễn tập trong 
 5. Sau khi API chạy lại:
    * Change feed của điện thoại có cursor lớn hơn máy chủ, nên máy chủ trả `reset=true`. App tự xóa cache đã xác nhận và tải lại; người dùng không phải làm gì.
    * **Phiếu đã SYNCED trên điện thoại nhưng commit sau thời điểm sao lưu sẽ không còn trên máy chủ.** App không tự gửi lại phiếu đã SYNCED. TL lấy danh sách phiếu trong khoảng thời gian bị mất từ lịch sử trên từng máy, đối chiếu thực tế rồi lập phiếu mới.
-   * Chạy đối soát cho các ngày bị ảnh hưởng.
+   * Chạy kiểm kê cho các ngày bị ảnh hưởng.
 
 ## 4. Mục tiêu RPO/RTO
 

@@ -203,7 +203,7 @@ public static class Fmt
         "BOX_BALANCE" => "Số dư box",
         "RECEIPT_MOVEMENTS" => "Chuyển động theo phiếu",
         "LOCATION_OCCUPANCY" => "Chỗ chứa vị trí",
-        "SCOPE" => "Phạm vi đối soát",
+        "SCOPE" => "Phạm vi kiểm kê",
         _ => k,
     };
 

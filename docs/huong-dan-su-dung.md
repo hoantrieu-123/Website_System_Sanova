@@ -74,7 +74,7 @@ Mục 3–7 dành cho nhân viên kho. Mặc định trưởng nhóm không lậ
 * **Kệ và tầng** (cần mạng): thêm/sửa kệ, thêm tầng, đặt *sức chứa (số box)* và *sản phẩm được phép*. Không giảm được sức chứa xuống dưới số box đang có, và không ngưng sử dụng kệ còn hàng.
 * **Nhãn vị trí**: mở tầng, bấm biểu tượng QR, rồi **Chia sẻ / In nhãn** để gửi ảnh nhãn sang ứng dụng in.
 * **Báo cáo tồn kệ**: chọn khoảng ngày và sản phẩm. *Chưa đủ dữ liệu* nghĩa là khoảng ngày nằm trước ngày bắt đầu sổ; số này không phải 0. Bấm một dòng để xem các phiếu nguồn.
-* **Đối soát**: chọn phạm vi, rồi **Chạy đối soát**. Mở các mục *Lệch* hoặc *Thiếu dữ liệu* để ghi nguyên nhân và hướng xử lý. Việc lưu chỉ ghi chú, **không sửa tồn**. Muốn sửa tồn phải lập phiếu.
+* **Kiểm kê**: chọn phạm vi, rồi **Tải dữ liệu kiểm kê**. Mở các mục *Lệch* hoặc *Thiếu dữ liệu* để ghi nguyên nhân và hướng xử lý. Việc lưu chỉ ghi chú, **không sửa tồn**. Muốn sửa tồn phải lập phiếu.
 * **Phiếu bị từ chối**: danh sách phiếu máy chủ đã từ chối mà chưa có bản thay thế. Nhắc người lập xử lý.
 
 ## 10. Khi gặp sự cố

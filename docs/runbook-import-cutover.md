@@ -89,14 +89,14 @@ docker compose run --rm --no-deps -v "$PWD/cutover:/data:ro" api import-opening 
 ## 4. Kiểm tra sau nạp
 
 1. TL đăng nhập app, vào **Báo cáo tồn kệ** cho ngày mốc. Tồn cuối phải bằng tổng PCS đã đếm.
-2. **Đối soát** ngày mốc: kết quả phải là 0 lệch.
+2. **Kiểm kê** ngày mốc: kết quả phải là 0 lệch.
 3. Đi kiểm ngẫu nhiên vài vị trí: tra cứu trên app phải khớp box thực tế.
 
 ## 5. Đi vào vận hành
 
 * Nhân viên đăng nhập lần đầu khi có mạng và đặt PIN ngoại tuyến.
 * Ngừng ghi tồn kệ trên Excel từ ngày mốc. Excel cũ chỉ giữ để tra cứu.
-* Tuần đầu: cuối mỗi ngày đồng bộ hết phiếu trên mọi máy, rồi TL chạy đối soát.
+* Tuần đầu: cuối mỗi ngày đồng bộ hết phiếu trên mọi máy, rồi TL chạy kiểm kê.
 
 ## 6. Quay lui
 

@@ -196,7 +196,7 @@ public sealed class ReconciliationService(SanovaDbContext db, TimeProvider clock
                   ?? throw ApiException.NotFound();
         if (!user.IsTeamLeader(run.WarehouseId)) throw ApiException.Forbidden();
         if (run.Version != req.Version)
-            throw ApiException.Conflict(ErrorCodes.VersionConflict, "Kết quả đối soát vừa được lưu bởi người khác. Tải lại để xem.");
+            throw ApiException.Conflict(ErrorCodes.VersionConflict, "Kết quả kiểm kê vừa được lưu bởi người khác. Tải lại để xem.");
 
         var changes = db.StockMovements.AsNoTracking().Where(m => m.WarehouseId == run.WarehouseId && m.ChangeSeq > run.Watermark);
         if (run.ProductId is { } pid) changes = changes.Where(m => m.ProductId == pid);
@@ -206,7 +206,7 @@ public sealed class ReconciliationService(SanovaDbContext db, TimeProvider clock
         {
             var numbers = await db.Receipts.AsNoTracking().Where(r => changed.Contains(r.Id)).Select(r => r.ServerDisplayNumber ?? r.LocalDisplayNumber)
                 .Take(10).ToListAsync(ct);
-            throw ApiException.Conflict(ErrorCodes.SnapshotChanged, "Có dữ liệu mới trong phạm vi đối soát. Tải lại phần liên quan trước khi lưu.",
+            throw ApiException.Conflict(ErrorCodes.SnapshotChanged, "Có dữ liệu mới trong phạm vi kiểm kê. Tải lại phần liên quan trước khi lưu.",
                 new { newReceipts = numbers, count = changed.Count, watermark = run.Watermark });
         }
 

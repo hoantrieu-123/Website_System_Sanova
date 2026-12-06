@@ -19,8 +19,8 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
 
 | Vai trò | Dùng web | Phạm vi |
 |---|---|---|
-| Quản trị hệ thống (`users.is_admin`) | Có, mọi màn hình | Quản lý sản phẩm, tài khoản, quyền và nhật ký. Ở **mọi kho đang hoạt động** được xem như `TEAM_LEADER`: xem phiếu, tồn, báo cáo, đối soát, quản lý kệ. **Không tạo được phiếu kho**, vì không có quyền `EMPLOYEE`. |
-| Team Leader | Có, trừ Sản phẩm, Tài khoản, Nhật ký | Chỉ các kho được cấp vai trò `TEAM_LEADER`. Có đủ quyền như trên Android: xem mọi phiếu của kho, báo cáo, đối soát, quản lý kệ. |
+| Quản trị hệ thống (`users.is_admin`) | Có, mọi màn hình | Quản lý sản phẩm, tài khoản, quyền và nhật ký. Ở **mọi kho đang hoạt động** được xem như `TEAM_LEADER`: xem phiếu, tồn, báo cáo, kiểm kê, quản lý kệ. **Không tạo được phiếu kho**, vì không có quyền `EMPLOYEE`. |
+| Team Leader | Có, trừ Sản phẩm, Tài khoản, Nhật ký | Chỉ các kho được cấp vai trò `TEAM_LEADER`. Có đủ quyền như trên Android: xem mọi phiếu của kho, báo cáo, kiểm kê, quản lý kệ. |
 | Nhân viên kho | Không. Đăng nhập web sẽ thấy thông báo "chưa được cấp quyền dùng web quản trị" | Quyền trên Android giữ nguyên: chỉ thấy phiếu của mình. |
 
 - Máy chủ kiểm tra quyền ở **mọi request**. Việc web ẩn menu chỉ để giao diện gọn hơn, không phải lớp bảo vệ.
@@ -48,7 +48,7 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
 | W08 | Lô hàng và box (`/boxes`, `/boxes/{id}`) | `GET /warehouses/{wid}/boxes`, `GET /boxes/{id}`; xóa box đã chọn: `POST /receipts/bulk-deletion/preview {boxIds}`, `POST /step-up`, `POST /receipts/bulk-deletion` | TL hoặc quản trị (NV chỉ trên Android) | Có lịch sử theo phiếu. Vị trí lúc giao dịch tách khỏi vị trí hiện tại. Ô đánh dấu đầu dòng để xóa nhiều box (mục 3) |
 | W09 | Phiếu kho (`/receipts`) | `GET /warehouses/{wid}/receipts`; xóa phiếu đã chọn: `POST /receipts/bulk-deletion/preview {receiptIds}`, `POST /step-up`, `POST /receipts/bulk-deletion` | TL hoặc quản trị | Hai cột riêng: truyền nhận ("Máy chủ đã nhận") và nghiệp vụ (Đã ghi nhận / Cần xử lý). Chỉ phiếu máy chủ đã có. Ô đánh dấu đầu dòng để xóa nhiều phiếu (mục 3) |
 | W10 | Chi tiết phiếu (`/receipts/{id}`) | `GET /receipts/{id}`, `GET /receipts/{id}/events`, `GET …/insights/intake?operationId=` | TL hoặc quản trị | Lỗi nghiệp vụ dẫn tới box liên quan. Không có nút ép ghi nhận hay sửa phiếu |
-| W11 | Đối soát (`/reconciliation`) | `GET/POST /warehouses/{wid}/reconciliations`, `GET /reconciliations/{id}`, `POST /reconciliations/{id}/save` | TL hoặc quản trị | Ghi chú không đổi tồn. Thiếu tồn đầu kỳ thì báo "Chưa đủ dữ liệu", không ghi 0 |
+| W11 | Kiểm kê (`/reconciliation`) | `GET/POST /warehouses/{wid}/reconciliations`, `GET /reconciliations/{id}`, `POST /reconciliations/{id}/save` | TL hoặc quản trị | Ghi chú không đổi tồn. Thiếu tồn đầu kỳ thì báo "Chưa đủ dữ liệu", không ghi 0 |
 | W12 | Tiếp nhận thiết bị (`/intake`) | `GET …/insights/intake`, `GET …/insights/devices` | TL hoặc quản trị | Có tra cứu theo mã operation. Thẻ thiết bị gộp theo tên máy, có trạng thái Trực tuyến/Ngoại tuyến (`devices[].online`) và lần hoạt động cuối; khối thẻ tự tải lại mỗi 30 giây khi tab đang hiển thị (`GET /intake/devices`) |
 | W13 | Tài khoản và quyền (`/users`) | `GET/POST /admin/users`, `PUT /admin/users/{id}`, `POST …/lock`, `POST …/password` | Quản trị | Không hiển thị mật khẩu. Các thay đổi nhạy cảm đều có hộp thoại xác nhận nêu tác động |
 | W14 | Nhật ký hệ thống (`/audit`) | `GET /admin/audit` | Quản trị | Hiện trước và sau đã làm sạch. Không ghi mật khẩu, khóa ký hay token |
@@ -81,7 +81,7 @@ App Android ── https://<tên-miền>/api/v1 ──────────�
   - Kệ đã có phiếu không xóa được.
   - Sức chứa không giảm được xuống dưới mức đang dùng.
   - Các thay đổi kệ tới Android qua change feed ở lần đồng bộ kế tiếp.
-- **Thiếu dữ liệu là `null`, không bao giờ là 0**: trong báo cáo, đối soát, các ngày trước mốc sổ và tệp CSV (ô trống).
+- **Thiếu dữ liệu là `null`, không bao giờ là 0**: trong báo cáo, kiểm kê, các ngày trước mốc sổ và tệp CSV (ô trống).
 - **Ngày nghiệp vụ** theo múi giờ của kho (`Asia/Manila`). Chân trang ghi rõ khi múi giờ máy người dùng khác múi giờ kho.
 - **Xuất CSV:**
   - Lấy cùng bộ lọc và cùng quyền như màn hình. Dữ liệu tải qua API, nên máy chủ vẫn kiểm tra quyền.

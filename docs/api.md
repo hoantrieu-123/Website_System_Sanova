@@ -145,13 +145,13 @@ Phiếu REJECTED không sửa được. Người dùng tạo **bản thay thế*
 
 Mọi thay đổi được ghi vào `catalog_audit_logs`.
 
-## 8. Báo cáo và đối soát (chỉ TL)
+## 8. Báo cáo và kiểm kê (chỉ TL)
 
 | Endpoint | Ghi chú |
 |---|---|
 | `GET /warehouses/{wid}/reports/shelf-stock?from&to&productId` | Tính từ `stock_movements`. `completeness`: `COMPLETE` / `OPENING_UNKNOWN` / `INSUFFICIENT_DATA`. Giá trị thiếu là `null`, không bao giờ là 0. Kèm `asOf` và `cursor`. |
 | `GET …/reports/shelf-stock/sources` | Các phiếu tạo nên số liệu |
-| `POST /warehouses/{wid}/reconciliations {from,to,locationId?,productId?}` | Chạy đối soát chỉ đọc tại `watermark` hiện tại |
+| `POST /warehouses/{wid}/reconciliations {from,to,locationId?,productId?}` | Chạy kiểm kê chỉ đọc tại `watermark` hiện tại |
 | `GET /warehouses/{wid}/reconciliations`, `GET /reconciliations/{id}` | Danh sách và chi tiết |
 | `POST /reconciliations/{id}/save {version, items[{itemId,cause,note,resolution}]}` | Chỉ lưu ghi chú, **không sửa tồn**. `SNAPSHOT_CHANGED` nếu có chuyển động mới trong phạm vi kể từ watermark. |
 | `GET /warehouses/{wid}/reconciliations/server-pending?from&to` | Phiếu máy chủ đã nhận nhưng từ chối và chưa có bản thay thế. **Không** gồm phiếu còn nằm trên điện thoại khác chưa gửi. |
@@ -162,7 +162,7 @@ Mọi thay đổi được ghi vào `catalog_audit_logs`.
 
 ## 10. Web quản trị (quản trị hệ thống và Team Leader)
 
-Vai trò **quản trị hệ thống** là cờ `users.is_admin` (không phải vai trò theo kho). Tài khoản quản trị được coi là `TEAM_LEADER` ở **mọi kho đang hoạt động** (xem phiếu, báo cáo, đối soát, quản lý kệ) nhưng **không có quyền `EMPLOYEE`**, nên không tạo được phiếu kho. `/me` và phản hồi đăng nhập có thêm `user.isAdmin`. Xem [web-admin.md](web-admin.md).
+Vai trò **quản trị hệ thống** là cờ `users.is_admin` (không phải vai trò theo kho). Tài khoản quản trị được coi là `TEAM_LEADER` ở **mọi kho đang hoạt động** (xem phiếu, báo cáo, kiểm kê, quản lý kệ) nhưng **không có quyền `EMPLOYEE`**, nên không tạo được phiếu kho. `/me` và phản hồi đăng nhập có thêm `user.isAdmin`. Xem [web-admin.md](web-admin.md).
 
 Chỉ quản trị hệ thống (`403 FORBIDDEN` với tài khoản khác):
 

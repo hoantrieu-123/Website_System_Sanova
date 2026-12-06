@@ -6,7 +6,7 @@ using Sanova.Web.Models;
 namespace Sanova.Web.Controllers;
 
 /// <summary>
-/// W11 — Đối soát: đối chiếu số dư box, chuyển động theo phiếu và chỗ chứa với sổ kho. Ghi chú không làm đổi tồn;
+/// W11 — Kiểm kê: đối chiếu số dư box, chuyển động theo phiếu và chỗ chứa với sổ kho. Ghi chú không làm đổi tồn;
 /// thiếu tồn đầu kỳ thì kết quả là "Chưa đủ dữ liệu", không thay bằng 0.
 /// </summary>
 [Route("reconciliation")]
@@ -65,7 +65,7 @@ public sealed class ReconciliationController : AppController
         try
         {
             await Api.SaveReconAsync(id, new SaveReconciliationRequest(form.Version, notes), Ct);
-            Toast("Đã lưu ghi chú đối soát. Tồn kho không thay đổi.");
+            Toast("Đã lưu ghi chú kiểm kê. Tồn kho không thay đổi.");
             return Redirect(Query.Build($"/reconciliation/{id}", ("result", ResultFilter(result))));
         }
         catch (ApiException e) when (e is not SessionLostException)
@@ -81,7 +81,7 @@ public sealed class ReconciliationController : AppController
         var r = await Api.ReconRunAsync(id, Ct);
         var w = Wh;
         return Csv.File($"doi-soat-{r.From}-{r.To}.csv",
-            [$"Đối soát kho {w.Code} · {Fmt.Day(r.From)}–{Fmt.Day(r.To)} · mốc #{r.Watermark}"],
+            [$"Kiểm kê kho {w.Code} · {Fmt.Day(r.From)}–{Fmt.Day(r.To)} · mốc #{r.Watermark}"],
             ["Loại", "Box", "Vị trí", "Phiếu", "Số sổ", "Số tính", "Chênh lệch", "Kết quả", "Chi tiết", "Nguyên nhân", "Ghi chú", "Hướng xử lý"],
             r.Items.Select(i => (IReadOnlyList<object?>)[Fmt.ReconKind(i.Kind), i.BoxCode, i.LocationCode, i.ReceiptNumber, i.ReferencePcs, i.ComputedPcs,
                 i.DeltaPcs, Fmt.ReconResult(i.Result).Label, i.Detail, i.Cause, i.Note, i.Resolution]));

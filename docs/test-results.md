@@ -8,7 +8,7 @@ Chỉ ghi những gì **đã chạy thật** trên máy phát triển (Windows 1
 |---|---|
 | Môi trường | .NET SDK 10.0.404, PostgreSQL 17 qua Testcontainers (CSDL thật, không mock) |
 | Kết quả | **64/64 đạt**, 0 bỏ qua, thời gian 1 phút 1 giây (15/11/2026) |
-| Phạm vi | Mã box/QR/ngày nghiệp vụ, commit nhập/xuất/điều chuyển/hoàn, idempotency (10 lần gửi, gửi song song, payload lệch), tranh chấp chỗ cuối và cùng một box giữa hai thiết bị, phụ thuộc, hủy có bảo đảm, bản thay thế, sổ chuyển động append-only, phân quyền NV/TL, phiên/khóa tài khoản, đặt lại mật khẩu qua CLI, change feed, thông báo, báo cáo, đối soát, kệ/tầng, import CSV/Excel |
+| Phạm vi | Mã box/QR/ngày nghiệp vụ, commit nhập/xuất/điều chuyển/hoàn, idempotency (10 lần gửi, gửi song song, payload lệch), tranh chấp chỗ cuối và cùng một box giữa hai thiết bị, phụ thuộc, hủy có bảo đảm, bản thay thế, sổ chuyển động append-only, phân quyền NV/TL, phiên/khóa tài khoản, đặt lại mật khẩu qua CLI, change feed, thông báo, báo cáo, kiểm kê, kệ/tầng, import CSV/Excel |
 
 Lần chạy đầu sau khi thêm test `Excel_profiler_reports_unopenable_workbook_without_crashing` cho kết quả 62/63. Test mới phát hiện lỗi thật: bước đọc cờ ngày 1904 ném lỗi với file zip hỏng *trước* chỗ bắt lỗi. Lỗi đã được sửa và lần chạy lại đạt 63/63.
 
@@ -47,7 +47,7 @@ Thực hiện trên `docker compose` với dữ liệu demo (`seed-demo`). Đây
 * Gửi phiếu → COMMITTED. Gửi lại cùng operationId → cùng phiếu, không áp dụng lần hai. Cùng ID mà payload khác → 409 `IDEMPOTENCY_PAYLOAD_MISMATCH`. Xác minh qua `GET /receipt-operations/{id}` → OK.
 * Change feed delta trả đúng 4 box thay đổi.
 * Báo cáo TL ngày 15/11/2026 (Manila): `COMPLETE`, tồn đầu 0, nhập 876, xuất 48, tồn cuối 828, 18 box.
-* Đối soát: 29 khớp, 0 lệch.
+* Kiểm kê: 29 khớp, 0 lệch.
 * Đặt lại mật khẩu 4 tài khoản demo bằng `reset-password` (15/11/2026). Đăng nhập qua API: `nv.kho01` → 200 (EMPLOYEE, kho SANOVA), `tl.kho01` → 200 (TEAM_LEADER). Đăng xuất → 204.
 
 ## 4. Dry-run nhập liệu trên workbook thật

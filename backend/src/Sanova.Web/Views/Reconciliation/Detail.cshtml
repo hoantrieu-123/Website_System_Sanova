@@ -2,7 +2,7 @@
 @{
     var r = Model.Run;
     var tz = Web.TimeZone;
-    ViewData["Title"] = "Đối soát";
+    ViewData["Title"] = "Kiểm kê";
     var filter = Model.ResultFilter;
     var open = r.Items.Where(i => i.Result != "MATCHED").ToList();
     var visible = r.Items.Where(i => filter is null || i.Result == filter).ToList();
@@ -10,12 +10,12 @@
     (string? Value, string Label)[] filters = [(null, "Tất cả kết quả"), ("MISMATCH", "Chênh lệch"), ("INSUFFICIENT_DATA", "Chưa đủ dữ liệu"), ("MATCHED", "Khớp")];
     var index = 0;
 }
-<a class="back-link t-small" href="/reconciliation">@Icons.Svg("arrow-left", 16) Đối soát</a>
+<a class="back-link t-small" href="/reconciliation">@Icons.Svg("arrow-left", 16) Kiểm kê</a>
 <form method="post" asp-antiforgery="true" action="@Query.Build($"/reconciliation/{r.Id}", ("result", filter))" class="page-stack" data-dirty-guard>
     <input type="hidden" name="Version" value="@r.Version">
     <div class="page-head">
         <div>
-            <h1 class="t-tile">Đối soát @Fmt.Day(r.From) – @Fmt.Day(r.To)</h1>
+            <h1 class="t-tile">Kiểm kê @Fmt.Day(r.From) – @Fmt.Day(r.To)</h1>
             <div class="meta t-small"><span>Tạo bởi @r.CreatedByName lúc @Fmt.DateTime(r.CreatedAt, tz) · mốc dữ liệu #@r.Watermark@(r.SavedAt is null ? "" : $" · lưu ghi chú {Fmt.DateTime(r.SavedAt, tz)} ({r.SavedByName})")</span></div>
         </div>
         <div class="actions">
@@ -56,7 +56,7 @@
         {
             <div class="table-wrap">
                 <table class="data t-small">
-                    <thead><tr><th>Đối tượng</th><th class="r">Số sổ</th><th class="r">Số tính</th><th class="r">Chênh lệch</th><th>Kết quả</th><th>Ghi chú đối soát</th></tr></thead>
+                    <thead><tr><th>Đối tượng</th><th class="r">Số sổ</th><th class="r">Số tính</th><th class="r">Chênh lệch</th><th>Kết quả</th><th>Ghi chú kiểm kê</th></tr></thead>
                     <tbody>
                         @foreach (var i in visible)
                         {

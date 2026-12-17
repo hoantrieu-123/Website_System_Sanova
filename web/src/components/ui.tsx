@@ -173,7 +173,7 @@ export function ConfirmDialog({ title, children, confirmLabel, danger, busy, err
 }
 
 const PRODUCT_IMAGES = new Set(["GENTLEMAN", "LAVENDER", "LEMONGRASS", "MELON", "MOTION", "OCEAN", "PEACH", "VANI"]);
-/** Ảnh box SANOVA đã duyệt (thư mục Icon_New); sản phẩm khác dùng ký hiệu chung. */
+/** Ảnh chai icon_final đã chuẩn hóa kích thước bằng scripts/generate_product_icons.py. */
 export function ProductThumb({ code, size = 40 }: { code: string | null | undefined; size?: number }) {
   if (code && PRODUCT_IMAGES.has(code)) return <img src={`/img/products/${code}.webp`} alt="" width={size} height={size} style={{ width: size, height: size }} />;
   return <span className="ph" style={{ width: size, height: size }} aria-hidden><Package size={Math.round(size * 0.5)} /></span>;

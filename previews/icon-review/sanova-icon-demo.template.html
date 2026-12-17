@@ -1,0 +1,327 @@
+<div id="sanova-icon-demo">
+  <div class="viz-controls" aria-label="Chế độ xem demo">
+    <label class="form-label">Giao diện
+      <select class="form-select" id="sanova-platform">
+        <option value="web">Website · Tồn kho</option>
+        <option value="android">Android · Tra cứu</option>
+      </select>
+    </label>
+    <label class="form-label">Bộ icon
+      <select class="form-select" id="sanova-icon-set">
+        <option value="new">Mới · icon_final</option>
+        <option value="old">Hiện tại · ảnh thùng</option>
+      </select>
+    </label>
+    <span class="text-small text-muted">Dữ liệu minh họa</span>
+  </div>
+  <div class="sn-product">
+    <div class="sn-detail" hidden aria-live="polite">
+      <div class="sn-detail-head"><strong id="sn-detail-name"></strong><button type="button" class="sn-close cursor-interaction" aria-label="Đóng ảnh phóng to">×</button></div>
+      <div class="sn-compare"><figure><img id="sn-detail-old" alt="Icon hiện tại"><figcaption>Hiện tại</figcaption></figure><figure><img id="sn-detail-new" alt="Icon mới từ icon_final"><figcaption>Mới</figcaption></figure></div>
+    </div>
+    <div id="sn-web" class="sn-web" aria-label="Demo website Sanova">
+      <aside class="sn-sidebar">
+        <div class="sn-brand"><span class="sn-brand-mark" data-symbol="package"></span><b>SANOVA</b></div>
+        <div class="sn-brand-sub">WAREHOUSE MANAGEMENT</div>
+        <div class="sn-console"><span data-symbol="warehouse"></span><div><b>Admin Console</b><small>Quản trị toàn hệ thống</small></div></div>
+        <div class="sn-group">Vận hành</div>
+        <div class="sn-nav"><span data-symbol="grid"></span>Tổng quan</div>
+        <div class="sn-nav sn-active"><span data-symbol="layers"></span>Tồn kho</div>
+        <div class="sn-nav"><span data-symbol="file"></span>Phiếu kho</div>
+        <div class="sn-nav"><span data-symbol="check"></span>Đối soát</div>
+        <div class="sn-nav"><span data-symbol="chart"></span>Báo cáo</div>
+        <div class="sn-group">Dữ liệu nền</div>
+        <div class="sn-nav"><span data-symbol="package"></span>Sản phẩm</div>
+        <div class="sn-nav"><span data-symbol="boxes"></span>Lô hàng và box</div>
+        <div class="sn-nav"><span data-symbol="shelf"></span>Kho và kệ</div>
+        <div class="sn-group">Quản trị</div>
+        <div class="sn-nav"><span data-symbol="refresh"></span>Tiếp nhận thiết bị</div>
+        <div class="sn-nav"><span data-symbol="users"></span>Tài khoản và quyền</div>
+        <div class="sn-nav"><span data-symbol="history"></span>Nhật ký hệ thống</div>
+        <div class="sn-sidebar-foot">SANOVA WMS<br>Web quản trị</div>
+      </aside>
+      <div class="sn-main">
+        <div class="sn-topbar"><span>SANOVA <span class="sn-muted">/ Tồn kho</span></span><div class="sn-top-spacer"></div><span class="sn-warehouse"><span data-symbol="warehouse"></span>SANOVA <span data-symbol="chevron"></span></span><span class="sn-user-avatar">AD</span><b class="sn-user-name">Quản trị viên</b></div>
+        <div class="sn-content">
+          <div class="sn-page-head"><div><h2>Tồn kho</h2><p>Nguồn số liệu: các phiếu đã ghi nhận thành công trên máy chủ.</p></div><span class="sn-export"><span data-symbol="download"></span>Xuất dữ liệu</span></div>
+          <div class="sn-stats">
+            <div class="sn-stat"><span>Tồn thực tế</span><b>24.960 <small>pcs</small></b><small>Tổng PCS thực tế của các box còn hàng</small><i data-symbol="layers"></i></div>
+            <div class="sn-stat"><span>Box còn hàng</span><b>520 <small>box</small></b><small>Không quy đổi trực tiếp từ PCS</small><i data-symbol="package"></i></div>
+            <div class="sn-stat"><span>Vị trí có hàng</span><b>24 <small>tầng</small></b><small>Thuộc 8 kệ trong kho SANOVA</small><i data-symbol="shelf"></i></div>
+            <div class="sn-stat"><span>Mức sử dụng chỗ</span><b>65%</b><small>520 / 800 chỗ chứa box</small><i data-symbol="warehouse"></i></div>
+          </div>
+          <section class="sn-stock-card">
+            <div class="sn-toolbar"><label>Tìm kiếm<input aria-label="Tìm kiếm minh họa" readonly placeholder="Sản phẩm, mã box, lô hoặc vị trí…"></label><label>Sản phẩm<select aria-label="Sản phẩm minh họa" disabled><option>Tất cả sản phẩm</option></select></label><label>Kệ<select aria-label="Kệ minh họa" disabled><option>Tất cả kệ</option></select></label><span class="sn-filter">Lọc</span></div>
+            <div class="sn-tabs"><span class="sn-tab-selected">Theo sản phẩm</span><span>Theo vị trí</span><span>Theo lô</span></div>
+            <div class="sn-table-wrap"><table class="sn-table"><thead><tr><th>Sản phẩm</th><th class="sn-num">Box còn hàng</th><th class="sn-num sn-loose">Box lẻ</th><th class="sn-num">PCS thực tế</th><th class="sn-spec">Quy cách mặc định</th><th class="sn-place">Kệ đang chứa</th></tr></thead><tbody id="sn-web-rows"></tbody></table></div>
+          </section>
+          <div class="sn-info"><span data-symbol="info"></span><span>PCS thực tế có thể khác Box × quy cách do có box lẻ; dữ liệu nháp trên điện thoại chưa được tính.</span></div>
+        </div>
+        <div class="sn-web-footer">SANOVA WMS · Web quản trị · dùng chung dữ liệu máy chủ với app Android</div>
+      </div>
+    </div>
+    <div id="sn-android" class="sn-android-stage viz-dotted-background" hidden aria-label="Demo ứng dụng Android Sanova">
+      <div class="sn-phone">
+        <div class="sn-status"><span>9:41</span><div><span data-symbol="signal"></span><span data-symbol="wifi"></span><span data-symbol="battery"></span></div></div>
+        <div class="sn-phone-top"><span data-symbol="back"></span><h2>Tra cứu</h2><span class="sn-phone-download" data-symbol="download"></span></div>
+        <div class="sn-phone-content">
+          <div class="sn-stamp">Dữ liệu đã tải · 18/12/2026, 09:40</div>
+          <div class="sn-phone-search"><div><span data-symbol="search"></span><span>Tìm tên, mã hàng, mã box, kệ hoặc tầng</span><span data-symbol="scan"></span></div><span data-symbol="filter"></span></div>
+          <h3>Danh sách box</h3>
+          <div id="sn-mobile-tiles" class="sn-tile-grid"></div>
+        </div>
+        <div class="sn-phone-bottom"><span></span></div>
+      </div>
+    </div>
+  </div>
+  <div class="sn-preview-caption text-small text-muted" id="sn-caption" aria-live="polite">Icon mới · 40 × 40 px · Chọn ảnh để xem lớn.</div>
+</div>
+<style>
+#sanova-icon-demo {width:100%;}
+#sanova-icon-demo .viz-controls {margin-bottom:14px;}
+#sanova-icon-demo .sn-preview-caption {margin-top:10px;}
+#sanova-icon-demo .sn-product {--sn-bg:#f5f7f9;--sn-surface:#fff;--sn-text:#17313d;--sn-secondary:#4d6670;--sn-muted:#7a8f98;--sn-line:#e3e9ed;--sn-soft:#f8fafb;--sn-brand:#007f79;--sn-brand-dark:#006b66;--sn-mint:#e6f3f2;color-scheme:light;color:var(--sn-text);font:14px/1.45 "Segoe UI","Noto Sans",Arial,sans-serif;}
+#sanova-icon-demo .sn-product * {box-sizing:border-box;}
+#sanova-icon-demo .sn-product [hidden] {display:none!important;}
+#sanova-icon-demo .sn-product h2,#sanova-icon-demo .sn-product h3,#sanova-icon-demo .sn-product p {margin:0;color:inherit;}
+#sanova-icon-demo .sn-product button,#sanova-icon-demo .sn-product input,#sanova-icon-demo .sn-product select {font:inherit;color:inherit;}
+#sanova-icon-demo .sn-product svg {width:20px;height:20px;flex:none;vertical-align:middle;}
+#sanova-icon-demo .sn-web {display:grid;grid-template-columns:192px minmax(0,1fr);border:1px solid var(--sn-line);border-radius:10px;overflow:hidden;background:var(--sn-bg);}
+#sanova-icon-demo .sn-sidebar {padding:20px 12px 16px;background:var(--sn-surface);border-right:1px solid var(--sn-line);display:flex;flex-direction:column;}
+#sanova-icon-demo .sn-brand {display:flex;align-items:center;gap:9px;padding:0 5px;font-size:21px;letter-spacing:.2px;}
+#sanova-icon-demo .sn-brand-mark {background:var(--sn-brand);color:var(--sn-surface);border-radius:9px;display:grid;place-items:center;width:34px;height:34px;}
+#sanova-icon-demo .sn-brand-sub {font-size:9px;font-weight:600;letter-spacing:.6px;color:var(--sn-muted);padding:5px 5px 18px;}
+#sanova-icon-demo .sn-console {display:flex;gap:8px;align-items:center;border-radius:10px;background:var(--sn-mint);padding:10px 9px;margin-bottom:8px;}
+#sanova-icon-demo .sn-console>span {color:var(--sn-brand);}
+#sanova-icon-demo .sn-console b {font-size:12px;display:block;}
+#sanova-icon-demo .sn-console small {font-size:10px;color:var(--sn-secondary);}
+#sanova-icon-demo .sn-group {font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--sn-muted);padding:15px 8px 6px;}
+#sanova-icon-demo .sn-nav {display:flex;align-items:center;gap:10px;padding:9px 9px;font-size:12px;color:var(--sn-secondary);border-radius:7px;}
+#sanova-icon-demo .sn-nav svg {width:18px;height:18px;}
+#sanova-icon-demo .sn-nav.sn-active {font-weight:650;color:var(--sn-brand-dark);background:var(--sn-mint);position:relative;}
+#sanova-icon-demo .sn-nav.sn-active:before {content:"";position:absolute;left:-12px;top:7px;bottom:7px;width:3px;background:var(--sn-brand);border-radius:0 3px 3px 0;}
+#sanova-icon-demo .sn-sidebar-foot {margin-top:auto;border-top:1px solid var(--sn-line);padding:14px 8px 0;color:var(--sn-muted);font-size:11px;line-height:1.8;}
+#sanova-icon-demo .sn-main {min-width:0;}
+#sanova-icon-demo .sn-topbar {display:flex;gap:12px;align-items:center;min-height:68px;padding:12px 22px;background:var(--sn-surface);border-bottom:1px solid var(--sn-line);font-size:13px;}
+#sanova-icon-demo .sn-top-spacer {flex:1;}
+#sanova-icon-demo .sn-muted {color:var(--sn-muted);}
+#sanova-icon-demo .sn-warehouse {display:flex;gap:7px;align-items:center;border:1px solid var(--sn-line);border-radius:8px;padding:8px;font-size:12px;font-weight:650;}
+#sanova-icon-demo .sn-warehouse svg {width:16px;height:16px;}
+#sanova-icon-demo .sn-user-avatar {display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--sn-mint);color:var(--sn-brand-dark);font-weight:700;font-size:12px;}
+#sanova-icon-demo .sn-user-name {font-size:12px;}
+#sanova-icon-demo .sn-content {padding:24px;display:grid;gap:20px;}
+#sanova-icon-demo .sn-page-head {display:flex;justify-content:space-between;align-items:flex-start;gap:14px;flex-wrap:wrap;}
+#sanova-icon-demo .sn-page-head h2 {font-size:28px;font-weight:750;letter-spacing:-.3px;}
+#sanova-icon-demo .sn-page-head p {color:var(--sn-secondary);font-size:13px;margin-top:5px;}
+#sanova-icon-demo .sn-export {display:flex;align-items:center;gap:6px;background:var(--sn-brand);color:var(--sn-surface);font-size:12px;border-radius:8px;padding:10px 12px;white-space:nowrap;}
+#sanova-icon-demo .sn-export svg {width:16px;height:16px;}
+#sanova-icon-demo .sn-stats {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;}
+#sanova-icon-demo .sn-stat {position:relative;display:flex;flex-direction:column;gap:4px;padding:15px 12px;background:var(--sn-surface);border:1px solid var(--sn-line);border-radius:10px;min-width:0;}
+#sanova-icon-demo .sn-stat>span {color:var(--sn-secondary);font-size:11px;}
+#sanova-icon-demo .sn-stat>b {font-size:25px;font-weight:750;line-height:1.4;letter-spacing:-.5px;}
+#sanova-icon-demo .sn-stat>b small {font-size:12px;font-weight:400;letter-spacing:0;}
+#sanova-icon-demo .sn-stat small {font-size:10px;color:var(--sn-muted);}
+#sanova-icon-demo .sn-stat>i {position:absolute;right:10px;top:12px;display:none;color:var(--sn-brand);}
+#sanova-icon-demo .sn-stock-card {border:1px solid var(--sn-line);border-radius:12px;background:var(--sn-surface);min-width:0;overflow:hidden;}
+#sanova-icon-demo .sn-toolbar {display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;padding:14px;}
+#sanova-icon-demo .sn-toolbar label {display:grid;gap:5px;font-size:11px;font-weight:650;color:var(--sn-secondary);min-width:100px;}
+#sanova-icon-demo .sn-toolbar label:first-child {flex:1;min-width:180px;}
+#sanova-icon-demo .sn-toolbar input,#sanova-icon-demo .sn-toolbar select {width:100%;font-size:12px;font-weight:400;padding:8px 10px;height:36px;border:1px solid #d5dfe4;border-radius:8px;background:var(--sn-surface);opacity:1;-webkit-text-fill-color:var(--sn-secondary);}
+#sanova-icon-demo .sn-toolbar input::placeholder {color:var(--sn-muted);}
+#sanova-icon-demo .sn-filter {border:1px solid var(--sn-line);padding:8px 12px;border-radius:8px;font-size:12px;height:36px;}
+#sanova-icon-demo .sn-tabs {display:flex;gap:4px;padding:0 14px;border-bottom:1px solid var(--sn-line);font-size:12px;}
+#sanova-icon-demo .sn-tabs>span {padding:12px 10px;color:var(--sn-secondary);}
+#sanova-icon-demo .sn-tabs>span.sn-tab-selected {color:var(--sn-brand-dark);border-bottom:2px solid var(--sn-brand);font-weight:650;}
+#sanova-icon-demo .sn-table-wrap {width:100%;}
+#sanova-icon-demo .sn-table {width:100%;border-collapse:collapse;font-size:12px;}
+#sanova-icon-demo .sn-table th {font-size:11px;font-weight:650;color:var(--sn-secondary);background:var(--sn-soft);padding:11px 10px;border-bottom:1px solid var(--sn-line);text-align:left;}
+#sanova-icon-demo .sn-table td {padding:10px;border-bottom:1px solid #eef2f4;vertical-align:middle;}
+#sanova-icon-demo .sn-table tr:last-child td {border-bottom:0;}
+#sanova-icon-demo .sn-table td:first-child,#sanova-icon-demo .sn-table th:first-child {padding-left:18px;}
+#sanova-icon-demo .sn-table .sn-num {text-align:right;font-variant-numeric:tabular-nums;}
+#sanova-icon-demo .sn-product-button {display:flex;gap:12px;align-items:center;text-align:left;border:0;padding:0;background:transparent;max-width:100%;}
+#sanova-icon-demo .sn-product-button:hover strong {color:var(--sn-brand);text-decoration:underline;}
+#sanova-icon-demo .sn-product-button strong {font-size:12px;overflow-wrap:anywhere;}
+#sanova-icon-demo .sn-product-button small {display:block;font-size:10px;color:var(--sn-muted);margin-top:2px;}
+#sanova-icon-demo .sn-thumb {width:40px;height:40px;flex:none;object-fit:contain;display:block;}
+#sanova-icon-demo .sn-chip {display:inline-block;padding:2px 7px;margin-right:4px;background:#eef2f4;border-radius:6px;font-size:11px;font-weight:650;}
+#sanova-icon-demo .sn-info {display:flex;gap:9px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:#e7f0fa;color:#24609e;font-size:11px;}
+#sanova-icon-demo .sn-info svg {width:17px;height:17px;}
+#sanova-icon-demo .sn-web-footer {padding:0 24px 18px;color:var(--sn-muted);font-size:10px;}
+#sanova-icon-demo .sn-android-stage {padding:28px 12px;}
+#sanova-icon-demo .sn-phone {width:100%;max-width:412px;margin:0 auto;background:#f5f7f8;border:1px solid #dce5e8;border-radius:24px;overflow:hidden;box-shadow:0 8px 28px #17354212;color:#173542;}
+#sanova-icon-demo .sn-status {display:flex;justify-content:space-between;align-items:center;padding:12px 22px 0;font-size:12px;font-weight:650;background:var(--sn-surface);}
+#sanova-icon-demo .sn-status>div {display:flex;gap:6px;}
+#sanova-icon-demo .sn-status svg {width:14px;height:14px;}
+#sanova-icon-demo .sn-phone-top {min-height:64px;display:flex;align-items:center;gap:18px;padding:8px 20px;background:var(--sn-surface);border-bottom:1px solid #dce5e8;}
+#sanova-icon-demo .sn-phone-top h2 {font-size:22px;font-weight:700;}
+#sanova-icon-demo .sn-phone-top>span {width:28px;}
+#sanova-icon-demo .sn-phone-top svg {width:24px;height:24px;}
+#sanova-icon-demo .sn-phone-download {margin-left:auto;}
+#sanova-icon-demo .sn-phone-content {padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;min-width:0;}
+#sanova-icon-demo .sn-stamp {font-size:12px;color:#5d707a;}
+#sanova-icon-demo .sn-phone-search {display:flex;gap:12px;align-items:center;margin-top:4px;min-width:0;}
+#sanova-icon-demo .sn-phone-search>div {flex:1;min-width:0;display:flex;align-items:center;gap:9px;border:1px solid #637580;border-radius:8px;height:48px;background:var(--sn-surface);padding:10px;}
+#sanova-icon-demo .sn-phone-search>div>span:nth-child(2) {font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5d707a;}
+#sanova-icon-demo .sn-phone-search>div>span:last-child {margin-left:auto;}
+#sanova-icon-demo .sn-phone-search>span {display:grid;place-items:center;width:32px;}
+#sanova-icon-demo .sn-phone-content h3 {font-size:16px;font-weight:700;padding-top:8px;}
+#sanova-icon-demo .sn-tile-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;}
+#sanova-icon-demo .sn-tile {border:1px solid #dce5e8;border-radius:12px;background:var(--sn-surface);padding:12px 12px 10px;min-height:84px;min-width:0;width:100%;text-align:left;display:flex;flex-direction:column;gap:4px;}
+#sanova-icon-demo .sn-tile:hover {border-color:var(--sn-brand);}
+#sanova-icon-demo .sn-tile-head {display:flex;align-items:flex-start;gap:8px;}
+#sanova-icon-demo .sn-tile .sn-thumb {width:36px;height:36px;}
+#sanova-icon-demo .sn-tile-head strong {padding-top:4px;font-size:14px;overflow-wrap:anywhere;}
+#sanova-icon-demo .sn-tile-counts {display:flex;justify-content:flex-end;flex-wrap:wrap;gap:6px 18px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
+#sanova-icon-demo .sn-phone-bottom {padding:20px 0 9px;display:flex;justify-content:center;}
+#sanova-icon-demo .sn-phone-bottom>span {width:108px;height:4px;background:#173542;border-radius:4px;}
+#sanova-icon-demo .sn-detail {border:1px solid var(--sn-line);border-radius:12px;background:var(--sn-surface);padding:16px;margin-bottom:16px;}
+#sanova-icon-demo .sn-detail-head {display:flex;justify-content:space-between;align-items:center;gap:10px;}
+#sanova-icon-demo .sn-close {border:1px solid var(--sn-line);background:var(--sn-surface);border-radius:8px;font-size:24px;width:44px;height:44px;}
+#sanova-icon-demo .sn-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:480px;margin:0 auto;}
+#sanova-icon-demo .sn-compare figure {margin:0;text-align:center;}
+#sanova-icon-demo .sn-compare img {width:100%;max-width:180px;aspect-ratio:1;object-fit:contain;}
+#sanova-icon-demo .sn-compare figcaption {font-size:12px;color:var(--sn-secondary);margin-top:6px;}
+@media(max-width:900px) {
+  #sanova-icon-demo .sn-web {grid-template-columns:160px minmax(0,1fr);}
+  #sanova-icon-demo .sn-sidebar {padding-left:8px;padding-right:8px;}
+  #sanova-icon-demo .sn-nav {font-size:11px;gap:8px;}
+  #sanova-icon-demo .sn-content {padding:18px;gap:16px;}
+  #sanova-icon-demo .sn-stats {grid-template-columns:repeat(2,minmax(0,1fr));}
+  #sanova-icon-demo .sn-spec,#sanova-icon-demo .sn-place {display:none;}
+  #sanova-icon-demo .sn-user-name {display:none;}
+}
+@media(max-width:600px) {
+  #sanova-icon-demo .sn-web {display:block;}
+  #sanova-icon-demo .sn-sidebar {display:none;}
+  #sanova-icon-demo .sn-topbar {padding:12px 14px;min-height:60px;gap:8px;}
+  #sanova-icon-demo .sn-content {padding:16px 12px;}
+  #sanova-icon-demo .sn-page-head h2 {font-size:25px;}
+  #sanova-icon-demo .sn-page-head p {font-size:12px;}
+  #sanova-icon-demo .sn-stats {gap:8px;}
+  #sanova-icon-demo .sn-stat {padding:12px;}
+  #sanova-icon-demo .sn-toolbar {padding:12px;gap:8px;}
+  #sanova-icon-demo .sn-toolbar label:first-child {flex-basis:100%;}
+  #sanova-icon-demo .sn-toolbar label {flex:1;min-width:80px;}
+  #sanova-icon-demo .sn-loose {display:none;}
+  #sanova-icon-demo .sn-table td,#sanova-icon-demo .sn-table th {padding:10px 7px;}
+  #sanova-icon-demo .sn-table td:first-child,#sanova-icon-demo .sn-table th:first-child {padding-left:10px;}
+  #sanova-icon-demo .sn-product-button {gap:7px;}
+  #sanova-icon-demo .sn-product-button strong {font-size:11px;}
+  #sanova-icon-demo .sn-web-footer {padding:0 12px 16px;}
+  #sanova-icon-demo .sn-android-stage {padding:16px 0;}
+}
+@media(max-width:360px) {
+  #sanova-icon-demo .sn-phone-content {padding:12px;}
+  #sanova-icon-demo .sn-tile {padding:10px 8px;}
+  #sanova-icon-demo .sn-tile-head {gap:4px;}
+  #sanova-icon-demo .sn-tile-head strong {font-size:12px;}
+  #sanova-icon-demo .sn-tile-counts {gap:6px;font-size:11px;}
+  #sanova-icon-demo .sn-user-avatar {display:none;}
+}
+@media(pointer:coarse) {
+  #sanova-icon-demo .sn-product-button {min-height:44px;}
+}
+</style>
+<script type="application/json" id="sn-icon-data">__ICON_DATA__</script>
+<script>
+(() => {
+  const root = document.getElementById('sanova-icon-demo');
+  const products = JSON.parse(document.getElementById('sn-icon-data').textContent);
+  const symbols = {
+    package:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 5v10l9 5 9-5V8M12 13v10M7.5 5.5l9 5"/>',
+    warehouse:'<path d="m3 9 9-6 9 6v12H3V9Zm4 12V11h10v10M7 15h10M7 18h10"/>',
+    layers:'<path d="m12 3 10 6-10 6L2 9l10-6Zm-10 12 10 6 10-6M2 12l10 6 10-6"/>',
+    grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+    file:'<path d="M14 2H5v20h14V7l-5-5Zm0 0v6h5M8 12h8M8 16h8"/>',
+    check:'<rect x="4" y="4" width="16" height="18" rx="2"/><path d="M9 3h6v4H9zM8 14l3 3 5-6"/>',
+    chart:'<path d="M3 3v18h18M7 16v-5M12 16V7M17 16v-9"/>',
+    boxes:'<path d="m7 3 5 3-5 3-5-3 5-3Zm-5 3v6l5 3 5-3V6M7 9v6m10-6 5 3-5 3-5-3 5-3Zm-5 3v6l5 3 5-3v-6M17 15v6"/>',
+    shelf:'<path d="M4 3v18M20 3v18M4 8h16M4 14h16M4 20h16M7 5h3v3H7zM12 11h4v3h-4zM7 17h4v3H7z"/>',
+    refresh:'<path d="M20 7a8 8 0 0 0-14-2L3 8m0-5v5h5m-4 9a8 8 0 0 0 14 2l3-3m0 5v-5h-5"/>',
+    users:'<circle cx="9" cy="7" r="4"/><path d="M2 21v-3a7 7 0 0 1 14 0v3M17 3a4 4 0 0 1 0 8M22 21v-3a7 7 0 0 0-4-6"/>',
+    history:'<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7M12 7v5l3 2"/>',
+    download:'<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+    chevron:'<path d="m6 9 6 6 6-6"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.1"/>',
+    back:'<path d="m12 4-8 8 8 8M4 12h16"/>',
+    search:'<circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/>',
+    scan:'<path d="M8 3H3v5M16 3h5v5M3 16v5h5M16 21h5v-5M7 8v8M11 8v8M14 8v8M17 8v8"/>',
+    filter:'<path d="M3 4h18l-7 8v7l-4 2v-9L3 4Z"/>',
+    wifi:'<path d="M2 8a16 16 0 0 1 20 0M5 12a11 11 0 0 1 14 0M8 16a6 6 0 0 1 8 0M12 20h.01"/>',
+    signal:'<path d="M3 20v-3M8 20v-7M13 20V9M18 20V5"/>',
+    battery:'<rect x="2" y="6" width="17" height="12" rx="2"/><path d="M22 10v4M5 9h11v6H5z"/>'
+  };
+  root.querySelectorAll('[data-symbol]').forEach(el => {
+    el.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + symbols[el.dataset.symbol] + '</svg>';
+  });
+  const nf = new Intl.NumberFormat('vi-VN');
+  const rows = root.querySelector('#sn-web-rows');
+  const tiles = root.querySelector('#sn-mobile-tiles');
+  products.forEach((p, index) => {
+    const row = document.createElement('tr');
+    row.innerHTML = '<td><button type="button" class="sn-product-button cursor-interaction" data-product="'+index+'" aria-label="Xem ảnh '+p.code+'"><img class="sn-thumb" data-code="'+p.code+'" alt="'+p.code+'"><span><strong>'+p.code+'</strong><small>'+p.name+'</small></span></button></td><td class="sn-num"><b>'+nf.format(p.boxes)+'</b></td><td class="sn-num sn-loose">0</td><td class="sn-num"><b>'+nf.format(p.boxes*48)+'</b></td><td class="sn-spec sn-muted">48 PCS / box</td><td class="sn-place"><span class="sn-chip">'+p.shelf+'</span></td>';
+    rows.appendChild(row);
+    const tile = document.createElement('button');
+    tile.type = 'button';
+    tile.className = 'sn-tile cursor-interaction';
+    tile.dataset.product = index;
+    tile.setAttribute('aria-label', 'Xem ảnh '+p.code);
+    tile.innerHTML = '<span class="sn-tile-head"><img class="sn-thumb" data-code="'+p.code+'" alt=""><strong>'+p.code+'</strong></span><span class="sn-tile-counts"><span>'+nf.format(p.boxes)+' Box</span><span>'+nf.format(p.boxes*48)+' PCS</span></span>';
+    tiles.appendChild(tile);
+  });
+  const platformSelect = root.querySelector('#sanova-platform');
+  const iconSelect = root.querySelector('#sanova-icon-set');
+  const state = { platform:'web', iconSet:'new' };
+  function applyState(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    if (['web','android'].includes(saved.platform)) state.platform = saved.platform;
+    if (['old','new'].includes(saved.iconSet)) state.iconSet = saved.iconSet;
+  }
+  applyState(window.openai?.widgetState?.modelContent);
+  function render() {
+    platformSelect.value = state.platform;
+    iconSelect.value = state.iconSet;
+    root.querySelector('#sn-web').hidden = state.platform !== 'web';
+    root.querySelector('#sn-android').hidden = state.platform !== 'android';
+    root.querySelectorAll('img[data-code]').forEach(el => {
+      const p = products.find(p => p.code === el.dataset.code);
+      const source = state.iconSet === 'new' ? p.newImage : (state.platform === 'android' ? p.oldAndroid : p.oldWeb);
+      el.src = source;
+    });
+    root.querySelector('#sn-caption').textContent = (state.iconSet === 'new' ? 'Icon mới' : 'Icon hiện tại') + (state.platform === 'web' ? ' · 40 × 40 px' : ' · 36 × 36 dp') + ' · Chọn ảnh để xem lớn.';
+    const detail = root.querySelector('.sn-detail');
+    if (!detail.hidden) {
+      const p = products[Number(detail.dataset.product)];
+      root.querySelector('#sn-detail-old').src = state.platform === 'android' ? p.oldAndroid : p.oldWeb;
+    }
+  }
+  function remember() {
+    const pending = window.openai?.setWidgetState?.({modelContent:{platform:state.platform,iconSet:state.iconSet},privateContent:null});
+    pending?.catch(() => {});
+  }
+  platformSelect.addEventListener('change', () => {state.platform=platformSelect.value; render(); remember();});
+  iconSelect.addEventListener('change', () => {state.iconSet=iconSelect.value; render(); remember();});
+  root.querySelectorAll('[data-product]').forEach(button => button.addEventListener('click', () => {
+    const p = products[Number(button.dataset.product)];
+    const detail = root.querySelector('.sn-detail');
+    detail.dataset.product = button.dataset.product;
+    root.querySelector('#sn-detail-name').textContent = p.code;
+    root.querySelector('#sn-detail-old').src = state.platform === 'android' ? p.oldAndroid : p.oldWeb;
+    root.querySelector('#sn-detail-new').src = p.newImage;
+    detail.hidden = false;
+    root.querySelector('.sn-close').focus({preventScroll:true});
+  }));
+  root.querySelector('.sn-close').addEventListener('click', () => {
+    const detail = root.querySelector('.sn-detail');
+    detail.hidden = true;
+    const panel = root.querySelector(state.platform === 'web' ? '#sn-web' : '#sn-android');
+    panel.querySelector('[data-product="'+detail.dataset.product+'"]').focus({preventScroll:true});
+  });
+  window.addEventListener('openai:set_globals', event => {
+    const saved = event.detail?.globals?.widgetState;
+    if (saved) {applyState(saved.modelContent);render();}
+  });
+  render();
+})();
+</script>

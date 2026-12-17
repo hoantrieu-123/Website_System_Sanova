@@ -1,0 +1,314 @@
+[
+  {
+    "code": "GENTLEMAN",
+    "source": "icon_final/gentleman.png",
+    "sourceSha256": "aeccb0233d06adcdbd6660472f94e1d9c87cbe3a4819d09779d576f4ea852b07",
+    "bottleBounds": [
+      368,
+      68,
+      883,
+      1182
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "1244ea7eb1fe43238f45b0c5977a824134766fab827d80d13ae178df033fbe5c",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "LAVENDER",
+    "source": "icon_final/lavender.jpg",
+    "sourceSha256": "64b93fa107b9ecba66e25a06c1a545e2374f8cee338b9bf8b9c65beac6b1b0a4",
+    "bottleBounds": [
+      381,
+      223,
+      717,
+      900
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "a98cc580ba7d0562441b4165fc635d8ac7d9299ff849d9a58593c9378f700a22",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "LEMONGRASS",
+    "source": "icon_final/lemongrass.jpg",
+    "sourceSha256": "817953861c4120ff10df1c1790fd41f9de4f8fff8444ac63716dc05a049c1bc5",
+    "bottleBounds": [
+      92,
+      20,
+      227,
+      299
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "e2c879d7a5cf91b85fa008d7ac638febec7237b93a6f776e8b2bff7b14cad56a",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "MELON",
+    "source": "icon_final/melon.jpg",
+    "sourceSha256": "9391f5be419e539a812be0602e63e8abe0cd32c58fe1a9b9f6a0ef94904b9928",
+    "bottleBounds": [
+      93,
+      19,
+      227,
+      300
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "3aa068bffc20abb92f937221995e95348175263fd9cbd5388a999862da054106",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "MOTION",
+    "source": "icon_final/motion.png",
+    "sourceSha256": "55f169085733c3aa96c5029589d3e39e4ede249d18eea4618668882b23c8199e",
+    "bottleBounds": [
+      361,
+      68,
+      893,
+      1190
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "4aa76282b8d3e5957953a031be7ed7a15a574daa6e1c31919dc974135ee60608",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "OCEAN",
+    "source": "icon_final/ocean.jpg",
+    "sourceSha256": "fa5a0cff1a0862e5bf6f17074b3be42be192484c47eb12181fabb2fc582977c1",
+    "bottleBounds": [
+      112,
+      20,
+      250,
+      299
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "29776ad9f88d78f132ca9a4c3af0115d6aae2f4f2a938b3c5992bbd58931e8bc",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "PEACH",
+    "source": "icon_final/peach.jpg",
+    "sourceSha256": "4970664cf5d0b8dd31168e84229b33186c2f336d8954dac7e3d6d1fea562647e",
+    "bottleBounds": [
+      112,
+      20,
+      249,
+      299
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "24333f71b415969e33af925b3ea4e06be676403d8ab4b7ddd7bec6a4f4396ad3",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  },
+  {
+    "code": "VANI",
+    "source": "icon_final/vanila.jpg",
+    "sourceSha256": "b4c498ec8666245603123db1ec1d31e37c17516d9fe219f125177483a2170fa7",
+    "bottleBounds": [
+      93,
+      20,
+      226,
+      300
+    ],
+    "bodyHeightFraction": 0.88,
+    "webCanvas": [
+      192,
+      192
+    ],
+    "webSha256": "58447ff1ee64264ebaa2d0ac747d8e547547a21396cad4c4ed473c224c38d536",
+    "androidCanvas": {
+      "mdpi": [
+        48,
+        48
+      ],
+      "hdpi": [
+        72,
+        72
+      ],
+      "xhdpi": [
+        96,
+        96
+      ],
+      "xxhdpi": [
+        144,
+        144
+      ],
+      "xxxhdpi": [
+        192,
+        192
+      ]
+    }
+  }
+]

@@ -1,0 +1,78 @@
+[
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 1036,
+    "height": 1232,
+    "view": "web"
+  },
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 616,
+    "height": 851,
+    "view": "android"
+  },
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 492,
+    "height": 1434,
+    "view": "web-mobile"
+  },
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 492,
+    "height": 860,
+    "view": "android-small"
+  }
+]

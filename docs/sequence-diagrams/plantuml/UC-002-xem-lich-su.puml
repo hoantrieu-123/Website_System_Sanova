@@ -89,7 +89,7 @@ activate p_B
 p_B -> p_C : apply(HistoryFilter)
 activate p_C
 deactivate p_B
-p_C -> p_R : linesNow(localId)
+p_C -> p_R : linesNow(localId) khi lọc theo sản phẩm
 activate p_R
 deactivate p_R
 p_C -> p_C : matches(receipt, filter)
@@ -122,7 +122,7 @@ p_C -->> p_B : receipts cập nhật, mốc cập nhật mới
 deactivate p_C
 p_U -> p_B : Chọn một phiếu
 activate p_B
-p_B -> p_D : navigate(RECEIPT_DETAIL, localId)
+p_B -> p_D : navigate(RECEIPT, localId)
 activate p_D
 deactivate p_B
 p_D -> p_D : hiển thị hàng, vị trí, số lượng, kết quả đồng bộ

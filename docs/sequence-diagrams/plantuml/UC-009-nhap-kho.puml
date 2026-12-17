@@ -40,14 +40,18 @@ legend top left
 **BASIC COURSE**
 Nhân viên chọn Nhập kho; hệ thống tạo phiếu nháp với thời gian và người lập
 lấy từ tài khoản. Nhân viên quét hoặc nhập sản phẩm, mã box đầu, ngày nhập lô,
-quy cách, số box và chọn kệ, tầng; hệ thống kiểm tra sức chứa còn lại của
-tầng. Nhân viên ấn Sinh phiếu, hệ thống sinh mỗi box một dòng chi tiết với mã
-box riêng. Nhân viên kiểm tra rồi ấn Lưu; hệ thống lưu phiếu ở trạng thái Chờ
+quy cách (chọn 48 hoặc 50 PCS/box, hoặc gõ số khác), số box và chọn kệ, tầng;
+hệ thống kiểm tra sức chứa còn lại của tầng. Nhân viên ấn Sinh chi tiết; hệ
+thống kiểm tra dữ liệu rồi hiện popup tóm tắt mọi thông tin đã nhập. Nhân viên
+ấn Xác nhận sinh, hệ thống sinh mỗi box một dòng chi tiết với mã box riêng.
+Nhân viên kiểm tra rồi ấn Lưu phiếu nhập; hệ thống lưu phiếu ở trạng thái Chờ
 đồng bộ. Tồn chỉ cập nhật khi đồng bộ thành công (UC-013).
 
 **ALTERNATE COURSES**
-**Dữ liệu không hợp lệ hoặc số box lớn hơn sức chứa còn lại:** Hệ thống yêu
-cầu nhập lại, không cho Sinh phiếu.
+**Dữ liệu không hợp lệ hoặc số box lớn hơn sức chứa còn lại:** Hệ thống báo
+lỗi tại từng trường, yêu cầu nhập lại, không mở popup xác nhận.
+**Nhân viên ấn Kiểm tra lại trên popup:** Hệ thống đóng popup, giữ nguyên dữ
+liệu để sửa; chưa sinh chi tiết.
 **Phiếu không hợp lệ khi lưu:** Hệ thống liệt kê các lỗi cần sửa.
 endlegend
 
@@ -55,6 +59,7 @@ actor "Nhân viên kho" as p_U
 box "View" #FFFFFF
   boundary "Trang chủ\nHomeScreen" as p_H
   boundary "Form nhập kho\nInboundFormScreen" as p_F
+  boundary "Popup xác nhận\nInboundConfirmDialog" as p_P
   boundary "Chi tiết phiếu\nInboundReviewScreen" as p_RV
 end box
 box "ViewModel" #FFFFFF
@@ -80,23 +85,36 @@ activate p_DAO
 deactivate p_R
 p_DAO -->> p_E : phiếu nháp NK-..., người lập, ngày
 deactivate p_DAO
-p_HV -->> p_F : navigate(INBOUND_FORM, localId)
+p_HV -->> p_F : navigate(INBOUND, localId)
 deactivate p_HV
-p_U -> p_F : Quét/nhập sản phẩm, mã box đầu, ngày nhập lô, quy cách, số box, chọn kệ và tầng
+p_U -> p_F : Quét/nhập sản phẩm, mã box đầu, ngày nhập lô, quy cách (chọn 48/50 hoặc gõ số khác), số box, chọn kệ và tầng
 activate p_F
 p_F -> p_C : onScan(hits) / update(form)
 activate p_C
 deactivate p_F
 p_C -> p_C : eligibleTiers(), freeSlots(): sức chứa còn lại
-alt Dữ liệu không hợp lệ hoặc số box > chỗ trống
-  p_C -->> p_F : fieldErrors() ("Nhập lại số lượng")
-  deactivate p_C
-end
-p_U -> p_F : Ấn Sinh phiếu
+deactivate p_C
+p_U -> p_F : Ấn Sinh chi tiết
 activate p_F
-p_F -> p_C : generate()
+p_F -> p_C : validateForGenerate()
 activate p_C
 deactivate p_F
+p_C -> p_C : fieldErrors(): sản phẩm, ngày, quy cách 1–10.000, mã box, chỗ trống
+alt Dữ liệu không hợp lệ hoặc số box > chỗ trống
+  p_C -->> p_F : false: lỗi từng trường ("Nhập lại")
+end
+p_C -->> p_F : true
+deactivate p_C
+p_F -> p_P : confirming = true: hiện người lập, sản phẩm, ngày nhập lô, ngày lên kệ, số box, mã box đầu/cuối, vị trí nhận, quy cách, tổng dự kiến, mã lô, lý do
+activate p_P
+alt Ấn Kiểm tra lại
+  p_U -> p_P : Ấn Kiểm tra lại
+  p_P -->> p_F : onDismiss(): đóng popup, giữ dữ liệu để sửa
+end
+p_U -> p_P : Ấn Xác nhận sinh
+p_P -> p_C : onConfirm: generate()
+activate p_C
+deactivate p_P
 p_C -> p_R : generateGroup(localId, group, codes, product, placement)
 activate p_R
 p_R -> p_DAO : insert(lines)
@@ -104,9 +122,9 @@ activate p_DAO
 deactivate p_R
 p_DAO -->> p_E : N dòng, mỗi dòng 1 box
 deactivate p_DAO
-p_C -->> p_RV : navigate(INBOUND_REVIEW)
+p_C -->> p_RV : navigate(INBOUND_REVIEW, localId)
 deactivate p_C
-p_U -> p_RV : Kiểm tra chi tiết và ấn Lưu
+p_U -> p_RV : Kiểm tra chi tiết và ấn Lưu phiếu nhập
 activate p_RV
 p_RV -> p_C : complete()
 activate p_C

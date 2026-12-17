@@ -1,0 +1,40 @@
+[
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 320,
+    "height": 1547,
+    "view": "web-mobile"
+  },
+  {
+    "checks": {
+      "eightWebRows": true,
+      "eightAndroidTiles": true,
+      "oldWeb": true,
+      "platformToggle": true,
+      "oldAndroid": true,
+      "newImages": true,
+      "vaniZoom": true,
+      "closeZoom": true,
+      "imagesLoaded": true,
+      "noHorizontalOverflow": true,
+      "noJsErrors": true
+    },
+    "errors": [],
+    "width": 320,
+    "height": 832,
+    "view": "android-small"
+  }
+]

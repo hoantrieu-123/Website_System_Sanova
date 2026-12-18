@@ -28,3 +28,7 @@ backend/**/TestResults/
 # Python tool caches
 __pycache__/
 *.pyc
+
+
+*.mp4
+Test_NFR/kt_nfr_04/*.mp4
